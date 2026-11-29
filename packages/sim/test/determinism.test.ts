@@ -45,8 +45,12 @@ function randomInputs(rng: Rng, length: number): number[] {
 
 describe('determinism', () => {
   it(`replay matches the live run every ${CHECK_EVERY} ticks over ${RUNS} random runs`, () => {
+    // No exits here: the tiny building's van is a few tiles from the entry, so random runs would
+    // mostly escape early. The other tests below keep the exits.
     const b = tinyBuilding();
+    b.exits = [];
     let floorChanges = 0;
+    let interactions = 0;
     let totalTicks = 0;
     let caughtRuns = 0;
 
@@ -66,7 +70,9 @@ describe('determinism', () => {
       let floor = live.player.floor;
       for (const input of inputs) {
         if (live.status !== RunStatus.Running) break; // like replay: inputs after the end are ignored
-        step(live, input);
+        for (const e of step(live, input)) {
+          if (e.type === 'door-open' || e.type === 'keycard' || e.type === 'loot') interactions++;
+        }
         if (live.tick % CHECK_EVERY === 0) liveHashes.push(hash(live));
         if (live.player.floor !== floor) {
           floorChanges++;
@@ -93,7 +99,7 @@ describe('determinism', () => {
           final: hash(live),
         });
       }
-      // Guards can catch a random run early (T06); otherwise it runs to the end of its inputs.
+      // Guards can catch a random run early (T06); with no exits it never escapes. Otherwise it runs to the end of its inputs.
       if (live.status === RunStatus.Running) expect(live.tick).toBe(length);
       else caughtRuns++;
       expect(r.ticks).toBe(live.tick);
@@ -103,8 +109,11 @@ describe('determinism', () => {
 
     // The harness is only meaningful if the runs actually go places.
     expect(floorChanges).toBeGreaterThan(100);
+    expect(interactions).toBeGreaterThan(100);
     expect(totalTicks).toBeGreaterThan(RUNS * MIN_TICKS);
-    expect(caughtRuns).toBeLessThan(RUNS / 2);
+    // Since T07 doors open, so runs from the front entry can reach the guard's room too: about 60%
+    // of runs end caught. The cap only checks that most runs are not cut short at once.
+    expect(caughtRuns).toBeLessThan((RUNS * 3) / 4);
   }, 120_000);
 
   it('the live and replayed final views are identical', () => {

@@ -1,8 +1,10 @@
-// Player movement (docs/spec-sim.md, Movement): 8 directions, walk/sneak/run speeds,
-// diagonal × DIAGONAL_NUM / DIAGONAL_DEN per axis, circle-vs-tile collision resolved X then Y,
-// stairs that move the player to the same (x, y) on the adjacent floor.
+// Player movement (docs/spec-sim.md, Movement and Carry weight): 8 directions, walk/sneak/run
+// speeds slowed by carried loot, diagonal × DIAGONAL_NUM / DIAGONAL_DEN per axis, circle-vs-tile
+// collision resolved X then Y, stairs that move the player to the same (x, y) on the adjacent floor.
 import { axisGap, circleFits, isSolid, tileAt, toTile, type Grid } from './building';
 import {
+  CARRY_MIN_SPEED_PCT,
+  CARRY_SLOW_PCT_PER_HALF_UNIT,
   DIAGONAL_DEN,
   DIAGONAL_NUM,
   PLAYER_RADIUS_UNITS,
@@ -24,7 +26,7 @@ export const DIR_FACING: readonly number[] = [0, 270, 315, 0, 45, 90, 135, 180, 
 export type MoveInput = { dir: number; sneak: boolean; run: boolean };
 
 /** The player fields movement reads and writes. PlayerState satisfies it. */
-export type Mover = Pick<PlayerState, 'floor' | 'x' | 'y' | 'facing' | 'gait'>;
+export type Mover = Pick<PlayerState, 'floor' | 'x' | 'y' | 'facing' | 'gait' | 'carryHalfUnits'>;
 
 /** A direction outside 1–8 counts as no movement. */
 function validDir(dir: number): boolean {
@@ -53,6 +55,16 @@ export function gaitSpeed(gait: GaitCode): number {
   }
 }
 
+/** Percent of full speed left when carrying halfUnits: 100 − 4 × halfUnits, never below 40. */
+export function carrySpeedPct(halfUnits: number): number {
+  return Math.max(CARRY_MIN_SPEED_PCT, 100 - CARRY_SLOW_PCT_PER_HALF_UNIT * halfUnits);
+}
+
+/** A straight-line speed slowed by carried loot (truncated). */
+export function carrySpeed(speed: number, halfUnits: number): number {
+  return Math.trunc((speed * carrySpeedPct(halfUnits)) / 100);
+}
+
 /** Per-axis displacement for a direction and speed: full on straights, × 707/1000 on diagonals. */
 export function stepDelta(dir: number, speed: number): { dx: number; dy: number } {
   if (!validDir(dir)) return { dx: 0, dy: 0 };
@@ -74,7 +86,7 @@ export function movePlayer(g: Grid, p: Mover, input: MoveInput): number {
   }
   p.facing = DIR_FACING[input.dir] ?? p.facing;
 
-  const { dx, dy } = stepDelta(input.dir, gaitSpeed(gait));
+  const { dx, dy } = stepDelta(input.dir, carrySpeed(gaitSpeed(gait), p.carryHalfUnits));
   const r = PLAYER_RADIUS_UNITS;
   const oldTx = toTile(p.x);
   const oldTy = toTile(p.y);

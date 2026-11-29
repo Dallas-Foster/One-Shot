@@ -8,6 +8,7 @@ import { guardCatches } from './guard-states';
 import { updateGuards } from './guards';
 import { updateHeat } from './heat';
 import { unpackInput } from './inputs';
+import { checkEscape, updateInteract } from './interact';
 import { movePlayer } from './movement';
 import { updateNoise, type Noise } from './noise';
 import { RunStatus, type RunState, type SimEvent } from './types';
@@ -24,10 +25,12 @@ export function step(s: RunState, input: number): SimEvent[] {
   const inp = unpackInput(input);
 
   // Movement.
-  movePlayer(s, s.player, { dir: inp.dir, sneak: inp.sneak, run: inp.run });
+  const floorDelta = movePlayer(s, s.player, { dir: inp.dir, sneak: inp.sneak, run: inp.run });
 
-  // Interactions and gadgets (T07, T08) push one-off noises (doors, glass) here.
+  // Interactions and gadgets push one-off noises (doors; glass in T08) for the noise phase.
   const noises: Noise[] = [];
+  updateInteract(s, inp.interact, floorDelta !== 0, noises, events);
+  // Gadgets (T08).
   // Vault (T09).
 
   updateNoise(s, noises, events);
@@ -38,8 +41,9 @@ export function step(s: RunState, input: number): SimEvent[] {
 
   updateHeat(s, events);
 
-  // Catch/escape check. Police and exits arrive in T09.
+  // Catch/escape check. A catch on the same tick as reaching an exit wins. Police catches in T09.
   if (guardCatches(s)) endCaught(s, 'guard', events);
+  checkEscape(s, events);
   checkTickCap(s, events);
 
   // Emit events: everything above pushed into `events` in order.

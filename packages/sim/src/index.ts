@@ -8,6 +8,7 @@ export * from './guards';
 export * from './hash';
 export * from './heat';
 export * from './inputs';
+export * from './interact';
 export * from './los';
 export * from './movement';
 export * from './noise';

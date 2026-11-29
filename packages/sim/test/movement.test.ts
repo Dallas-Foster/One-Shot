@@ -26,7 +26,7 @@ const R = PLAYER_RADIUS_UNITS;
 const walk = (dir: number): MoveInput => ({ dir, sneak: false, run: false });
 
 function mover(floor: number, x: number, y: number): Mover {
-  return { floor, x, y, facing: 0, gait: Gait.Still };
+  return { floor, x, y, facing: 0, gait: Gait.Still, carryHalfUnits: 0 };
 }
 
 /** Apply the same input n times; returns the floor changes in order (non-zero only). */
@@ -95,7 +95,7 @@ describe('speeds and directions', () => {
     for (const [input, dx, dy, facing, gait] of cases) {
       const p = mover(0, centre(4), centre(4));
       expect(movePlayer(OPEN, p, input)).toBe(0);
-      expect(p).toEqual({ floor: 0, x: 4500 + dx, y: 4500 + dy, facing, gait });
+      expect(p).toEqual({ floor: 0, x: 4500 + dx, y: 4500 + dy, facing, gait, carryHalfUnits: 0 });
     }
   });
 
@@ -103,7 +103,14 @@ describe('speeds and directions', () => {
     for (const dir of [Dir.None, 9, 15, -1]) {
       const p = { ...mover(0, 4500, 4500), facing: 90, gait: Gait.Run };
       movePlayer(OPEN, p, { dir, sneak: false, run: true });
-      expect(p).toEqual({ floor: 0, x: 4500, y: 4500, facing: 90, gait: Gait.Still });
+      expect(p).toEqual({
+        floor: 0,
+        x: 4500,
+        y: 4500,
+        facing: 90,
+        gait: Gait.Still,
+        carryHalfUnits: 0,
+      });
     }
   });
 });
@@ -152,17 +159,38 @@ describe('walls and doors', () => {
     const g = tiny();
     const p = mover(0, centre(2), 1000 + R);
     hold(g, p, walk(Dir.NE), 10);
-    expect(p).toEqual({ floor: 0, x: 2500 + 700, y: 1000 + R, facing: 315, gait: Gait.Walk });
+    expect(p).toEqual({
+      floor: 0,
+      x: 2500 + 700,
+      y: 1000 + R,
+      facing: 315,
+      gait: Gait.Walk,
+      carryHalfUnits: 0,
+    });
     const q = mover(0, 5000 - R, centre(2));
     hold(g, q, walk(Dir.SE), 5);
-    expect(q).toEqual({ floor: 0, x: 5000 - R, y: 2500 + 350, facing: 45, gait: Gait.Walk });
+    expect(q).toEqual({
+      floor: 0,
+      x: 5000 - R,
+      y: 2500 + 350,
+      facing: 45,
+      gait: Gait.Walk,
+      carryHalfUnits: 0,
+    });
   });
 
   it('stops in an inside corner touching both walls', () => {
     const g = tiny();
     const p = mover(0, centre(1), centre(1));
     hold(g, p, walk(Dir.NW), 10);
-    expect(p).toEqual({ floor: 0, x: 1000 + R, y: 1000 + R, facing: 225, gait: Gait.Still });
+    expect(p).toEqual({
+      floor: 0,
+      x: 1000 + R,
+      y: 1000 + R,
+      facing: 225,
+      gait: Gait.Still,
+      carryHalfUnits: 0,
+    });
   });
 
   it('rests against an outside corner closer than a square collider would allow', () => {
@@ -170,7 +198,14 @@ describe('walls and doors', () => {
     const g = tiny();
     const p = mover(0, centre(1), centre(4));
     hold(g, p, walk(Dir.SE), 20);
-    expect(p).toEqual({ floor: 0, x: 1796, y: 4780, facing: 45, gait: Gait.Still });
+    expect(p).toEqual({
+      floor: 0,
+      x: 1796,
+      y: 4780,
+      facing: 45,
+      gait: Gait.Still,
+      carryHalfUnits: 0,
+    });
     const gx = 2000 - p.x;
     const gy = 5000 - p.y;
     expect(gx * gx + gy * gy).toBeGreaterThanOrEqual(R * R);
@@ -182,7 +217,14 @@ describe('walls and doors', () => {
     const g = rowsGrid([['111111', '100001', '101001', '100101', '100001', '111111']]);
     const p = mover(0, centre(2), centre(3));
     hold(g, p, walk(Dir.NE), 50);
-    expect(p).toEqual({ floor: 0, x: 3000 - R, y: 3000 + R, facing: 315, gait: Gait.Still });
+    expect(p).toEqual({
+      floor: 0,
+      x: 3000 - R,
+      y: 3000 + R,
+      facing: 315,
+      gait: Gait.Still,
+      carryHalfUnits: 0,
+    });
   });
 
   it('never overlaps a solid tile over a long random walk', () => {
