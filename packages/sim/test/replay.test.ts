@@ -64,7 +64,9 @@ describe('replay', () => {
   });
 
   it('reports a run that hits the tick cap as caught', () => {
-    const r = replay(tinyBuilding(), opts, encodeInputs(Array<number>(MAX_TICKS).fill(0)));
+    // Entry 0 is walled off from the guard's room, so standing still is never seen.
+    const still = encodeInputs(Array<number>(MAX_TICKS).fill(0));
+    const r = replay(tinyBuilding(), { ...opts, entry: 0 }, still);
     expect(r).toMatchObject({ ticks: MAX_TICKS, caught: true, score: 0 });
     expect(r.splits).toMatchObject({ end: MAX_TICKS, lossReason: 'caught' });
   });

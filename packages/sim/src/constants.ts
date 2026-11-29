@@ -51,6 +51,8 @@ export const SUSPICION_DECAY_PER_TICK = 1; // while unseen
 export const INVESTIGATE_LOOK_TICKS = 90;
 export const ALERT_LOSE_SIGHT_TICKS = 60; // unseen this long while ALERT = SEARCH
 export const SEARCH_TICKS = 150;
+// Look-around turn rate (investigate and search); 4° × 90 ticks = one full turn. Added in T06.
+export const GUARD_LOOK_TURN_DEG_PER_TICK = 4;
 export const GUARD_PATROL_SPEED_UNITS = 60;
 export const GUARD_CHASE_SPEED_UNITS = 140;
 export const GUARD_CATCH_RADIUS_UNITS = 600;

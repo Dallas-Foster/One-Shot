@@ -1,12 +1,17 @@
 // Public API of @one-job/sim: createRun, step, getView, hash, encodeInputs/decodeInputs, replay.
 export * from './building';
+export * from './cameras';
 export * from './constants';
 export * from './fixed';
+export * from './guard-states';
 export * from './guards';
 export * from './hash';
+export * from './heat';
 export * from './inputs';
 export * from './los';
 export * from './movement';
+export * from './noise';
+export * from './path';
 export * from './replay';
 export * from './rng';
 export * from './run';

@@ -5,9 +5,10 @@ import {
   SUSPICION_MAX,
 } from '../src/constants';
 import { cosDeg, sinDeg } from '../src/fixed';
-import { guardSees, moveToward, patrolStep, suspicionRise, updateGuards } from '../src/guards';
+import { guardSees, patrolStep, suspicionRise, updateGuards } from '../src/guards';
 import { hash } from '../src/hash';
 import { packInput, type Input } from '../src/inputs';
+import { moveToward } from '../src/path';
 import { createRun } from '../src/run';
 import { step } from '../src/step';
 import { GuardMode, type GuardState, type RunState, type SimEvent } from '../src/types';
@@ -151,21 +152,14 @@ describe('suspicion in step', () => {
     expect(g.suspicion).toBe(0);
   });
 
-  it('caps at SUSPICION_MAX (ALERT comes in T06)', () => {
+  it('goes ALERT on reaching SUSPICION_MAX', () => {
     const s = sentry(2000, 0);
-    guard0(s).suspicion = SUSPICION_MAX - 2;
+    guard0(s).suspicion = SUSPICION_MAX - 9;
     guard0(s).mode = GuardMode.Suspicious;
     step(s, STILL);
+    expect(guard0(s).mode).toBe(GuardMode.Suspicious);
     step(s, STILL);
-    expect(guard0(s).suspicion).toBe(SUSPICION_MAX);
-  });
-
-  it('leaves guards in other modes alone', () => {
-    const s = sentry(2000, 0);
-    guard0(s).mode = GuardMode.Investigate;
-    const before = { ...guard0(s) };
-    step(s, STILL);
-    expect(guard0(s)).toEqual(before);
+    expect(guard0(s)).toMatchObject({ mode: GuardMode.Alert, suspicion: SUSPICION_MAX });
   });
 });
 
@@ -230,9 +224,10 @@ describe('patrol', () => {
   });
 
   it('patrolStep does nothing for an out-of-range index', () => {
-    const g = guard0(arena([[2, 4]], 0));
+    const s = arena([[2, 4]], 0);
+    const g = guard0(s);
     g.patrolIndex = 5;
-    patrolStep(g, [[2, 4]]);
+    patrolStep(s, g, [[2, 4]]);
     expect(g).toMatchObject({ x: centre(2), y: centre(4) });
   });
 

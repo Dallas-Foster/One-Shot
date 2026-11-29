@@ -48,6 +48,7 @@ describe('determinism', () => {
     const b = tinyBuilding();
     let floorChanges = 0;
     let totalTicks = 0;
+    let caughtRuns = 0;
 
     for (let run = 0; run < RUNS; run++) {
       const rng = createRng(0x5eed_0000 + run);
@@ -64,6 +65,7 @@ describe('determinism', () => {
       const liveHashes: number[] = [];
       let floor = live.player.floor;
       for (const input of inputs) {
+        if (live.status !== RunStatus.Running) break; // like replay: inputs after the end are ignored
         step(live, input);
         if (live.tick % CHECK_EVERY === 0) liveHashes.push(hash(live));
         if (live.player.floor !== floor) {
@@ -91,15 +93,18 @@ describe('determinism', () => {
           final: hash(live),
         });
       }
-      expect(live.status).toBe(RunStatus.Running);
-      expect(r.ticks).toBe(length);
-      expect(liveHashes).toHaveLength(Math.trunc(length / CHECK_EVERY));
-      totalTicks += length;
+      // Guards can catch a random run early (T06); otherwise it runs to the end of its inputs.
+      if (live.status === RunStatus.Running) expect(live.tick).toBe(length);
+      else caughtRuns++;
+      expect(r.ticks).toBe(live.tick);
+      expect(liveHashes).toHaveLength(Math.trunc(live.tick / CHECK_EVERY));
+      totalTicks += live.tick;
     }
 
     // The harness is only meaningful if the runs actually go places.
     expect(floorChanges).toBeGreaterThan(100);
     expect(totalTicks).toBeGreaterThan(RUNS * MIN_TICKS);
+    expect(caughtRuns).toBeLessThan(RUNS / 2);
   }, 120_000);
 
   it('the live and replayed final views are identical', () => {

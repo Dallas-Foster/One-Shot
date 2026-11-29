@@ -1,10 +1,12 @@
 // Guards (docs/spec-sim.md, Guard vision and Guard states).
-// T05 covers PATROL and SUSPICIOUS: waypoint patrol, vision, suspicion rise and decay.
-// INVESTIGATE, ALERT and SEARCH arrive in T06; guards in those modes are left untouched here.
+// This file holds vision, suspicion, patrol and the per-tick driver; INVESTIGATE, ALERT and SEARCH
+// behaviour lives in guard-states.ts. Noise and camera alarms send guards to INVESTIGATE earlier in
+// the tick (noise.ts, cameras.ts).
 //
 // Each tick, per guard in array order: look (vision with the position at the start of the tick),
-// update suspicion and mode, then move. A SUSPICIOUS guard holds still while it can see the
-// player and walks its patrol again when it cannot.
+// update suspicion (any mode but ALERT), go ALERT at SUSPICION_MAX, then act for the mode.
+// A SUSPICIOUS guard holds still while it can see the player and walks its patrol when it cannot.
+// INVESTIGATE and SEARCH guards keep their mode while suspicion rises or falls.
 import type { Grid } from './building';
 import {
   GUARD_PATROL_SPEED_UNITS,
@@ -17,8 +19,10 @@ import {
   SUSPICION_RISE_MIN,
   SUSPICION_SNEAK_DIVISOR,
 } from './constants';
-import { angleOf, dist2, isqrt } from './fixed';
+import { dist2, isqrt } from './fixed';
+import { alertStep, enterAlert, investigateStep, searchStep, setGuardMode } from './guard-states';
 import { canSee, type Target } from './los';
+import { followPath, moveToward, pathDone } from './path';
 import { tileCentre } from './run';
 import { GuardMode, type GuardState, type RunState, type SimEvent } from './types';
 
@@ -55,35 +59,20 @@ export function updateSuspicion(
 }
 
 /**
- * Move a guard up to `speed` units straight toward (tx, ty), facing the direction of travel.
- * Snaps onto the target when it is within reach. Returns true if the guard is now on the target.
- */
-export function moveToward(guard: GuardState, tx: number, ty: number, speed: number): boolean {
-  const dx = tx - guard.x;
-  const dy = ty - guard.y;
-  if (dx === 0 && dy === 0) return true;
-  guard.facing = angleOf(dx, dy);
-  const d2 = dx * dx + dy * dy;
-  if (d2 <= speed * speed) {
-    guard.x = tx;
-    guard.y = ty;
-    return true;
-  }
-  const len = isqrt(d2); // ≥ speed, so each axis step is at most speed
-  guard.x += Math.trunc((dx * speed) / len);
-  guard.y += Math.trunc((dy * speed) / len);
-  return false;
-}
-
-/**
  * One tick of waypoint patrol at patrol speed. Waypoints are tile coordinates; the guard walks to
  * each tile centre in order and loops back to the first. On arrival it targets the next waypoint
- * from the following tick. A single waypoint means standing guard there.
+ * from the following tick. A single waypoint means standing guard there. A stored path (the way
+ * back after investigating or searching) is walked first.
  */
 export function patrolStep(
+  g: Grid,
   guard: GuardState,
   patrol: readonly (readonly [number, number])[],
 ): void {
+  if (!pathDone(guard)) {
+    followPath(g, guard, GUARD_PATROL_SPEED_UNITS);
+    return;
+  }
   const wp = patrol[guard.patrolIndex];
   if (wp === undefined) return;
   const arrived = moveToward(guard, tileCentre(wp[0]), tileCentre(wp[1]), GUARD_PATROL_SPEED_UNITS);
@@ -100,17 +89,28 @@ export function updateGuards(s: RunState, sneaking: boolean, events: SimEvent[])
     const guard = s.guards[i];
     const def = s.building.guards[i];
     if (guard === undefined || def === undefined) continue;
-    if (guard.mode !== GuardMode.Patrol && guard.mode !== GuardMode.Suspicious) continue;
 
     const seen = guardSees(s, guard, p);
+    if (guard.mode === GuardMode.Alert) {
+      alertStep(s, i, seen, events);
+      continue;
+    }
     const dist = seen ? isqrt(dist2(guard.x, guard.y, p.x, p.y)) : 0;
     updateSuspicion(guard, seen, dist, sneaking);
-
-    const mode = guard.suspicion > 0 ? GuardMode.Suspicious : GuardMode.Patrol;
-    if (mode !== guard.mode) {
-      guard.mode = mode;
-      events.push({ type: 'guard-mode', guard: i, mode });
+    if (guard.suspicion >= SUSPICION_MAX) {
+      enterAlert(s, i, events);
+      alertStep(s, i, true, events);
+      continue;
     }
-    if (!(seen && mode === GuardMode.Suspicious)) patrolStep(guard, def.patrol);
+
+    if (guard.mode === GuardMode.Investigate) {
+      investigateStep(s, i, events);
+    } else if (guard.mode === GuardMode.Search) {
+      searchStep(s, i, events);
+    } else {
+      const mode = guard.suspicion > 0 ? GuardMode.Suspicious : GuardMode.Patrol;
+      setGuardMode(guard, i, mode, events);
+      if (!(seen && mode === GuardMode.Suspicious)) patrolStep(s, guard, def.patrol);
+    }
   }
 }

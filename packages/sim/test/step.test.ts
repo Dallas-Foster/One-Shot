@@ -27,7 +27,7 @@ describe('step', () => {
   it('moves the player by the input and advances the tick', () => {
     const s = createRun(tinyBuilding(), opts);
     const events = step(s, move(Dir.E));
-    expect(events).toEqual([]);
+    expect(events.map((e) => e.type)).toEqual(['footstep', 'noise']); // first walking step is heard
     expect(s.tick).toBe(1);
     expect(s.player).toMatchObject({ x: centre(1) + WALK_SPEED_UNITS, y: centre(1), facing: 0 });
     expect(s.player.gait).toBe(Gait.Walk);
