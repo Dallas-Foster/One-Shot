@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  Dir,
   Gadget,
   Gait,
   GuardMode,
@@ -41,7 +42,7 @@ describe('numeric codes', () => {
   });
 
   it('every code table uses distinct consecutive integers from 0', () => {
-    for (const table of [Tile, Gadget, Gait, GuardMode, InteractKind, RunStatus]) {
+    for (const table of [Tile, Dir, Gadget, Gait, GuardMode, InteractKind, RunStatus]) {
       const values = Object.values(table);
       expect(values).toEqual(values.map((_, i) => i));
     }

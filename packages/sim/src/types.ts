@@ -74,6 +74,10 @@ export const GuardMode = {
 } as const;
 export type GuardModeCode = (typeof GuardMode)[keyof typeof GuardMode];
 
+/** Move direction in the packed input (0 = none), clockwise from north (north = −y). */
+export const Dir = { None: 0, N: 1, NE: 2, E: 3, SE: 4, S: 5, SW: 6, W: 7, NW: 8 } as const;
+export type DirCode = (typeof Dir)[keyof typeof Dir];
+
 /** Gadget slot in the packed input (0 = none). Also indexes PlayerState.charges. */
 export const Gadget = { None: 0, Decoy: 1, Emp: 2, Smoke: 3, Cutter: 4 } as const;
 export type GadgetCode = (typeof Gadget)[keyof typeof Gadget];
