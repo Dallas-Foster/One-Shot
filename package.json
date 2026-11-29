@@ -1,0 +1,26 @@
+{
+  "name": "one-job",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "node -e \"console.log('pnpm dev: stub until T11 (client) and T14 (server)')\"",
+    "test": "pnpm -r --workspace-concurrency=1 test",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "build:content": "pnpm --filter @one-job/tools build:content",
+    "db:migrate": "pnpm --filter @one-job/server db:migrate",
+    "db:seed": "pnpm --filter @one-job/tools db:seed"
+  },
+  "devDependencies": {
+    "@eslint/js": "catalog:",
+    "eslint": "catalog:",
+    "prettier": "catalog:",
+    "typescript": "catalog:",
+    "typescript-eslint": "catalog:"
+  }
+}

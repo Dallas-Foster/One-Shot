@@ -1,0 +1,15 @@
+packages:
+  - packages/*
+  - apps/*
+  - tools
+
+# One version of each shared dev tool for the whole repo. Packages use "catalog:".
+catalog:
+  '@eslint/js': 10.0.1
+  '@types/node': 22.20.7
+  eslint: 10.16.0
+  prettier: 3.10.1
+  # typescript-eslint 8.x supports TypeScript < 6.1, so stay on 6.0 for now.
+  typescript: 6.0.3
+  typescript-eslint: 8.74.0
+  vitest: 5.1.2
