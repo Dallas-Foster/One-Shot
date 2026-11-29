@@ -164,6 +164,7 @@ export function hash(s: RunState): number {
     f.int(u.floor);
     f.int(u.x);
     f.int(u.y);
+    f.int(u.facing);
     f.ints(u.path);
     f.int(u.pathIndex);
   }

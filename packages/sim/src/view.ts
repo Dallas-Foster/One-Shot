@@ -5,7 +5,6 @@
 import {
   CAMERA_HALF_ANGLE_DEG,
   CAMERA_RANGE_UNITS,
-  DRILL_TICKS,
   GUARD_VISION_HALF_ANGLE_DEG,
   GUARD_VISION_RANGE_UNITS,
   INTERACT_DOOR_TICKS,
@@ -16,7 +15,10 @@ import {
 import { tileCentre } from './run';
 import { InteractKind, type InteractKindCode, type RunState, type RunView } from './types';
 
-/** Ticks a hold-to-interact takes to finish; 0 for none and for the dial (each click is instant). */
+/**
+ * Ticks a hold-to-interact takes to finish. 0 for none and for the vault presses (Dial, Drill):
+ * each press acts at once, and the drill then runs on its own (progress in vault.drillTicks).
+ */
 export function interactTotal(kind: InteractKindCode): number {
   switch (kind) {
     case InteractKind.Door:
@@ -27,8 +29,6 @@ export function interactTotal(kind: InteractKindCode): number {
       return INTERACT_LOOT_TICKS;
     case InteractKind.Glass:
       return INTERACT_GLASS_TICKS;
-    case InteractKind.Drill:
-      return DRILL_TICKS;
     default:
       return 0;
   }
@@ -106,6 +106,6 @@ export function getView(s: RunState): RunView {
     heat: s.heat,
     clean: s.clean,
     policeClock: s.police.clock < 0 ? null : s.police.clock,
-    police: s.police.units.map((u) => ({ floor: u.floor, x: u.x, y: u.y })),
+    police: s.police.units.map((u) => ({ floor: u.floor, x: u.x, y: u.y, facing: u.facing })),
   };
 }

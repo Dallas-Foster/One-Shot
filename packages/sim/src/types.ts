@@ -156,10 +156,17 @@ export type VaultState = {
   drillTicks: number; // drill time left; 0 = not drilling
 };
 
-export type PoliceUnit = { floor: number; x: number; y: number; path: number[]; pathIndex: number };
+export type PoliceUnit = {
+  floor: number;
+  x: number;
+  y: number;
+  facing: number;
+  path: number[]; // BFS path as tile indices on the unit's floor
+  pathIndex: number;
+};
 
 export type PoliceState = {
-  clock: number; // ticks until units spawn; −1 = clock not started
+  clock: number; // ticks until units spawn; −1 = clock not started, 0 once spawned
   spawned: boolean;
   units: PoliceUnit[];
 };
@@ -242,7 +249,7 @@ export type RunView = {
   heat: number;
   clean: boolean;
   policeClock: number | null; // ticks left, null before the clock starts
-  police: { floor: number; x: number; y: number }[];
+  police: { floor: number; x: number; y: number; facing: number }[];
 };
 
 // ── Events (drive sound and UI; never feed back into the sim) ────────────────

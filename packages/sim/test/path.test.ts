@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { findPath, followPath, goTo, moveToward, stepToward, type PathMover } from '../src/path';
+import {
+  findPath,
+  findPathWhere,
+  followPath,
+  goTo,
+  moveToward,
+  stepToward,
+  type PathMover,
+} from '../src/path';
 import { OPEN_ROOM, centre, rowsGrid } from './helpers';
 
 const W = 15; // OPEN_ROOM width
@@ -54,6 +62,24 @@ describe('findPath', () => {
       const p = findPath(g, 0, 1, 1, 3, 1);
       expect(p === null ? false : p.length === 2, `tile ${tile}`).toBe(passes);
     }
+  });
+});
+
+describe('findPathWhere', () => {
+  it('goes to the nearest goal tile, ties to the one BFS reaches first', () => {
+    const goals = (x: number, y: number): boolean =>
+      (x === 7 && y === 2) || (x === 2 && y === 6) || (x === 6 && y === 4);
+    // From (2, 2): (2, 6) and (6, 4) are both 4 steps; BFS expands E before S, so (6, 4).
+    const p = findPathWhere(open, 0, 2, 2, goals);
+    expect(p).toHaveLength(4);
+    expect(p?.[3]).toBe(idx(6, 4));
+    expect(findPathWhere(open, 0, 2, 5, goals)).toEqual([idx(2, 6)]);
+  });
+
+  it('returns [] when the start is a goal and null when no goal is reachable', () => {
+    expect(findPathWhere(open, 0, 3, 3, (x, y) => x === 3 && y === 3)).toEqual([]);
+    expect(findPathWhere(open, 0, 3, 3, () => false)).toBeNull();
+    expect(findPathWhere(open, 0, 3, 3, (x, y) => x === 0 && y === 0)).toBeNull(); // wall
   });
 });
 

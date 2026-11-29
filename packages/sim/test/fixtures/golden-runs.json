@@ -1,0 +1,84 @@
+{
+  "building": "tiny-building.json",
+  "buildingVersion": 1,
+  "runs": [
+    {
+      "name": "clean-escape",
+      "description": "Front entry. Opens the floor-0 door, slips in behind the patrolling guard, takes the cash at (7, 1) and walks out to the van unseen.",
+      "opts": {
+        "seed": 101,
+        "entry": 0,
+        "unlockedFloors": 2,
+        "mode": "ranked"
+      },
+      "inputs": "AwUEDQMBBA8DCgC+AUAKAw0CBgEBAg8BA0APBQUGDgUBBgYHEgURBg8FAQYGBw0=",
+      "expected": {
+        "score": 300,
+        "ticks": 393,
+        "clean": true,
+        "caught": false,
+        "splits": {
+          "vaultReached": null,
+          "vaultOpen": null,
+          "lastLoot": 297,
+          "end": 393,
+          "leftInVault": 600,
+          "lossReason": null
+        },
+        "finalHash": 746515053
+      }
+    },
+    {
+      "name": "dial-heist",
+      "description": "Side entry. Up the stairs, EMPs the camera, cracks the dial (12, 47, 83), takes the vault gold, times the camera sweep, comes back down and leaves by the van while the police clock runs.",
+      "opts": {
+        "seed": 202,
+        "entry": 1,
+        "unlockedFloors": 2,
+        "mode": "ranked"
+      },
+      "inputs": "AwUCDQMBCAYBBoC6QAEHKAEGABJAAQCBAUABAEdAAQESQA8GAQUSBAYDKwQKBgkFCwA3AQYIGAcCCBEHC0AKBxUFEgYYBw4=",
+      "expected": {
+        "score": 720,
+        "ticks": 632,
+        "clean": true,
+        "caught": false,
+        "splits": {
+          "vaultReached": 73,
+          "vaultOpen": 299,
+          "lastLoot": 332,
+          "end": 632,
+          "leftInVault": 0,
+          "lossReason": null
+        },
+        "finalHash": 4175822535
+      }
+    },
+    {
+      "name": "drill-caught",
+      "description": "Side entry. Up the stairs, drills the vault in view of the camera (Heat from the drill and the alarm), takes the gold and waits in the vault until the police climb the stairs and catch them.",
+      "opts": {
+        "seed": 303,
+        "entry": 1,
+        "unlockedFloors": 2,
+        "mode": "ranked"
+      },
+      "inputs": "AwUCDQMBBx8IDwcDAQZgAQDCAwESQA8Ang0=",
+      "expected": {
+        "score": 150,
+        "ticks": 2252,
+        "clean": false,
+        "caught": true,
+        "splits": {
+          "vaultReached": 69,
+          "vaultOpen": 525,
+          "lastLoot": 558,
+          "end": 2252,
+          "leftInVault": 0,
+          "lossReason": "caught"
+        },
+        "finalHash": 3067815574
+      }
+    }
+  ]
+}

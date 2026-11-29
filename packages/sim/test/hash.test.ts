@@ -20,7 +20,7 @@ function populated(): RunState {
   s.guards[0]?.path.push(13);
   s.smoke.push({ floor: 0, x: 2, y: 3, ticks: 40 });
   s.decoys.push({ floor: 0, x: 4, y: 5, ticks: 90 });
-  s.police.units.push({ floor: 0, x: 8500, y: 1500, path: [20], pathIndex: 0 });
+  s.police.units.push({ floor: 0, x: 8500, y: 1500, facing: 90, path: [20], pathIndex: 0 });
   return s;
 }
 

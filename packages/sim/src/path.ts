@@ -12,7 +12,7 @@ import type { GuardState } from './types';
 export const NEIGHBOUR_DX: readonly number[] = [0, 1, 0, -1, 1, 1, -1, -1];
 export const NEIGHBOUR_DY: readonly number[] = [-1, 0, 1, 0, -1, 1, 1, -1];
 
-/** Something that moves along a path: a guard (police reuse this in T09). */
+/** Something that moves along a path: a guard or a police unit. */
 export type PathMover = Pick<GuardState, 'floor' | 'x' | 'y' | 'facing' | 'path' | 'pathIndex'>;
 
 function floorWidth(g: Grid, floor: number): number {
@@ -36,23 +36,41 @@ export function findPath(
   gx: number,
   gy: number,
 ): number[] | null {
+  if (!walkable(g, floor, gx, gy)) return null;
+  return findPathWhere(g, floor, sx, sy, (x, y) => x === gx && y === gy);
+}
+
+/**
+ * Shortest path from tile (sx, sy) to the nearest tile on the floor where isGoal(x, y) is true,
+ * in BFS order (so ties go to the neighbour visited first). Same result shape as findPath; the
+ * start tile counts as a goal. Goals must be walkable to be reached, except the start.
+ */
+export function findPathWhere(
+  g: Grid,
+  floor: number,
+  sx: number,
+  sy: number,
+  isGoal: (x: number, y: number) => boolean,
+): number[] | null {
   const f = g.building.floors[floor];
   if (f === undefined) return null;
-  if (!walkable(g, floor, gx, gy)) return null;
-  if (sx === gx && sy === gy) return [];
+  if (isGoal(sx, sy)) return [];
   if (sx < 0 || sy < 0 || sx >= f.width || sy >= f.height) return null;
 
   const w = f.width;
   const prev = new Int32Array(w * f.height).fill(-1);
   const start = sy * w + sx;
-  const goal = gy * w + gx;
+  let goal = -1;
   prev[start] = start;
   const queue: number[] = [start];
   for (let head = 0; head < queue.length; head++) {
     const cur = queue[head] ?? 0;
-    if (cur === goal) break;
     const cx = cur % w;
     const cy = Math.trunc(cur / w);
+    if (cur !== start && isGoal(cx, cy)) {
+      goal = cur;
+      break;
+    }
     for (let k = 0; k < NEIGHBOUR_DX.length; k++) {
       const dx = NEIGHBOUR_DX[k] ?? 0;
       const dy = NEIGHBOUR_DY[k] ?? 0;
@@ -68,7 +86,7 @@ export function findPath(
       queue.push(n);
     }
   }
-  if (prev[goal] === -1) return null;
+  if (goal < 0) return null;
 
   const path: number[] = [];
   for (let n = goal; n !== start; n = prev[n] ?? start) path.push(n);

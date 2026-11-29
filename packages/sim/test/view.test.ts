@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   CAMERA_HALF_ANGLE_DEG,
   CAMERA_RANGE_UNITS,
-  DRILL_TICKS,
   GUARD_VISION_HALF_ANGLE_DEG,
   GUARD_VISION_RANGE_UNITS,
   INTERACT_DOOR_TICKS,
@@ -72,12 +71,12 @@ describe('getView', () => {
   it('reports the police clock, police units and disabled cameras', () => {
     const s = createRun(tinyBuilding(), opts);
     s.police.clock = 900;
-    s.police.units.push({ floor: 0, x: 8500, y: 1500, path: [1, 2], pathIndex: 0 });
+    s.police.units.push({ floor: 0, x: 8500, y: 1500, facing: 180, path: [1, 2], pathIndex: 0 });
     const cam = s.cameras[0];
     if (cam) cam.disabledTicks = 5;
     const v = getView(s);
     expect(v.policeClock).toBe(900);
-    expect(v.police).toEqual([{ floor: 0, x: 8500, y: 1500 }]);
+    expect(v.police).toEqual([{ floor: 0, x: 8500, y: 1500, facing: 180 }]);
     expect(v.cameras[0]?.disabled).toBe(true);
   });
 
@@ -102,7 +101,7 @@ describe('getView', () => {
     expect(interactTotal(InteractKind.Loot)).toBe(INTERACT_LOOT_TICKS);
     expect(interactTotal(InteractKind.Glass)).toBe(INTERACT_GLASS_TICKS);
     expect(interactTotal(InteractKind.Dial)).toBe(0);
-    expect(interactTotal(InteractKind.Drill)).toBe(DRILL_TICKS);
+    expect(interactTotal(InteractKind.Drill)).toBe(0); // drill progress is vault.drillTicks
     const s = createRun(tinyBuilding(), opts);
     s.player.interact = { kind: InteractKind.Loot, index: 0, ticks: 7 };
     expect(getView(s).player.interact).toEqual({ kind: InteractKind.Loot, progress: 7, total: 15 });

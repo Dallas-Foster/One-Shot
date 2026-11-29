@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { MAX_TICKS } from '../src/constants';
 import { hash } from '../src/hash';
 import { encodeInputs, packInput, type Input } from '../src/inputs';
-import { replay, runScore } from '../src/replay';
+import { replay } from '../src/replay';
 import { createRun } from '../src/run';
 import { step } from '../src/step';
-import { Dir, RunStatus, type CreateOpts } from '../src/types';
+import { Dir, type CreateOpts } from '../src/types';
 import { tinyBuilding } from './helpers';
 
 const opts: CreateOpts = { seed: 8, entry: 1, unlockedFloors: 2, mode: 'ranked' };
@@ -80,27 +80,5 @@ describe('replay', () => {
 
   it('throws on malformed inputs', () => {
     expect(() => replay(tinyBuilding(), opts, 'AAA')).toThrow();
-  });
-});
-
-describe('runScore', () => {
-  const at = (status: number, carriedValue: number, clean: boolean): number => {
-    const s = createRun(tinyBuilding(), opts);
-    s.status = status as typeof s.status;
-    s.player.carriedValue = carriedValue;
-    s.clean = clean;
-    return runScore(s);
-  };
-
-  it('applies the clean bonus only to a clean escape', () => {
-    expect(at(RunStatus.Escaped, 1250, true)).toBe(1500);
-    expect(at(RunStatus.Escaped, 1250, false)).toBe(1250);
-    expect(at(RunStatus.Escaped, 401, true)).toBe(481); // 481.2 truncates
-  });
-
-  it('keeps 25% when caught and scores 0 for an unfinished run', () => {
-    expect(at(RunStatus.Caught, 1250, true)).toBe(312); // 312.5 truncates
-    expect(at(RunStatus.Caught, 1250, false)).toBe(312);
-    expect(at(RunStatus.Running, 1250, true)).toBe(0);
   });
 });

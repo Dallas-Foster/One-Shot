@@ -1,7 +1,6 @@
 // step: advance a run by one tick (docs/spec-sim.md, tick order in step.ts).
 // Order: apply input → movement → interactions and gadgets → vault → noise → cameras → guards →
 // police → heat → catch/escape check → emit events → tick + 1.
-// Systems arrive ticket by ticket; the ones not built yet are marked where they slot in.
 import { updateCameras } from './cameras';
 import { MAX_TICKS } from './constants';
 import { updateGadgets } from './gadgets';
@@ -12,7 +11,10 @@ import { unpackInput } from './inputs';
 import { checkEscape, updateInteract } from './interact';
 import { movePlayer } from './movement';
 import { updateNoise, type Noise } from './noise';
+import { policeCatches, updatePolice } from './police';
+import { endCaught } from './scoring';
 import { RunStatus, type RunState, type SimEvent } from './types';
+import { updateVault } from './vault';
 
 /**
  * Advance s by one tick using one packed input. Mutates s and returns the tick's events.
@@ -32,18 +34,17 @@ export function step(s: RunState, input: number): SimEvent[] {
   const noises: Noise[] = [];
   updateInteract(s, inp.interact, floorDelta !== 0, noises, events);
   updateGadgets(s, inp.gadget, inp.targetX, inp.targetY, events);
-  // Vault (T09).
+  updateVault(s, inp.run, events);
 
   updateNoise(s, noises, events);
   updateCameras(s, events);
   updateGuards(s, inp.sneak, events);
-
-  // Police (T09).
-
+  updatePolice(s, events);
   updateHeat(s, events);
 
-  // Catch/escape check. A catch on the same tick as reaching an exit wins. Police catches in T09.
+  // Catch/escape check. A catch on the same tick as reaching an exit wins; guards before police.
   if (guardCatches(s)) endCaught(s, 'guard', events);
+  if (policeCatches(s)) endCaught(s, 'police', events);
   checkEscape(s, events);
   checkTickCap(s, events);
 
@@ -56,13 +57,4 @@ export function step(s: RunState, input: number): SimEvent[] {
 function checkTickCap(s: RunState, events: SimEvent[]): void {
   if (s.tick + 1 < MAX_TICKS) return;
   endCaught(s, 'time', events);
-}
-
-/** End the run as caught at the end of this tick. Does nothing if it has already ended. */
-function endCaught(s: RunState, by: 'guard' | 'police' | 'time', events: SimEvent[]): void {
-  if (s.status !== RunStatus.Running) return;
-  s.status = RunStatus.Caught;
-  s.splits.end = s.tick + 1;
-  s.splits.lossReason = 'caught';
-  events.push({ type: 'caught', by });
 }

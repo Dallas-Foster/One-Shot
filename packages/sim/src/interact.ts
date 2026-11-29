@@ -9,9 +9,14 @@
 // Targets: a target is in reach when the player's centre is within INTERACT_REACH_UNITS of the
 // target tile's centre. Valid targets are untaken keycards, untaken loot that fits under
 // MAX_CARRY_HALF_UNITS (vault loot only once the vault is open), closed doors (red and blue
-// doors only with the matching keycard) and glass (only with a glass cutter charge). The nearest
-// wins; ties go to keycards, then loot, then doors and glass, each in array / row-major order.
-// The vault dial and drill (T09) add kinds.
+// doors only with the matching keycard), glass (only with a glass cutter charge) and the closed
+// vault door. The nearest wins; ties go to keycards, then loot, then doors and glass (array /
+// row-major order), then the vault door.
+//
+// The vault door is a press target (kind Dial): it never completes. It stays held while interact
+// is down, with ticks counting, and vault.ts acts on the tick ticks is 1 (a dial click, or the
+// drill with run held, which turns the kind into Drill). Releasing a press is not a cancel, so it
+// pushes no interact-cancel event.
 //
 // Completed actions: a door becomes OpenDoor and makes a door noise; a keycard is added to the
 // player's keycards; loot adds its weight and value; glass is cut (gadgets.ts cutGlass: the tile
@@ -28,6 +33,8 @@ import { dist2 } from './fixed';
 import { canCutGlass, cutGlass } from './gadgets';
 import { tileNoise, type Noise } from './noise';
 import { tileCentre } from './run';
+import { endEscaped } from './scoring';
+import { atVaultDoor } from './vault';
 import {
   InteractKind,
   RunStatus,
@@ -106,6 +113,9 @@ export function targetValid(s: RunState, t: InteractTarget): boolean {
         inReach(s, s.player.floor, d.tx, d.ty)
       );
     }
+    case InteractKind.Dial:
+    case InteractKind.Drill:
+      return !s.vault.open && atVaultDoor(s);
     default:
       return false;
   }
@@ -139,14 +149,16 @@ export function findTarget(s: RunState): InteractTarget | null {
       }
     }
   }
+  const v = s.building.vault;
+  consider(InteractKind.Dial, 0, v.doorX, v.doorY);
   return best;
 }
 
-/** Drop the current interaction, with an interact-cancel event if one was in progress. */
+/** Drop the current interaction, with an interact-cancel event if a hold was in progress. */
 export function cancelInteract(s: RunState, events: SimEvent[]): void {
   const it = s.player.interact;
   if (it.kind === InteractKind.None) return;
-  events.push({ type: 'interact-cancel', kind: it.kind });
+  if (interactTotal(it.kind) > 0) events.push({ type: 'interact-cancel', kind: it.kind });
   it.kind = InteractKind.None;
   it.index = 0;
   it.ticks = 0;
@@ -219,7 +231,8 @@ export function updateInteract(
     it.ticks = 0;
   }
   it.ticks += 1;
-  if (it.ticks < interactTotal(it.kind)) return;
+  const total = interactTotal(it.kind);
+  if (total === 0 || it.ticks < total) return; // presses stay held; vault.ts acts on them
   const done = { kind: it.kind, index: it.index };
   it.kind = InteractKind.None;
   it.index = 0;
@@ -239,8 +252,5 @@ export function exitUnderPlayer(s: RunState): number {
 export function checkEscape(s: RunState, events: SimEvent[]): void {
   if (s.status !== RunStatus.Running) return;
   const exit = exitUnderPlayer(s);
-  if (exit < 0) return;
-  s.status = RunStatus.Escaped;
-  s.splits.end = s.tick + 1;
-  events.push({ type: 'escaped', exit });
+  if (exit >= 0) endEscaped(s, exit, events);
 }

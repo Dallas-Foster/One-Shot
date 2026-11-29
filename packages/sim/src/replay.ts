@@ -1,9 +1,9 @@
 // replay: re-simulate a run from its encoded inputs (docs/spec-sim.md, Public API).
 // The server uses this to validate ranked runs; the determinism harness compares it to live runs.
-import { CAUGHT_KEEP_PCT, CLEAN_ESCAPE_PCT } from './constants';
 import { hash } from './hash';
 import { decodeInputs } from './inputs';
 import { createRun } from './run';
+import { runScore } from './scoring';
 import { step } from './step';
 import { RunStatus, type Building, type CreateOpts, type RunState, type Splits } from './types';
 
@@ -15,19 +15,6 @@ export type ReplayResult = {
   splits: Splits;
   finalHash: number;
 };
-
-/**
- * Score from the spec: carried value, × CLEAN_ESCAPE_PCT / 100 if escaped and clean,
- * × CAUGHT_KEEP_PCT / 100 if caught. A run that has not ended scores 0.
- */
-export function runScore(s: RunState): number {
-  const v = s.player.carriedValue;
-  if (s.status === RunStatus.Escaped) {
-    return s.clean ? Math.trunc((v * CLEAN_ESCAPE_PCT) / 100) : v;
-  }
-  if (s.status === RunStatus.Caught) return Math.trunc((v * CAUGHT_KEEP_PCT) / 100);
-  return 0;
-}
 
 /**
  * Replay a run. Steps one input per tick until the inputs run out or the run ends; inputs after
