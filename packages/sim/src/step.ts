@@ -3,6 +3,7 @@
 // police → heat → catch/escape check → emit events → tick + 1.
 // Systems arrive ticket by ticket; the ones not built yet are marked where they slot in.
 import { MAX_TICKS } from './constants';
+import { updateGuards } from './guards';
 import { unpackInput } from './inputs';
 import { movePlayer } from './movement';
 import { RunStatus, type RunState, type SimEvent } from './types';
@@ -25,7 +26,9 @@ export function step(s: RunState, input: number): SimEvent[] {
   // Vault (T09).
   // Noise (T06).
   // Cameras (T06).
-  // Guards (T05, T06).
+  // Guards: PATROL and SUSPICIOUS (T05); INVESTIGATE, ALERT and SEARCH (T06).
+  updateGuards(s, inp.sneak, events);
+
   // Police (T09).
   // Heat (T06).
 

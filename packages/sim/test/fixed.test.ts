@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  angleOf,
   clamp,
   COS,
   cosDeg,
@@ -12,6 +13,8 @@ import {
   sinDeg,
   TRIG_SCALE,
 } from '../src/fixed';
+import { createRng, nextInt } from '../src/rng';
+import { DIR_DX, DIR_DY, DIR_FACING } from '../src/movement';
 
 // Math.cos/sin are banned in packages/sim (tests included), so the tables are checked here
 // by their properties; tools/test/trig-tables.test.ts compares them with Math.cos/sin.
@@ -171,5 +174,67 @@ describe('dist2', () => {
     expect(dist2(-1, -1, 2, 3)).toBe(25);
     expect(dist2(5, 5, 5, 5)).toBe(0);
     expect(isqrt(dist2(0, 0, 3000, 4000))).toBe(5000);
+  });
+});
+
+describe('angleOf', () => {
+  /**
+   * Is table direction a angularly at least as near to (dx, dy) as table direction b?
+   * Compares |cross| / dot by cross-multiplying; a direction 90° or more away is never nearer.
+   */
+  function nearerOrEqual(dx: number, dy: number, a: number, b: number): boolean {
+    const da = dot(dx, dy, cosDeg(a), sinDeg(a));
+    const db = dot(dx, dy, cosDeg(b), sinDeg(b));
+    if (da <= 0) return db <= 0;
+    if (db <= 0) return true;
+    const ca = Math.abs(dx * sinDeg(a) - dy * cosDeg(a));
+    const cb = Math.abs(dx * sinDeg(b) - dy * cosDeg(b));
+    return ca * db <= cb * da;
+  }
+
+  it('gives exact angles on the axes and diagonals', () => {
+    expect(angleOf(0, 0)).toBe(0);
+    expect(angleOf(5, 0)).toBe(0);
+    expect(angleOf(0, 5)).toBe(90);
+    expect(angleOf(-5, 0)).toBe(180);
+    expect(angleOf(0, -5)).toBe(270);
+    expect(angleOf(3, 3)).toBe(45);
+    expect(angleOf(-3, 3)).toBe(135);
+    expect(angleOf(-3, -3)).toBe(225);
+    expect(angleOf(3, -3)).toBe(315);
+  });
+
+  it('agrees with the movement direction facings', () => {
+    for (let d = 1; d <= 8; d++) {
+      expect(angleOf(DIR_DX[d] ?? 0, DIR_DY[d] ?? 0)).toBe(DIR_FACING[d]);
+    }
+  });
+
+  it('round-trips every table angle for long vectors', () => {
+    for (let d = 0; d < 360; d++) {
+      expect(angleOf(cosDeg(d) * 10, sinDeg(d) * 10)).toBe(d);
+    }
+  });
+
+  it('picks the nearest table direction for random vectors (brute force over 0–359)', () => {
+    const rng = createRng(45);
+    for (let i = 0; i < 2000; i++) {
+      const dx = nextInt(rng, 40_001) - 20_000;
+      const dy = nextInt(rng, 40_001) - 20_000;
+      const a = angleOf(dx, dy);
+      expect(a).toBeGreaterThanOrEqual(0);
+      expect(a).toBeLessThan(360);
+      for (let d = 0; d < 360; d++) {
+        if (!nearerOrEqual(dx, dy, a, d)) throw new Error(`(${dx}, ${dy}): ${d}° beats ${a}°`);
+      }
+    }
+  });
+
+  it('handles vectors longer than a floor without overflow', () => {
+    expect(angleOf(256_000, 0)).toBe(0);
+    expect(angleOf(256_000, 256_000)).toBe(45);
+    expect(angleOf(1, 200_000)).toBe(90);
+    expect(angleOf(-200_000, 1)).toBe(180);
+    expect(angleOf(cosDeg(37) * 300, sinDeg(37) * 300)).toBe(37);
   });
 });

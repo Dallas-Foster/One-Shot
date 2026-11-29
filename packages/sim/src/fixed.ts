@@ -99,6 +99,50 @@ export function isqrt(n: number): number {
   return x;
 }
 
+/** Vectors are halved down to this size in angleOf so cross × dot products stay below 2^53. */
+const ANGLE_OF_MAX_COMPONENT = 1 << 15;
+
+/**
+ * The whole-degree angle 0–359 whose table direction (COS, SIN) is angularly nearest to (dx, dy);
+ * an exact tie goes to the smaller angle within the quadrant. (0, 0) gives 0.
+ * Replaces atan2: the vector is rotated into the first quadrant, the table is binary-searched for
+ * the two degrees either side of it, and the nearer one is picked by comparing |cross| / dot.
+ * Raw dot products alone are not enough: the rounded table vectors are not all the same length.
+ */
+export function angleOf(dx: number, dy: number): number {
+  if (dx === 0 && dy === 0) return 0;
+  // Rotate by −90° × q until a > 0 and b ≥ 0, so the angle is in [0, 90).
+  let q: number;
+  let a: number;
+  let b: number;
+  if (dx > 0 && dy >= 0) [q, a, b] = [0, dx, dy];
+  else if (dx <= 0 && dy > 0) [q, a, b] = [1, dy, -dx];
+  else if (dx < 0 && dy <= 0) [q, a, b] = [2, -dx, -dy];
+  else [q, a, b] = [3, -dy, dx];
+  while (a > ANGLE_OF_MAX_COMPONENT || b > ANGLE_OF_MAX_COMPONENT) {
+    a = Math.trunc(a / 2);
+    b = Math.trunc(b / 2);
+  }
+  if (a === 0) return normDeg(90 * q + 90); // b dominated a so much that a halved away to 0
+
+  // Largest d in [0, 89] whose angle is not past the vector: a × SIN[d] ≤ b × COS[d].
+  // Holds at d = 0 (b ≥ 0) and fails at d = 90 (a > 0); the tables are monotone on [0, 90].
+  let lo = 0;
+  let hi = 90;
+  while (hi - lo > 1) {
+    const mid = Math.trunc((lo + hi) / 2);
+    if (a * sinDeg(mid) <= b * cosDeg(mid)) lo = mid;
+    else hi = mid;
+  }
+  // The vector lies between lo and hi; both dot products are positive. Nearer = smaller |cross| / dot.
+  const crossLo = b * cosDeg(lo) - a * sinDeg(lo); // ≥ 0
+  const crossHi = a * sinDeg(hi) - b * cosDeg(hi); // > 0
+  const dotLo = dot(a, b, cosDeg(lo), sinDeg(lo));
+  const dotHi = dot(a, b, cosDeg(hi), sinDeg(hi));
+  const d = crossHi * dotLo < crossLo * dotHi ? hi : lo;
+  return normDeg(d + 90 * q);
+}
+
 /** v limited to [lo, hi]. Assumes lo <= hi. */
 export function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
