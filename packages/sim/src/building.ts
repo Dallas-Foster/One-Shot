@@ -1,7 +1,7 @@
 // Building grid: validation, tile lookup and solidity (docs/spec-sim.md, Building format).
 // Tile coordinates are whole tiles; positions are sub-tile units (1 tile = SUB).
 import { SUB } from './constants';
-import { Tile, type Building } from './types';
+import { Tile, type Building, type TimedTileEffect } from './types';
 
 /**
  * What the grid helpers read. RunState satisfies this shape, so the sim passes it directly;
@@ -11,6 +11,7 @@ export type Grid = {
   building: Building;
   tiles: readonly (readonly number[])[]; // per-floor mutable copy of Floor.tiles
   opts: { unlockedFloors: number }; // floors with index < unlockedFloors are open
+  smoke?: readonly TimedTileEffect[]; // active smoke clouds; they block line of sight
 };
 
 /** Largest floor side: gadget targets pack tile x and y into 8 bits each. */

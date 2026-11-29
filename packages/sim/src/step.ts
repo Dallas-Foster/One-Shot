@@ -4,6 +4,7 @@
 // Systems arrive ticket by ticket; the ones not built yet are marked where they slot in.
 import { updateCameras } from './cameras';
 import { MAX_TICKS } from './constants';
+import { updateGadgets } from './gadgets';
 import { guardCatches } from './guard-states';
 import { updateGuards } from './guards';
 import { updateHeat } from './heat';
@@ -27,10 +28,10 @@ export function step(s: RunState, input: number): SimEvent[] {
   // Movement.
   const floorDelta = movePlayer(s, s.player, { dir: inp.dir, sneak: inp.sneak, run: inp.run });
 
-  // Interactions and gadgets push one-off noises (doors; glass in T08) for the noise phase.
+  // Interactions and gadgets. Doors and glass push one-off noises for the noise phase.
   const noises: Noise[] = [];
   updateInteract(s, inp.interact, floorDelta !== 0, noises, events);
-  // Gadgets (T08).
+  updateGadgets(s, inp.gadget, inp.targetX, inp.targetY, events);
   // Vault (T09).
 
   updateNoise(s, noises, events);

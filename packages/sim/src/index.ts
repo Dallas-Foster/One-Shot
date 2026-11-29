@@ -3,6 +3,7 @@ export * from './building';
 export * from './cameras';
 export * from './constants';
 export * from './fixed';
+export * from './gadgets';
 export * from './guard-states';
 export * from './guards';
 export * from './hash';

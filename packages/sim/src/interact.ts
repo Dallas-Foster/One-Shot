@@ -2,18 +2,20 @@
 //
 // Hold-to-interact: while the interact bit is held, the player works on one target and
 // player.interact.ticks counts up by 1 per tick; the action completes on the tick the count reaches
-// interactTotal(kind) (door 10, keycard 10, loot 15). The interaction is cancelled (with an
+// interactTotal(kind) (door 10, keycard 10, loot 15, glass 60). The interaction is cancelled (with an
 // interact-cancel event and progress lost) when interact is released, the player changes floor, or
 // the target leaves reach or stops being valid. Moving within reach does not cancel it.
 //
 // Targets: a target is in reach when the player's centre is within INTERACT_REACH_UNITS of the
 // target tile's centre. Valid targets are untaken keycards, untaken loot that fits under
-// MAX_CARRY_HALF_UNITS (vault loot only once the vault is open), and closed doors (red and blue
-// doors only with the matching keycard). The nearest wins; ties go to keycards, then loot, then
-// doors, each in array / row-major order. Glass (T08) and the vault dial and drill (T09) add kinds.
+// MAX_CARRY_HALF_UNITS (vault loot only once the vault is open), closed doors (red and blue
+// doors only with the matching keycard) and glass (only with a glass cutter charge). The nearest
+// wins; ties go to keycards, then loot, then doors and glass, each in array / row-major order.
+// The vault dial and drill (T09) add kinds.
 //
 // Completed actions: a door becomes OpenDoor and makes a door noise; a keycard is added to the
-// player's keycards; loot adds its weight and value. Each pushes its SimEvent.
+// player's keycards; loot adds its weight and value; glass is cut (gadgets.ts cutGlass: the tile
+// becomes floor, a cutter charge is used, glass-cut noise). Each pushes its SimEvent.
 import { toTile } from './building';
 import {
   INTERACT_REACH_UNITS,
@@ -23,6 +25,7 @@ import {
   NOISE_DOOR_RADIUS_UNITS,
 } from './constants';
 import { dist2 } from './fixed';
+import { canCutGlass, cutGlass } from './gadgets';
 import { tileNoise, type Noise } from './noise';
 import { tileCentre } from './run';
 import {
@@ -65,7 +68,7 @@ export function canOpenDoor(s: RunState, tile: number): boolean {
   return false;
 }
 
-/** The (x, y) tile of a door's tile index on the player's floor, or null if off the floor. */
+/** The (x, y) tile of a door or glass tile index on the player's floor, or null if off the floor. */
 function doorTile(s: RunState, index: number): { tx: number; ty: number; tile: number } | null {
   const f = s.building.floors[s.player.floor];
   const tiles = s.tiles[s.player.floor];
@@ -94,6 +97,15 @@ export function targetValid(s: RunState, t: InteractTarget): boolean {
       const d = doorTile(s, t.index);
       return d !== null && canOpenDoor(s, d.tile) && inReach(s, s.player.floor, d.tx, d.ty);
     }
+    case InteractKind.Glass: {
+      const d = doorTile(s, t.index);
+      return (
+        d !== null &&
+        d.tile === Tile.Glass &&
+        canCutGlass(s) &&
+        inReach(s, s.player.floor, d.tx, d.ty)
+      );
+    }
     default:
       return false;
   }
@@ -113,7 +125,7 @@ export function findTarget(s: RunState): InteractTarget | null {
   };
   s.building.keycards.forEach((k, i) => consider(InteractKind.Keycard, i, k.x, k.y));
   s.building.loot.forEach((l, i) => consider(InteractKind.Loot, i, l.x, l.y));
-  // Doors: only the 3×3 tiles around the player can be within one tile of reach.
+  // Doors and glass: only the 3×3 tiles around the player can be within one tile of reach.
   const f = s.building.floors[s.player.floor];
   if (f !== undefined) {
     const px = toTile(s.player.x);
@@ -121,7 +133,9 @@ export function findTarget(s: RunState): InteractTarget | null {
     for (let ty = py - 1; ty <= py + 1; ty++) {
       for (let tx = px - 1; tx <= px + 1; tx++) {
         if (tx < 0 || ty < 0 || tx >= f.width || ty >= f.height) continue;
-        consider(InteractKind.Door, ty * f.width + tx, tx, ty);
+        const index = ty * f.width + tx;
+        const glass = s.tiles[s.player.floor]?.[index] === Tile.Glass;
+        consider(glass ? InteractKind.Glass : InteractKind.Door, index, tx, ty);
       }
     }
   }
@@ -138,7 +152,7 @@ export function cancelInteract(s: RunState, events: SimEvent[]): void {
   it.ticks = 0;
 }
 
-/** Apply a finished interaction. Door noises go into `noises` for the noise phase. */
+/** Apply a finished interaction. Door and glass noises go into `noises` for the noise phase. */
 function complete(s: RunState, t: InteractTarget, noises: Noise[], events: SimEvent[]): void {
   const p = s.player;
   switch (t.kind) {
@@ -169,6 +183,11 @@ function complete(s: RunState, t: InteractTarget, noises: Noise[], events: SimEv
       tiles[t.index] = Tile.OpenDoor;
       events.push({ type: 'door-open', floor: p.floor, x: d.tx, y: d.ty });
       noises.push(tileNoise(p.floor, d.tx, d.ty, NOISE_DOOR_RADIUS_UNITS));
+      return;
+    }
+    case InteractKind.Glass: {
+      const d = doorTile(s, t.index);
+      if (d !== null) cutGlass(s, d.tx, d.ty, noises, events);
       return;
     }
     default:
