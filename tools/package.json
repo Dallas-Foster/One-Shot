@@ -6,7 +6,7 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
-    "build:content": "node -e \"console.log('build:content: stub until T10')\"",
+    "build:content": "node --experimental-strip-types --disable-warning=ExperimentalWarning --import ./ts-register.mjs tiled-to-building.ts",
     "db:seed": "node -e \"console.log('db:seed: stub until T15')\""
   },
   "devDependencies": {

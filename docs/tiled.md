@@ -1,0 +1,88 @@
+# Tiled conventions for buildings
+
+Buildings are drawn in [Tiled](https://www.mapeditor.org/) (1.10 or later) and saved as JSON maps in `content/tiled/<id>.tmj`. `pnpm build:content` runs `tools/tiled-to-building.ts`, which converts every map into `content/buildings/<id>.json` (the Building format in `docs/spec-sim.md`) and validates it. Never edit the JSON by hand: change the map and rebuild. A test fails if a committed JSON no longer matches its map.
+
+`pnpm build:content --check` writes nothing and fails if any JSON is missing or out of date.
+
+## Map
+
+- Orthogonal, **not infinite**, any tile size (the tileset uses 32 px). Floors may be up to 256×256 tiles; aim for about 40×30.
+- The file name is the building id: `building-001.tmj` becomes `"id": "building-001"`.
+- Map custom properties:
+
+| Property    | Type   | Required | Meaning                                                                                         |
+| ----------- | ------ | -------- | ----------------------------------------------------------------------------------------------- |
+| `name`      | string | yes      | Display name, e.g. `Copperline Savings Bank`                                                    |
+| `unlockDay` | string | yes      | Day each floor opens, one number per floor, comma-separated: `0,1,2` (0 = Mon, 1 = Tue, 2 = Wed) |
+| `version`   | int    | no (1)   | `Building.version`. Bump it whenever a change would alter recorded runs                         |
+
+## Tileset
+
+Every map uses the shared external tileset `content/tiled/tileset.tsj` (image `tileset.png`, drawn by `tools/gen-tileset-image.ts`). Each tile's local id equals its sim tile code, and each tile carries an int property `code` with the same value. The converter reads `code`, falling back to the local id if the property is missing.
+
+| Id / code | Tile        | Swatch                 | Notes                                                      |
+| --------- | ----------- | ---------------------- | ---------------------------------------------------------- |
+| 0         | floor       | light grey             | Walkable                                                   |
+| 1         | wall        | dark grey              | Also what an **empty cell** becomes                        |
+| 2         | glass       | light blue, diagonals  | Blocks movement, not sight; the glass cutter opens it       |
+| 3         | door        | brown, bar             | Closed at the start; blocks guards and sight until opened  |
+| 4         | red door    | red, bar               | Needs the red keycard                                      |
+| 5         | blue door   | blue, bar              | Needs the blue keycard                                     |
+| 6         | stairs up   | green, stripes         | Leads to the **same (x, y)** on the floor above            |
+| 7         | stairs down | dark green, stripes    | Leads to the **same (x, y)** on the floor below            |
+| 8         | vault wall  | gold, cross            | The vault's walls; the vault door is one of these tiles     |
+
+Flip and rotate flags are ignored.
+
+## Layers
+
+Name layers exactly as below. Group layers are allowed and ignored, so you can keep one group per floor (`Floor 0 (ground)` …) and toggle floors on and off while editing. Any other tile or object layer name is an error, which catches typos.
+
+### Tile layers: `floor-0`, `floor-1`, `floor-2`
+
+One tile layer per floor, numbered from 0 (ground) without gaps. Stairs must pair up: stairs up at (x, y) on floor N need stairs down at (x, y) on floor N + 1.
+
+### Object layers: `<kind>-<floor>`
+
+For example `guards-0`, `loot-2`, `police-1`. The floor number says which floor the objects are on. Each object stands on **the tile under its centre**, so place point objects inside a tile, not on a grid corner. Use point objects (Insert Point) unless the table says otherwise; rectangles and tile objects also work and use their centre.
+
+| Kind       | Object                                | Properties                                                                     |
+| ---------- | ------------------------------------- | ------------------------------------------------------------------------------ |
+| `entries`  | point, **name** = label on the picker | none                                                                           |
+| `guards`   | polyline or polygon (patrol), or point (standing guard) | `id` string (default: object name, else g1, g2…), `facing` int 0–359 (default: direction of the first leg; south for a standing guard) |
+| `cameras`  | point, usually on a wall tile          | `angleMin`, `angleMax` int 0–359; `period` int ticks (30 = 1 s)               |
+| `keycards` | point                                  | `color` string: `red` or `blue`                                                |
+| `loot`     | point                                  | `type` string: `cash`, `bonds` or `gold`; `inVault` bool (default false)       |
+| `vault`    | point **on the vault door tile**; exactly one per building | `code` string: three numbers 0–99, e.g. `18-64-31`                  |
+| `exits`    | point                                  | `type` string: `van`, `heli` or `boat`                                         |
+| `police`   | point (a police spawn)                 | none                                                                           |
+
+Angles: 0 = east (+x), 90 = south (down the screen), 180 = west, 270 = north. A camera sweeps clockwise from `angleMin` to `angleMax` and back once per `period`.
+
+**Guard routes.** Each polyline point is a waypoint. The guard walks straight from one to the next and loops from the last back to the first (don't repeat the first point at the end; if you do, it is dropped). Guards walk through nothing: every tile on every leg, including the closing one, must be floor or stairs. Closed doors count as solid, so keep routes horizontal or vertical along open floor.
+
+**Array order.** The sim runs entities in array order, so the converter sorts each kind by floor, then by Tiled object id (the order you created them). Reordering layers or objects in the editor changes nothing. So entry 0 is the earliest-created entry on the lowest floor.
+
+## Validation
+
+`pnpm build:content` rejects a map, and writes no JSON for it, if any of these fail. Every problem is listed at once.
+
+1. **Format**: layer names, required properties and their types, tile codes, one vault object with a three-number code.
+2. **Sim structure** (`validateBuilding` in `packages/sim/src/building.ts`): sizes, `unlockDay` per floor, every coordinate on its floor, entries/guard waypoints/keycards/loot/exits/police on walkable tiles, stairs paired, angles 0–359, `period` ≥ 1.
+3. **Counts**: exactly **2 entries**, a **vault**, at least **2 exits**. The vault door must be a vault wall tile.
+4. **Reachability**, a breadth-first search from **each** entry over all floors (every floor unlocked), stepping north, east, south and west only (the player can't squeeze through a diagonal gap):
+   - The player passes floor, stairs and plain doors, red and blue doors once a keycard of that colour has been reached, and the vault door only once the vault is open. Glass is never a route.
+   - A tile next to the vault door (N, E, S or W) must be reachable.
+   - Every exit must be reachable (with the vault open).
+   - Loot with `inVault: false` must be reachable with the vault shut. Loot with `inVault: true` must be reachable only once the vault is open.
+5. **Guard routes**: no leg crosses a solid tile (see above).
+
+The tile and object counts of each building's brief (for building 1: 3 floors of 40×30, 4 guards, 3 cameras, 1 keycard door, 10 loot) are checked by that building's test in `tools/test/`, not by the converter.
+
+## Building 1: Copperline Savings Bank
+
+`content/tiled/building-001.tmj`, three floors of 40×30. Entries: Front door (lobby) and Service door (service hall). Exits: van (loading bay, floor 0) and heli (helipad on the roof, floor 2).
+
+- **Floor 0, ground (Mon).** A lobby with pillars and a lobby guard. Teller windows (glass) look into the teller area. A back corridor runs past the break and counting rooms under a camera to the stairwell (NW). A service hall on the east side holds the Service door and the van.
+- **Floor 1, offices (Tue).** Corridor camera; records (bonds), manager's office (cash) and the security office with the **red keycard**. An open-plan office with desks and a patrolling guard leads to the stairwell up (SE).
+- **Floor 2, strongroom and roof (Wed).** The stairwell opens onto the roof terrace (helipad, vents, roof guard), then a hall with a guard. The **red door** leads into the strongroom wing, where a camera covers the approach to the vault door. The vault holds 2 gold, 2 bonds and 2 cash.

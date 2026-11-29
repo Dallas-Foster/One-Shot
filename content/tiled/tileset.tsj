@@ -1,0 +1,152 @@
+{
+  "type": "tileset",
+  "version": "1.10",
+  "tiledversion": "1.11.0",
+  "name": "one-job",
+  "tilewidth": 32,
+  "tileheight": 32,
+  "spacing": 0,
+  "margin": 0,
+  "columns": 9,
+  "tilecount": 9,
+  "image": "tileset.png",
+  "imagewidth": 288,
+  "imageheight": 32,
+  "tiles": [
+    {
+      "id": 0,
+      "properties": [
+        {
+          "name": "code",
+          "type": "int",
+          "value": 0
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "value": "floor"
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "properties": [
+        {
+          "name": "code",
+          "type": "int",
+          "value": 1
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "value": "wall"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "properties": [
+        {
+          "name": "code",
+          "type": "int",
+          "value": 2
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "value": "glass"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "properties": [
+        {
+          "name": "code",
+          "type": "int",
+          "value": 3
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "value": "door"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "properties": [
+        {
+          "name": "code",
+          "type": "int",
+          "value": 4
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "value": "red door"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "properties": [
+        {
+          "name": "code",
+          "type": "int",
+          "value": 5
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "value": "blue door"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "properties": [
+        {
+          "name": "code",
+          "type": "int",
+          "value": 6
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "value": "stairs up"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "properties": [
+        {
+          "name": "code",
+          "type": "int",
+          "value": 7
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "value": "stairs down"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "properties": [
+        {
+          "name": "code",
+          "type": "int",
+          "value": 8
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "value": "vault wall"
+        }
+      ]
+    }
+  ]
+}
