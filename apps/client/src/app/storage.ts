@@ -2,6 +2,7 @@
 // practice best per building (session.ts keeps the session token, pending.ts an unsent ranked
 // finish). Values are parsed defensively: storage can be edited by hand or blocked entirely
 // (private windows).
+import { DEFAULT_KEYS, parseKeys, type KeyBindings } from '../game/keys';
 import type { RunResult } from '../game/result';
 
 export type KeyValueStore = {
@@ -13,9 +14,10 @@ export type KeyValueStore = {
 export type Settings = {
   volume: number; // 0–100, master volume (audio/audio.ts; applies at once)
   bloom: boolean; // low-res bloom in the PS2 pass (render/bloom.ts; next run); on by default
+  keys: KeyBindings; // controls (game/keys.ts; next run)
 };
 
-export const DEFAULT_SETTINGS: Settings = { volume: 80, bloom: true };
+export const DEFAULT_SETTINGS: Settings = { volume: 80, bloom: true, keys: DEFAULT_KEYS };
 
 const KEY = {
   rookie: 'onejob.rookieDone',
@@ -89,6 +91,7 @@ export function parseSettings(raw: string | null): Settings {
   return {
     volume: typeof rec.volume === 'number' ? clampVolume(rec.volume) : DEFAULT_SETTINGS.volume,
     bloom: typeof rec.bloom === 'boolean' ? rec.bloom : DEFAULT_SETTINGS.bloom,
+    keys: parseKeys(rec.keys),
   };
 }
 
@@ -97,7 +100,8 @@ export function loadSettings(store: KeyValueStore): Settings {
 }
 
 export function saveSettings(store: KeyValueStore, s: Settings): void {
-  safeSet(store, KEY.settings, JSON.stringify({ volume: clampVolume(s.volume), bloom: s.bloom }));
+  const data = { volume: clampVolume(s.volume), bloom: s.bloom, keys: s.keys };
+  safeSet(store, KEY.settings, JSON.stringify(data));
 }
 
 /** Best practice score (thousands of dollars) for a building, or null if none yet. */

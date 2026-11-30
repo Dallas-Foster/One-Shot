@@ -105,10 +105,10 @@ describe('floor unlocks', () => {
 });
 
 describe('getaway and ranked window', () => {
-  it('opens getaway routes on Thursday', () => {
-    expect(GETAWAY_DAY).toBe(3);
-    expect(getawayOpen(MON, utc(2026, 12, 2, 23, 59, 59, 999))).toBe(false);
-    expect(getawayOpen(MON, utc(2026, 12, 3))).toBe(true);
+  it('opens getaway routes with the week, Monday 00:00', () => {
+    expect(GETAWAY_DAY).toBe(0);
+    expect(getawayOpen(MON, MON - 1)).toBe(false);
+    expect(getawayOpen(MON, MON)).toBe(true);
     expect(getawayOpen(MON, utc(2026, 12, 6, 12))).toBe(true);
   });
 

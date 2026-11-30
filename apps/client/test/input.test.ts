@@ -7,6 +7,7 @@ import {
   toSimDir,
   type InputSnapshot,
 } from '../src/game/input';
+import { DEFAULT_KEYS, rebind } from '../src/game/keys';
 
 const keys = (...codes: string[]): Set<string> => new Set(codes);
 const snap = (over: Partial<InputSnapshot> = {}): InputSnapshot => ({
@@ -29,6 +30,27 @@ describe('screenDir', () => {
   it('cancels opposite keys', () => {
     expect(screenDir(keys('KeyW', 'KeyS'))).toBe(Dir.None);
     expect(screenDir(keys('KeyA', 'ArrowRight', 'KeyW'))).toBe(Dir.N);
+  });
+});
+
+describe('rebound controls', () => {
+  it('moves, runs and interacts with whatever the player bound', () => {
+    let k = rebind(DEFAULT_KEYS, 'up', 0, 'KeyI');
+    k = rebind(k, 'run', 0, 'Mouse2');
+    k = rebind(k, 'interact', 0, 'KeyF');
+    expect(screenDir(keys('KeyI'), k)).toBe(Dir.N);
+    expect(screenDir(keys('KeyW'), k)).toBe(Dir.None); // W left the up slot
+    const i = buildInput(snap({ held: keys('Mouse2', 'KeyF'), keys: k }));
+    expect(i).toMatchObject({ run: true, interact: true });
+    expect(buildInput(snap({ held: keys('KeyE'), keys: k })).interact).toBe(false);
+  });
+
+  it('a left click presses interact only at the vault lock', () => {
+    expect(buildInput(snap({ held: keys('Mouse0') })).interact).toBe(false);
+    expect(buildInput(snap({ held: keys('Mouse0'), atLock: true })).interact).toBe(true);
+    const f = rebind(DEFAULT_KEYS, 'lock', 0, 'KeyF');
+    expect(buildInput(snap({ held: keys('KeyF'), keys: f, atLock: true })).interact).toBe(true);
+    expect(buildInput(snap({ held: keys('Mouse0'), keys: f, atLock: true })).interact).toBe(false);
   });
 });
 

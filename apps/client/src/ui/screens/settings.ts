@@ -1,13 +1,26 @@
 // Profile: friends (code, add by code, list; ui/screens/friends.ts), then settings: master
-// volume and the bloom toggle. Masks join with the shop (T19). Settings apply and save at once.
+// volume, the bloom toggle and the controls (ui/screens/controls.ts). Masks join with the shop
+// (T19). Settings apply and save at once.
 import { clampVolume, type Settings } from '../../app/storage';
+import type { KeyBindings } from '../../game/keys';
+import { renderControls } from './controls';
 import { button, chrome, h, mount } from './dom';
 
-export type SettingsModel = { volume: number; volumeLabel: string; bloom: boolean };
+export type SettingsModel = {
+  volume: number;
+  volumeLabel: string;
+  bloom: boolean;
+  keys: KeyBindings;
+};
 
 export function settingsModel(s: Settings): SettingsModel {
   const volume = clampVolume(s.volume);
-  return { volume, volumeLabel: volume === 0 ? 'Muted' : `${volume}%`, bloom: s.bloom };
+  return {
+    volume,
+    volumeLabel: volume === 0 ? 'Muted' : `${volume}%`,
+    bloom: s.bloom,
+    keys: s.keys,
+  };
 }
 
 export type SettingsActions = { change(s: Settings): void; back(): void };
@@ -18,7 +31,7 @@ export function renderSettings(
   on: SettingsActions,
   friends: HTMLElement | null = null,
 ): void {
-  let current: Settings = { volume: m.volume, bloom: m.bloom };
+  let current: Settings = { volume: m.volume, bloom: m.bloom, keys: m.keys };
 
   const volLabel = h('output', 'setting-value', m.volumeLabel);
   const vol = h('input', 'slider');
@@ -61,6 +74,11 @@ export function renderSettings(
     friends,
     h('h3', '', 'Settings'),
     h('div', 'settings', volRow, bloomRow),
+    h('h3', '', 'Controls'),
+    renderControls(m.keys, (keys) => {
+      current = { ...current, keys };
+      on.change(current);
+    }),
     h('nav', 'menu', button('Back', on.back, { primary: true })),
   );
 }

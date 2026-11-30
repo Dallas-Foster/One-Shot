@@ -24,6 +24,7 @@ export const OBJECT_KINDS = [
   'vault',
   'exits',
   'police',
+  'decor',
 ] as const;
 export type ObjectKind = (typeof OBJECT_KINDS)[number];
 
@@ -38,7 +39,7 @@ const DEFAULT_STANDING_FACING = 90;
 export type BuildingObjects = Pick<
   Building,
   'entries' | 'guards' | 'cameras' | 'keycards' | 'loot' | 'exits' | 'policeSpawns'
-> & { vault: Building['vault'] | null };
+> & { vault: Building['vault'] | null; decor: NonNullable<Building['decor']> };
 
 type Placed = { floor: number; obj: TiledObject };
 
@@ -109,6 +110,7 @@ export function readObjects(map: TiledMap, floorCount: number, err: Report): Bui
     vault: null,
     exits: [],
     policeSpawns: [],
+    decor: [],
   };
 
   for (const p of list('entries')) {
@@ -183,6 +185,20 @@ export function readObjects(map: TiledMap, floorCount: number, err: Report): Bui
 
   for (const p of list('police'))
     out.policeSpawns.push({ floor: p.floor, ...objectTile(p.obj, map) });
+
+  // Decor anchors on the top-left tile of its footprint (the tile under a point; a rectangle's
+  // top-left corner tile). Which kinds exist and where they may stand is checked in validate.ts.
+  for (const p of list('decor')) {
+    const where = label('decor', p);
+    const kind = stringProp(p.obj.properties, 'kind', where, err);
+    const rot = intProp(p.obj.properties, 'rot', where, err, 0);
+    if (kind === null || rot === null) continue;
+    const anchor =
+      p.obj.point === true || p.obj.gid !== undefined
+        ? objectTile(p.obj, map)
+        : { x: tileOf(p.obj.x + 1, map.tilewidth), y: tileOf(p.obj.y + 1, map.tileheight) };
+    out.decor.push({ kind, floor: p.floor, ...anchor, rot });
+  }
   return out;
 }
 

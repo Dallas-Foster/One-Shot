@@ -68,7 +68,8 @@ export function blocksSight(tile: number): boolean {
     tile === Tile.Door ||
     tile === Tile.RedDoor ||
     tile === Tile.BlueDoor ||
-    tile === Tile.VaultWall
+    tile === Tile.VaultWall ||
+    tile === Tile.Cover
   );
 }
 

@@ -46,8 +46,8 @@ describe('replay-check report', () => {
     expect(text).toBe(
       [
         `run ${ID}  week 1  tiny@1  seed 202  entry 1  status rejected  inputs 632 ticks`,
-        '  claimed   score 721  ticks 632  hash 4175822535',
-        '  replayed  score 720  ticks 632  hash 4175822535  clean yes  caught no',
+        `  claimed   score 721  ticks 632  hash ${dial.expected.finalHash}`,
+        `  replayed  score 720  ticks 632  hash ${dial.expected.finalHash}  clean yes  caught no`,
         '  verdict   MISMATCH: score 720 ≠ claimed 721',
       ].join('\n'),
     );

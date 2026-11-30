@@ -95,21 +95,17 @@ describe('POST /runs/dry', () => {
   });
 
   it('replays against the building as it was served that day', async () => {
-    // Monday: floor 0 only and no getaway, so the clean escape cannot end.
+    // The tiny test building still opens floor 1 on Tuesday (the unlock maths stays generic);
+    // the getaway is open from Monday for every building.
     await seedTinyWeek(t, at(0, 12));
     const g = await guest();
     expectError(await g.post(clean), 400, 'bad_request'); // floor 1 is not open
-    expectError(await g.post({ ...clean, unlockedFloors: 1 }), 400, 'bad_request'); // no getaway
-    const monday = { ...clean, unlockedFloors: 1, getawayOpen: false };
-    const res = await g.post(monday);
-    expectError(res, 422, 'claim_mismatch');
-    expect(res.json()).toMatchObject({ message: expect.stringMatching(/did not end/) });
-
-    // On Friday, a run fetched before Thursday still replays on that building (no exits)...
-    t.clock.now = at(4, 1);
-    expectError(await g.post({ ...clean, getawayOpen: false }), 422, 'claim_mismatch');
-    // ...and the same inputs on Friday's building escape.
-    expect((await g.ok(clean)).verified).toBe(true);
+    // A building served without exits replays without them: the clean escape cannot end.
+    const noExits = await g.post({ ...clean, unlockedFloors: 1, getawayOpen: false });
+    expectError(noExits, 422, 'claim_mismatch');
+    expect(noExits.json()).toMatchObject({ message: expect.stringMatching(/did not end/) });
+    // Monday's building (floor 0 and the getaway) is all the clean escape needs.
+    expect((await g.ok({ ...clean, unlockedFloors: 1 })).verified).toBe(true);
   });
 
   it('refuses runs for a week that is over or not started, and bad inputs', async () => {

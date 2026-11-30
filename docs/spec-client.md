@@ -16,10 +16,14 @@ The client draws what the simulation says and sends inputs; it never decides out
 | --- | --- |
 | Move | WASD or arrow keys |
 | Run / sneak | Hold Shift / toggle C |
-| Interact (doors, loot, keycards, vault dial press) | Hold E (dial: tap E or Space) |
+| Interact (doors, loot, keycards) | Hold E or Space |
+| Vault lock | Left-click, E or Space as each green arc crosses the marker; Shift+E drills |
 | Select gadget | 1–4 |
-| Throw gadget | Left-click a tile (the cursor tile is highlighted; out of range shows red) |
+| Throw gadget | Left-click a tile (the cursor tile is highlighted; out of range shows red). At the vault lock a left click checks the ring instead |
+| Restart (paused dry runs) | R |
 | Pause (dry runs only) | Esc |
+
+Every action except Esc can be rebound in Profile → Controls (`game/keys.ts`, `ui/screens/controls.ts`): two slots per action, keys or mouse buttons, saved with the settings and used from the next run. Binding a key already in use moves it. Prompts and rookie hints name the bound keys.
 
 ## Rendering and the PS2 look
 
@@ -46,12 +50,12 @@ Title → Shop | Profile (masks, friend code, settings)
 | Screen | Contents |
 | --- | --- |
 | Title | Logo, "Play", "Shop", "Profile"; this week's #1 take and how many crews have gone in |
-| Week | Building name and art; floors with unlock countdowns; your practice best; friends practice board; global board (top 10 + you); "Dry run" always; "Take your shot" Fri–Sun only, or "Shot taken: $X, rank #Y" |
-| Rookie job | 60-second scripted mini-building teaching move, sneak, a door, one guard, the dial, one bag, the exit. Ends with an instant practice score |
+| Week | Building name and art; "The job": every floor (ways in, vault, guards, cameras) and the getaways, all open from Monday; your practice best; friends practice board; global board (top 10 + you); "Dry run" always; "Take your shot" Fri–Sun only, or "Shot taken: $X, rank #Y" |
+| Rookie job | 60-second scripted mini-building teaching move, sneak, a door, one guard, the vault lock, one bag, the exit. Ends with an instant practice score |
 | Walk-in | Entry point, equipped mask, "ONE SHOT. Ready?" with a 3-second hold-to-confirm, live counter ("18,402 crews have gone in this week. #1: $6.02M") |
-| HUD | Heat bar, police clock (appears when started), bags and carried value, gadget slots with charges, noise indicator, floor name |
+| HUD | Heat bar, police clock (appears when started), bags and carried value, gadget slots with charges, noise indicator, floor name. At the vault door: the lock (`ui/lock-ring.ts`, an SVG of three rings and the marker; the active ring is drawn between the last two views, solved rings glow green) and the keys to press |
 | Results | Big dollar figure, escaped / caught, Clean badge, provisional rank, split times; buttons: share, debrief, back |
-| Debrief | Per phase: your time vs the player above you vs #1; money left in the vault; the free tip first ("Practise the dial in dry runs"), then any relevant cosmetic, never a power item |
+| Debrief | Per phase: your time vs the player above you vs #1; money left in the vault; the free tip first ("Practise the vault lock in dry runs"), then any relevant cosmetic, never a power item |
 | Shop | Masks grid: price or Loot cost, owned/equipped state, preview on a rotating character; Founder Pack banner |
 | Sign-in gate | Portal: CrazyGames login prompt. Site: email magic link. Explains why: "One shot per person. Sign in to lock yours in." |
 
@@ -76,7 +80,7 @@ One square per phase (infiltrate, crack, loot, getaway): green = faster than the
 
 ## Audio
 
-Web Audio wrapper (`audio.ts`): one looping track per screen group (menu, infiltrate, getaway), SFX triggered by `SimEvent`s (footstep, door, alert sting, dial click, drill, alarm stinger, siren). All audio mutes when an ad starts and resumes after.
+Web Audio wrapper (`audio.ts`): one looping track per screen group (menu, infiltrate, getaway), SFX triggered by `SimEvent`s (footstep, door, alert sting, lock ring hit and miss, drill, alarm stinger, siren). All audio mutes when an ad starts and resumes after.
 
 ## Performance budget
 
@@ -97,5 +101,14 @@ Initial download ≤ 10 MB (JS ≤ 1 MB gzipped, models and textures lazy-loaded
 - **PS2 pass** (`render/ps2.ts`): the world renders into the 854×480 target with a depth texture. One full-screen shader then replaces the plain upscale and draws straight to the canvas, working on the target's pixel grid so the upscale stays nearest-filtered. In order: linear fog from depth (an orthographic depth buffer is linear in distance), linear → sRGB, a 3% alternating-line shimmer whose lines swap each frame (held still under `prefers-reduced-motion`), then a 4×4 Bayer dither into 5-6-5. The fog colour is a dark teal haze (`#15232a`, up to 65%). Its range follows the zoom level, so the player and the area in front stay clear and the top edge fades. JS copies of the maths (`quantise565`, `fogRange`, …) are what the tests check.
 - **Bloom** (`render/bloom.ts`): three's `UnrealBloomPass` (from `three/examples`, no new dependency), run directly on the world target at half its size (strength 0.55, threshold 0.82), before the PS2 pass. The Profile toggle is read when each run starts.
 - **Lighting** (`render/room-light.ts`): the building JSON has no lights, and changing it or the converter is off-limits, so the client bakes room light from the tile grid when a floor's level is built. Rooms are 4-connected floor/stairs regions bounded by walls, doors and glass. The vault's rooms are teal. The other rooms alternate across doors and glass, starting with the largest room in sodium orange. Lamps sit on a 5-tile grid in each room, or in its middle tile if the grid misses it, and fall off over 4.5 tiles inside their own room. Walls take the mean of the room tiles around them. The result goes into per-instance colours (the instanced form of vertex colours), so it costs nothing per frame. The bake reads the building as authored, so an opened door or cut glass never re-lights a room. The ambient light is a cool teal and the sun a warm sodium, so characters and props share the two-tone. The alarm wash still recolours both lights.
-- **Audio** (`audio/`): `audio.ts` is the Web Audio engine (master → music and SFX buses; volume² from settings, applied at once; mutes stack by reason). It mutes when `ads.onMute` reports an ad on screen and when the tab is hidden. The context is created on the first pointer or key press, which is when browsers allow sound. Files are fetched and decoded on first use. A one-shot whose buffer isn't ready is dropped, not played late. Music crossfades over 0.8 s. `music.ts`: menus share one track, while the walk-in, resume and runs play infiltrate. `run-sound.ts` switches to getaway once the vault opens or the police clock starts, keeps the drill, alarm and siren loops in step with the view (silent while paused), and preloads every SFX when a run starts. `cues.ts` maps SimEvents to sounds: footsteps (alternating walk/run, soft sneak), plain vs keycard doors, glass, pickups, gadgets, guard suspicion / alert sting / gave up, camera alarm, heat blips (at most once a second), dial click / correct / lockout, drill, vault open + alarm stinger, police clock, siren pass, escape and caught. World sounds are panned by their screen side and fade over 16 tiles; other floors are muffled. Menu buttons click, and selecting a gadget blips.
+- **Audio** (`audio/`): `audio.ts` is the Web Audio engine (master → music and SFX buses; volume² from settings, applied at once; mutes stack by reason). It mutes when `ads.onMute` reports an ad on screen and when the tab is hidden. The context is created on the first pointer or key press, which is when browsers allow sound. Files are fetched and decoded on first use. A one-shot whose buffer isn't ready is dropped, not played late. Music crossfades over 0.8 s. `music.ts`: menus share one track, while the walk-in, resume and runs play infiltrate. `run-sound.ts` switches to getaway once the vault opens or the police clock starts, keeps the drill, alarm and siren loops in step with the view (silent while paused), and preloads every SFX when a run starts. `cues.ts` maps SimEvents to sounds: footsteps (alternating walk/run, soft sneak), plain vs keycard doors, glass, pickups, gadgets, guard suspicion / alert sting / gave up, camera alarm, heat blips (at most once a second), lock ring locked in (dial-correct) / jammed (dial-lockout), drill, vault open + alarm stinger, police clock, siren pass, escape and caught. World sounds are panned by their screen side and fade over 16 tiles; other floors are muffled. Menu buttons click, and selecting a gadget blips.
 - **Performance** (Intel HD 520, headless Edge on D3D11, 1203×676 canvas, building 1 dry run at the entry, uncapped frame rate, mean of 3 alternating runs): before 3.8 ms/frame and 18 draws; after with bloom off 4.3 ms and 18 draws; after with bloom on 5.3 ms and 31 draws (13 bloom passes). With vsync on: 60 fps held, p99 17.9 ms.
+
+## Building redesign notes (open all week, furnished, harder)
+
+- The whole building is open for dry runs from Monday; the week screen's "The job" lists each floor (ways in, vault, guards, cameras) and the getaways instead of unlock countdowns. One ranked shot, Fri–Sun, as before.
+- **Furniture** (`render/decor.ts`): the building's `decor` (catalog `@one-job/shared/decor`) as one `InstancedMesh` per (kind, model part) per floor, built on first visit; only the player's floor is shown (about 30–60 extra draw calls). Bare cover tiles get a crate. Pieces take their tile's baked room light; pieces taller than 0.8 between the camera and the player drop to knee height like the walls. Placeholder boxes stand in without the kit.
+- **Floor info** (`render/floor-info.ts`, once per floor as authored): baked light, outdoor tiles (rooms that reach the map edge: the street and yard draw as concrete ground) and drawn tiles (a wall with no open tile among its 8 neighbours is void and not drawn, so upper floors float over the street). Cover draws as floor under its furniture, and furniture never splits a room for lighting.
+- **Dev spawn**: `?spawn=floor,x,y` (dev builds) starts dry runs on that tile, for checking a building; such runs are never submitted.
+- Measured on Intel HD 520 at the entries and on each floor: 74–100 draw calls, 60 fps held with vsync.
+

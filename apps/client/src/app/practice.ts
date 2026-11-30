@@ -2,7 +2,7 @@
 // served, or the bundled one offline). A finished dry run is submitted to POST /runs/dry so it
 // can reach the practice boards; the results screen shows the answer when it arrives.
 import type { DryRunResponse } from '@one-job/shared';
-import { encodeInputs } from '@one-job/sim';
+import { encodeInputs, type Building } from '@one-job/sim';
 import { ROOKIE_BUILDING } from '../game/buildings';
 import type { PracticeMode } from '../game/dry-run';
 import type { RunResult } from '../game/result';
@@ -21,11 +21,31 @@ export function dryFloors(ctx: AppCtx, wb: WeekBundle): number {
   return Math.min(b.floors.length, Math.max(1, n));
 }
 
+/**
+ * Dev aid (?spawn=): the building with one more entry on the given tile, and that entry's index.
+ * The sim checks the tile is walkable when the run is created.
+ */
+export function withSpawn(
+  b: Building,
+  at: { floor: number; x: number; y: number },
+): { building: Building; entry: number } {
+  return {
+    building: { ...b, entries: [...b.entries, { name: 'Dev spawn', ...at }] },
+    entry: b.entries.length,
+  };
+}
+
 export function enterPracticeRun(ctx: AppCtx, mode: PracticeMode, entry: number, id: number): void {
+  const spawn = mode === 'dry' ? ctx.opts.spawn : null;
   const setup =
     mode === 'rookie'
       ? ctx.localBuilding(ROOKIE_BUILDING).then((b) => ({ b, wb: null }))
-      : ctx.week().then((wb) => ({ b: wb.building, wb }));
+      : ctx.week().then((wb) => {
+          if (spawn === null) return { b: wb.building, wb };
+          const s = withSpawn(wb.building, spawn);
+          entry = s.entry;
+          return { b: s.building, wb: null }; // a spawned run is never submitted
+        });
   const work = setup.then(async (s) => ({ ...s, a: await ctx.assets(s.b.id) }));
   ctx.later(id, work, ({ b, wb, a }) => {
     const runner = createPracticeRunner(b, {
@@ -43,7 +63,6 @@ export function enterPracticeRun(ctx: AppCtx, mode: PracticeMode, entry: number,
         runner,
         maskId: ctx.maskId(),
         cameraCones: scoutCam ? 'full' : ctx.opts.cameraCones,
-        revealCode: mode === 'rookie' || ctx.opts.revealCode,
         zoom: ctx.opts.zoom,
         guide: mode === 'rookie',
         quitLabel: mode === 'rookie' ? 'Skip rookie job' : 'Quit to week',

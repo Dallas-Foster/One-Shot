@@ -1,15 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DIAL_LOCKOUT_TICKS,
   DRILL_TICKS,
   HEAT_DRILL,
+  LOCK_MISS_LOCKOUT_TICKS,
   NOISE_DRILL_RADIUS_UNITS,
+  NOISE_LOCK_MISS_RADIUS_UNITS,
 } from '../src/constants';
 import { findTarget } from '../src/interact';
-import { createRun } from '../src/run';
+import { createRun, tileCentre } from '../src/run';
 import { step } from '../src/step';
-import { atVaultDoor, dialDistance, dialHit, turnDial } from '../src/vault';
-import { Dir, InteractKind, Tile, type RunState, type SimEvent } from '../src/types';
+import { getView } from '../src/view';
+import {
+  atVaultDoor,
+  lockArc,
+  lockHalfArc,
+  lockHit,
+  ringDistance,
+  ringSpeed,
+  turnRing,
+} from '../src/vault';
+import { Dir, GuardMode, InteractKind, Tile, type RunState, type SimEvent } from '../src/types';
 import { inputOf, placePlayer, run, tinyBuilding } from './helpers';
 
 const idle = inputOf();
@@ -26,36 +36,46 @@ function vaultRun(): RunState {
   return s;
 }
 
-/** Idle until the dial shows `target` (at most one full turn and a bit). */
-function turnTo(s: RunState, target: number): void {
-  for (let i = 0; i < 260 && s.vault.dial !== target; i++) step(s, idle);
-  expect(s.vault.dial).toBe(target);
+/** True if a press now would hit the current ring. */
+function lined(s: RunState): boolean {
+  const v = s.vault;
+  return lockHit(v.ring, lockArc(s.building.vault.code, v.stage), lockHalfArc(v.stage));
 }
 
-const clicks = (events: SimEvent[]) => events.filter((e) => e.type === 'dial-click');
+/** Idle until the current ring's arc is over the marker (at most one turn). */
+function waitForArc(s: RunState): void {
+  for (let i = 0; i < 70 && !lined(s); i++) step(s, idle);
+  expect(lined(s)).toBe(true);
+}
 
-describe('dial helpers', () => {
-  it('measures dial distance the short way round', () => {
-    expect(dialDistance(12, 12)).toBe(0);
-    expect(dialDistance(10, 12)).toBe(2);
-    expect(dialDistance(99, 1)).toBe(2);
-    expect(dialDistance(0, 50)).toBe(50);
-    expect(dialDistance(3, 97)).toBe(6);
+const checks = (events: SimEvent[]) => events.filter((e) => e.type === 'lock-check');
+
+describe('lock helpers', () => {
+  it('measures ring distance the short way round', () => {
+    expect(ringDistance(10, 10)).toBe(0);
+    expect(ringDistance(350, 10)).toBe(20);
+    expect(ringDistance(0, 180)).toBe(180);
+    expect(ringDistance(5, 300)).toBe(65);
   });
 
-  it('a press counts within ±2 of the target, across the wrap', () => {
-    expect(dialHit(10, 12)).toBe(true);
-    expect(dialHit(14, 12)).toBe(true);
-    expect(dialHit(9, 12)).toBe(false);
-    expect(dialHit(15, 12)).toBe(false);
-    expect(dialHit(98, 0)).toBe(true);
-    expect(dialHit(97, 0)).toBe(false);
+  it('places each green arc from the building code', () => {
+    expect([0, 1, 2].map((n) => lockArc([12, 47, 83], n))).toEqual([43, 169, 298]);
+    expect(lockArc([99, 0, 50], 0)).toBe(356);
+    expect([0, 1, 2].map(lockHalfArc)).toEqual([20, 16, 14]);
   });
 
-  it('turns and wraps', () => {
-    expect(turnDial(5, 1)).toBe(6);
-    expect(turnDial(99, 1)).toBe(0);
-    expect(turnDial(0, -1)).toBe(99);
+  it('turns faster on each ring and reverses on the middle one', () => {
+    expect([0, 1, 2].map(ringSpeed)).toEqual([6, -8, 10]);
+    expect(turnRing(358, 6)).toBe(4);
+    expect(turnRing(3, -8)).toBe(355);
+  });
+
+  it('hits when the arc covers the marker at the top, edges included', () => {
+    expect(lockHit(0, 0, 20)).toBe(true);
+    expect(lockHit(297, 43, 20)).toBe(true); // arc centre at 340: 20 short of the marker
+    expect(lockHit(296, 43, 20)).toBe(false);
+    expect(lockHit(337, 43, 20)).toBe(true); // centre at 20, just past
+    expect(lockHit(338, 43, 20)).toBe(false);
   });
 });
 
@@ -73,34 +93,37 @@ describe('vault reached', () => {
   });
 });
 
-describe('vault dial', () => {
-  it('turns one number every 2 ticks, only while the player is at the door', () => {
+describe('vault lock', () => {
+  it('turns the ring 6° a tick, only while the player is at the door', () => {
     const s = vaultRun();
-    run(s, idle, 24);
-    expect(s.vault.dial).toBe(12);
+    run(s, idle, 10);
+    expect(s.vault.ring).toBe(60);
     placePlayer(s, 1, 5, 6); // out of reach
     run(s, idle, 10);
-    expect(s.vault.dial).toBe(12);
+    expect(s.vault.ring).toBe(60);
   });
 
-  it('opens with the building code, reversing after each number; silent', () => {
+  it('opens after three rings, each starting still and turning the other way; silent', () => {
     const s = vaultRun();
     const all: SimEvent[] = [];
-    turnTo(s, 12);
+    waitForArc(s);
     let events = step(s, tap);
     all.push(...events);
-    expect(clicks(events)).toEqual([{ type: 'dial-click', dial: 12, stage: 1, correct: true }]);
-    expect(s.vault.dialDir).toBe(-1);
+    expect(checks(events)).toEqual([{ type: 'lock-check', stage: 0, hit: true }]);
+    expect(s.vault).toMatchObject({ stage: 1, ring: 0 });
     run(s, idle, 2);
-    expect(s.vault.dial).toBe(11); // counting down now
+    expect(s.vault.ring).toBe(344); // anticlockwise, 8° a tick
 
-    turnTo(s, 47); // 12 → 0 → 99 → 47 going down
+    waitForArc(s);
     all.push(...step(s, tap));
-    expect(s.vault).toMatchObject({ stage: 2, dialDir: 1, open: false });
+    expect(s.vault).toMatchObject({ stage: 2, ring: 0, open: false });
+    step(s, idle);
+    expect(s.vault.ring).toBe(10);
 
-    turnTo(s, 83);
+    waitForArc(s);
     events = step(s, tap);
     all.push(...events);
+    expect(checks(events)).toEqual([{ type: 'lock-check', stage: 2, hit: true }]);
     expect(events).toContainEqual({ type: 'vault-open' });
     expect(events).toContainEqual({ type: 'police-clock', ticks: 2700 });
     expect(s.vault).toMatchObject({ stage: 3, open: true });
@@ -111,46 +134,83 @@ describe('vault dial', () => {
     expect(s.clean).toBe(true);
   });
 
-  it('accepts a press 2 numbers off', () => {
+  it('reads the ring before the tick turns it, edge of the arc included', () => {
     const s = vaultRun();
-    turnTo(s, 10);
+    s.vault.ring = 297; // ring 0's arc (centre 43) is 20° short of the marker
     step(s, tap);
     expect(s.vault.stage).toBe(1);
+    const late = vaultRun();
+    late.vault.ring = 338;
+    step(late, tap);
+    expect(late.vault.stage).toBe(0);
   });
 
   it('holding interact presses only once', () => {
     const s = vaultRun();
-    turnTo(s, 12);
-    const events = run(s, tap, 40);
-    expect(clicks(events)).toHaveLength(1);
+    waitForArc(s);
+    const events = run(s, tap, 120);
+    expect(checks(events)).toHaveLength(1);
     expect(s.vault.stage).toBe(1);
-    expect(s.player.interact.kind).toBe(InteractKind.Dial);
+    expect(s.player.interact.kind).toBe(InteractKind.Lock);
     // Releasing a press is not a cancel.
     expect(step(s, idle).some((e) => e.type === 'interact-cancel')).toBe(false);
     expect(s.player.interact.kind).toBe(InteractKind.None);
   });
 
-  it('a miss locks presses and the dial for exactly 30 ticks', () => {
+  it('a miss keeps the ring, clunks, and stops the lock for exactly 15 ticks', () => {
     const s = vaultRun();
-    turnTo(s, 9);
-    const events = step(s, tap);
-    expect(clicks(events)).toEqual([{ type: 'dial-click', dial: 9, stage: 0, correct: false }]);
-    expect(events).toContainEqual({ type: 'dial-lockout' });
-    expect(s.vault.lockoutTicks).toBe(DIAL_LOCKOUT_TICKS);
+    const events = step(s, tap); // ring 0: the arc is 43° round, nowhere near the marker
+    expect(checks(events)).toEqual([{ type: 'lock-check', stage: 0, hit: false }]);
+    expect(events).toContainEqual({
+      type: 'noise',
+      floor: 1,
+      x: tileCentre(5),
+      y: tileCentre(3),
+      radius: NOISE_LOCK_MISS_RADIUS_UNITS,
+    });
+    expect(s.vault).toMatchObject({ stage: 0, ring: 0, lockoutTicks: LOCK_MISS_LOCKOUT_TICKS });
 
     const early = JSON.parse(JSON.stringify(s)) as RunState;
-    run(early, idle, DIAL_LOCKOUT_TICKS - 1);
-    expect(clicks(step(early, tap))).toEqual([]); // 30th tick after the miss: still locked
-    expect(early.vault).toMatchObject({ dial: 9, lockoutTicks: 0, stage: 0 });
+    run(early, idle, LOCK_MISS_LOCKOUT_TICKS - 1);
+    expect(checks(step(early, tap))).toEqual([]); // 15th tick after the miss: still locked
+    expect(early.vault).toMatchObject({ ring: 0, lockoutTicks: 0, stage: 0 });
 
-    run(s, idle, DIAL_LOCKOUT_TICKS);
-    expect(s.vault).toMatchObject({ dial: 9, lockoutTicks: 0 });
-    expect(clicks(step(s, tap))).toHaveLength(1); // 31st tick: accepted (another miss)
+    run(s, idle, LOCK_MISS_LOCKOUT_TICKS);
+    expect(s.vault).toMatchObject({ ring: 0, lockoutTicks: 0 });
+    expect(checks(step(s, tap))).toHaveLength(1); // 16th tick: accepted (another miss)
+  });
+
+  it('a miss sends a nearby guard to investigate the door', () => {
+    const b = tinyBuilding();
+    b.cameras = [];
+    const s = createRun(b, { seed: 1, entry: 0, unlockedFloors: 2, mode: 'ranked' });
+    const g = s.guards[0];
+    if (g === undefined) throw new Error('tiny building has no guard');
+    g.floor = 1; // two tiles from the door, well inside the clunk
+    g.x = tileCentre(7);
+    g.y = tileCentre(5);
+    placePlayer(s, 1, 5, 4);
+    step(s, tap);
+    expect(g.mode).toBe(GuardMode.Investigate);
+  });
+
+  it('shows the ring, its arc and its spin in the view', () => {
+    const s = vaultRun();
+    step(s, idle);
+    expect(getView(s).vault).toMatchObject({ ring: 6, spin: 6, arc: 43, halfArc: 20, stage: 0 });
+    step(s, tap); // a miss: the lock stands still
+    expect(getView(s).vault.spin).toBe(0);
+    placePlayer(s, 1, 5, 6);
+    s.vault.lockoutTicks = 0;
+    expect(getView(s).vault.spin).toBe(0); // away from the door
+    placePlayer(s, 1, 5, 4);
+    s.vault.stage = 1;
+    expect(getView(s).vault).toMatchObject({ spin: -8, arc: 169, halfArc: 16 });
   });
 
   it('is not a press target once the vault is open, or away from the door', () => {
     const s = vaultRun();
-    expect(findTarget(s)).toEqual({ kind: InteractKind.Dial, index: 0 });
+    expect(findTarget(s)).toEqual({ kind: InteractKind.Lock, index: 0 });
     s.vault.open = true;
     expect(findTarget(s)).toBeNull();
     s.vault.open = false;
@@ -168,12 +228,12 @@ describe('vault drill', () => {
     expect(s.heat).toBe(30);
     expect(s.vault.drillTicks).toBe(DRILL_TICKS);
     expect(s.player.interact.kind).toBe(InteractKind.Drill);
-    expect(clicks(start)).toEqual([]);
+    expect(checks(start)).toEqual([]);
 
     // The drill runs on its own: walk away and wait.
     const events = [...start, ...run(s, inputOf({ dir: Dir.W }), 30)];
     events.push(...run(s, idle, DRILL_TICKS - 31));
-    expect(s.vault).toMatchObject({ open: false, drillTicks: 1, dial: 0 });
+    expect(s.vault).toMatchObject({ open: false, drillTicks: 1, ring: 0 });
     const last = step(s, idle);
     expect(last).toContainEqual({ type: 'vault-open' });
     expect(last).toContainEqual({ type: 'police-clock', ticks: 2700 - 9 * 30 });
@@ -185,12 +245,12 @@ describe('vault drill', () => {
     expect(s.clean).toBe(true); // the drill is loud, not a sighting
   });
 
-  it('a second Shift+E does not restart the drill or add Heat; dial presses are ignored', () => {
+  it('a second Shift+E does not restart the drill or add Heat; lock presses are ignored', () => {
     const s = vaultRun();
     step(s, drill);
     run(s, idle, 10);
     const events = [...step(s, drill), ...run(s, idle, 1), ...step(s, tap)];
-    expect(events.some((e) => e.type === 'drill-start' || e.type === 'dial-click')).toBe(false);
+    expect(events.some((e) => e.type === 'drill-start' || e.type === 'lock-check')).toBe(false);
     expect(s.heat).toBe(30);
     expect(s.vault.drillTicks).toBe(DRILL_TICKS - 13);
   });

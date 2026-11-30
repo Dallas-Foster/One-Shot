@@ -8,7 +8,11 @@ import type { Rng } from './rng';
 
 // ── Building format (output of the Tiled converter) ──────────────────────────
 
-/** Tile codes. 0–8 come from building JSON; OpenDoor exists only in RunState.tiles. */
+/**
+ * Tile codes. 0–8 and 10 come from building JSON; OpenDoor exists only in RunState.tiles.
+ * Cover is furniture (desks, shelves, crates, parked cars): solid and blocks sight like a wall;
+ * which model stands there is the building's `decor`, which the sim ignores.
+ */
 export const Tile = {
   Floor: 0,
   Wall: 1,
@@ -20,6 +24,7 @@ export const Tile = {
   StairsDown: 7,
   VaultWall: 8,
   OpenDoor: 9,
+  Cover: 10,
 } as const;
 export type TileCode = (typeof Tile)[keyof typeof Tile];
 
@@ -28,6 +33,13 @@ export type KeycardColor = 'red' | 'blue';
 export type ExitType = 'van' | 'heli' | 'boat';
 
 export type Floor = { width: number; height: number; tiles: number[] }; // row-major
+
+/**
+ * A furnishing for the renderer: a model kind (packages/shared/src/decor.ts) on a tile, turned
+ * rot degrees (0, 90, 180 or 270). The sim only checks the coordinates; Cover tiles carry the
+ * rules.
+ */
+export type Decor = { kind: string; floor: number; x: number; y: number; rot: number };
 
 export type Building = {
   id: string;
@@ -50,6 +62,7 @@ export type Building = {
   vault: { floor: number; doorX: number; doorY: number; code: [number, number, number] };
   exits: { type: ExitType; floor: number; x: number; y: number }[];
   policeSpawns: { floor: number; x: number; y: number }[];
+  decor?: Decor[]; // optional: older buildings and test fixtures have none
 };
 
 // ── Run options ──────────────────────────────────────────────────────────────
@@ -92,7 +105,7 @@ export const InteractKind = {
   Keycard: 2,
   Loot: 3,
   Glass: 4,
-  Dial: 5,
+  Lock: 5, // the vault lock: each press checks a ring
   Drill: 6,
 } as const;
 export type InteractKindCode = (typeof InteractKind)[keyof typeof InteractKind];
@@ -148,10 +161,8 @@ export type TimedTileEffect = { floor: number; x: number; y: number; ticks: numb
 export type VaultState = {
   reached: boolean;
   open: boolean;
-  stage: number; // dial numbers solved, 0–3
-  dial: number; // current dial number, 0–99
-  dialDir: number; // +1 or −1; reverses after each correct number
-  dialTicks: number; // ticks since the dial last moved
+  stage: number; // lock rings solved, 0–3
+  ring: number; // degrees the current ring has turned clockwise from its start, 0–359
   lockoutTicks: number;
   drillTicks: number; // drill time left; 0 = not drilling
 };
@@ -245,7 +256,16 @@ export type RunView = {
   lootTaken: boolean[];
   smoke: TimedTileEffect[];
   decoys: TimedTileEffect[];
-  vault: { open: boolean; stage: number; dial: number; lockoutTicks: number; drillTicks: number };
+  vault: {
+    open: boolean;
+    stage: number; // rings solved, 0–3
+    ring: number; // current ring's turn in degrees, clockwise from its start
+    spin: number; // signed degrees it turns next tick (0 while it stands still)
+    arc: number; // centre of its green arc, degrees round the ring
+    halfArc: number; // green arc half-width, degrees
+    lockoutTicks: number;
+    drillTicks: number;
+  };
   heat: number;
   clean: boolean;
   policeClock: number | null; // ticks left, null before the clock starts
@@ -266,8 +286,7 @@ export type SimEvent =
   | { type: 'guard-mode'; guard: number; mode: GuardModeCode }
   | { type: 'camera-alarm'; camera: number }
   | { type: 'heat'; heat: number; delta: number }
-  | { type: 'dial-click'; dial: number; stage: number; correct: boolean }
-  | { type: 'dial-lockout' }
+  | { type: 'lock-check'; stage: number; hit: boolean } // stage = the ring pressed, 0–2
   | { type: 'drill-start' }
   | { type: 'vault-reached' }
   | { type: 'vault-open' }

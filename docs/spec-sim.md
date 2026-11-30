@@ -24,7 +24,7 @@ The simulation is a pure function of (building, seed, entry point, inputs). The 
 type Building = {
   id: string; name: string; version: number;
   floors: Floor[];                 // index 0 = ground
-  unlockDay: number[];             // per floor: 0=Mon,1=Tue,2=Wed; getaway routes on 3=Thu
+  unlockDay: number[];             // per floor: 0=Mon,1=Tue,2=Wed (content uses 0 for every floor); getaway routes on EXITS_UNLOCK_DAY = 0 (Mon)
   entries: { name: string; floor: number; x: number; y: number }[];   // 2 per building
   guards: { id: string; floor: number; patrol: [number, number][]; facing: number }[];
   cameras: { floor: number; x: number; y: number; angleMin: number; angleMax: number; period: number }[];
@@ -33,13 +33,17 @@ type Building = {
   vault: { floor: number; doorX: number; doorY: number; code: [number, number, number] };
   exits: { type: 'van' | 'heli' | 'boat'; floor: number; x: number; y: number }[];
   policeSpawns: { floor: number; x: number; y: number }[];
+  decor?: { kind: string; floor: number; x: number; y: number; rot: 0 | 90 | 180 | 270 }[]; // renderer only
 };
 type Floor = { width: number; height: number; tiles: number[] };   // row-major
 // tile codes: 0 floor, 1 wall, 2 glass, 3 door, 4 red-locked door, 5 blue-locked door,
-//             6 stairs up, 7 stairs down, 8 vault wall
+//             6 stairs up, 7 stairs down, 8 vault wall, 10 cover (furniture)
+//             (9 = open door exists only at runtime)
 ```
 
-Stairs connect the same (x, y) on adjacent floors. Locked floors (by day) are walls to the sim; the server only serves unlocked floors.
+**Cover** (10) is furniture: desks, shelves, counters, crates, parked cars. To the sim it is a wall: solid to the player and guards, and it blocks sight lines, gadget throws and guard paths. `decor` says which model stands on which tile (the catalog is `packages/shared/src/decor.ts`); the sim checks only its coordinates and rotation and otherwise ignores it.
+
+Stairs connect the same (x, y) on adjacent floors. Locked floors (by day) are walls to the sim; the server only serves unlocked floors. Since the redesign every building opens all its floors on Monday, so in practice nothing is locked; the mechanism stays generic.
 
 ## Systems and constants
 
@@ -55,10 +59,10 @@ Stairs connect the same (x, y) on adjacent floors. Locked floors (by day) are wa
 | **Heat** | 0–100. Camera alarm +25; guard ALERT +20 (once per guard); +2 per 30 ticks while any guard is ALERT; drill +30. Heat ≥ 75 before the vault opens starts the police clock early. `clean` = no ALERT and no camera alarm in the whole run | — |
 | **Interact** | Hold interact next to the target: door 10 ticks; locked door needs its keycard; pick up keycard 10; loot 15; glass with cutter 60 | Reach 1 tile |
 | **Gadgets** | Decoy radio: thrown to a tile in line of sight, noise for 150 ticks. EMP puck: cameras within 4 tiles off for 300 ticks. Smoke: 3×3 tiles block sight for 240 ticks. Glass cutter: lets you cut glass | Throw range 6 (decoy), 5 (EMP, smoke). Charges: decoy 2, EMP 1, smoke 2, cutter 2 |
-| **Vault: dial** | Three numbers 0–99. The dial moves 1 number every 2 ticks, reversing direction after each correct number. Interact within ±2 of the target = next number; a miss = 30-tick lockout. Silent | Code from the building |
+| **Vault: lock** | Three rings, one at a time, each with a green arc, turning past a fixed marker at the top while the player stands at the door. Ring n's arc is centred code[n] × 360 ÷ 100 degrees round it. A press (interact going down) reads the ring before this tick's turn: arc over the marker = hit, the next ring starts still (the vault opens on the third hit, silently); a miss keeps the ring, makes a 3-tile noise at the door and freezes the lock for 15 ticks | Rings turn 6, 8, 10° a tick (2 s, 1.5 s, 1.2 s a turn; the middle one anticlockwise); arcs ±20, ±16, ±14° |
 | **Vault: drill** | Alternative: 450 ticks, Heat +30 at start, drill noise throughout | — |
 | **Police clock** | Starts when the vault opens (or at Heat ≥ 75). Length = 2,700 − 9 × Heat ticks (90 s at Heat 0, 60 s at 100). At zero, spawn 1 + Heat ÷ 25 units at the police spawns nearest the player; they chase with BFS | Police speed 130; catch radius 600 |
-| **Escape** | Player centre on an exit tile = escape; banks everything carried | Exits unlock Thu for dry runs |
+| **Escape** | Player centre on an exit tile = escape; banks everything carried | Exits open from Monday |
 | **Caught** | ALERT guard or police within catch radius, or the tick cap = run ends; keep 25% of carried value | — |
 | **Score** | Carried value; × 120 / 100 if escaped and `clean`; caught = × 25 / 100; stored in $1,000 units (rounding is automatic). Tie-break: fewer ticks | Cash 250, bonds 400, gold 600 (thousands) |
 | **Splits** | Record the tick of: vault reached, vault open, last loot pickup, end. Plus money left in the vault, and the reason for any loss (caught, Clean bonus missed) | Used by the debrief |

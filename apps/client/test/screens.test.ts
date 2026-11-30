@@ -4,9 +4,11 @@ import type { BoardEntry, BoardResponse } from '@one-job/shared';
 import { DAY_MS, weekStart } from '../src/app/calendar';
 import { offlineWeek, type WeekInfo } from '../src/app/week-data';
 import type { RunResult } from '../src/game/result';
+import { DEFAULT_KEYS } from '../src/game/keys';
 import { debriefModel, debriefTip } from '../src/ui/screens/debrief';
 import { entryModel } from '../src/ui/screens/entry';
 import { resultsModel, splitLines } from '../src/ui/screens/results';
+import { floorName } from '../src/ui/hud-model';
 import { settingsModel } from '../src/ui/screens/settings';
 import { titleModel } from '../src/ui/screens/title';
 import { weekModel, type WeekView } from '../src/ui/screens/week';
@@ -90,12 +92,16 @@ describe('title', () => {
 });
 
 describe('week', () => {
-  it('shows floors with countdowns and no ranked shot before Friday', () => {
+  it('shows the whole job and no ranked shot before Friday', () => {
     const m = weekModel(building1(), view(), MON + DAY_MS + 3_600_000, null); // Tue 01:00
     expect(m.name).toBe('Copperline Savings Bank');
     expect(m.week).toBe('Week 12 · Tue');
-    expect(m.floors.map((f) => f.status)).toEqual(['Open', 'Open', 'Opens in 23h 0m']);
-    expect(m.unlockedFloors).toBe(2);
+    const b = building1();
+    expect(m.job.map((j) => j.label)).toEqual([
+      ...b.floors.map((_, i) => floorName(b, i)),
+      'Getaway',
+    ]);
+    expect(m.job.find((j) => j.detail.includes('vault'))?.label).toBe(floorName(b, b.vault.floor));
     expect(m.best).toBe('No dry runs yet');
     expect(m.ranked).toMatchObject({ action: null, note: 'Ranked window opens in 2d 23h' });
     expect(m.global).toHaveLength(10);
@@ -144,7 +150,7 @@ describe('entry select', () => {
     const b = building1();
     expect(entryModel(b, 1).entries.map((e) => [e.name, e.locked])).toEqual([
       ['Front door', false],
-      ['Service door', false],
+      ['Loading yard', false],
     ]);
     const upstairs = { ...b, entries: b.entries.map((e, i) => (i === 1 ? { ...e, floor: 1 } : e)) };
     expect(entryModel(upstairs, 1).entries[1]?.locked).toBe(true);
@@ -199,7 +205,7 @@ describe('results', () => {
 
 describe('debrief', () => {
   it('gives the dial tip first when the vault stayed shut', () => {
-    expect(debriefTip({ ...base, vaultOpened: false, escaped: false })).toContain('dial');
+    expect(debriefTip({ ...base, vaultOpened: false, escaped: false })).toContain('vault lock');
   });
 
   it('picks the tip from what cost the run', () => {
@@ -219,13 +225,16 @@ describe('debrief', () => {
 
 describe('settings', () => {
   it('labels the volume and clamps it', () => {
-    expect(settingsModel({ volume: 80, bloom: true })).toEqual({
+    expect(settingsModel({ volume: 80, bloom: true, keys: DEFAULT_KEYS })).toEqual({
       volume: 80,
       volumeLabel: '80%',
       bloom: true,
+      keys: DEFAULT_KEYS,
     });
-    expect(settingsModel({ volume: 0, bloom: false }).volumeLabel).toBe('Muted');
-    expect(settingsModel({ volume: 140, bloom: false }).volume).toBe(100);
+    expect(settingsModel({ volume: 0, bloom: false, keys: DEFAULT_KEYS }).volumeLabel).toBe(
+      'Muted',
+    );
+    expect(settingsModel({ volume: 140, bloom: false, keys: DEFAULT_KEYS }).volume).toBe(100);
   });
 });
 

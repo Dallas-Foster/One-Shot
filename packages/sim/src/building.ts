@@ -16,11 +16,14 @@ export type Grid = {
 
 /** Largest floor side: gadget targets pack tile x and y into 8 bits each. */
 export const MAX_FLOOR_SIDE = 256;
-/** Highest tile code allowed in building JSON (OpenDoor exists only at runtime). */
-const MAX_JSON_TILE = Tile.VaultWall;
+/** True for tile codes building JSON may contain (OpenDoor exists only at runtime). */
+export function isJsonTile(t: number): boolean {
+  return isInt(t) && ((t >= Tile.Floor && t <= Tile.VaultWall) || t === Tile.Cover);
+}
+const DECOR_ROTS: readonly number[] = [0, 90, 180, 270];
 /** unlockDay values: 0 = Mon, 1 = Tue, 2 = Wed. */
 const MAX_UNLOCK_DAY = 2;
-const DIAL_MAX = 99;
+const CODE_MAX = 99; // LOCK_CODE_NUMBERS − 1
 
 /** Per-floor copies of the building's tiles, for doors opening and glass being cut. */
 export function copyTiles(b: Building): number[][] {
@@ -127,7 +130,7 @@ export function validateBuilding(b: Building): string[] {
       return;
     }
     f.tiles.forEach((t, i) => {
-      if (!isInt(t) || t < 0 || t > MAX_JSON_TILE) {
+      if (!isJsonTile(t)) {
         err(`floor ${fi}: tile (${i % f.width}, ${Math.trunc(i / f.width)}) has bad code ${t}`);
       }
     });
@@ -166,10 +169,16 @@ export function validateBuilding(b: Building): string[] {
   b.loot.forEach((l, i) => at(`loot[${i}]`, l.floor, l.x, l.y, true));
   at('vault door', b.vault.floor, b.vault.doorX, b.vault.doorY, false);
   b.vault.code.forEach((n, i) => {
-    if (!isInt(n) || n < 0 || n > DIAL_MAX) err(`vault code[${i}] must be 0–99, got ${n}`);
+    if (!isInt(n) || n < 0 || n > CODE_MAX) err(`vault code[${i}] must be 0–99, got ${n}`);
   });
   b.exits.forEach((e, i) => at(`exits[${i}]`, e.floor, e.x, e.y, true));
   b.policeSpawns.forEach((p, i) => at(`policeSpawns[${i}]`, p.floor, p.x, p.y, true));
+  (b.decor ?? []).forEach((d, i) => {
+    if (typeof d.kind !== 'string' || d.kind === '') err(`decor[${i}]: kind is empty`);
+    if (!DECOR_ROTS.includes(d.rot))
+      err(`decor[${i}]: rot must be 0, 90, 180 or 270, got ${d.rot}`);
+    at(`decor[${i}]`, d.floor, d.x, d.y, false);
+  });
   return errors;
 }
 

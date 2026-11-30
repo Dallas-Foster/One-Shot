@@ -1,11 +1,12 @@
 // Rookie job coaching (docs/spec-client.md, Rookie job): one hint at a time teaching move, door,
-// sneak past the guard, the dial, the bag and the exit. The step is read from the RunView only, so
-// the guide never affects the run; it only moves forward.
+// sneak past the guard, the vault lock, the bag and the exit. The step is read from the RunView
+// only, so the guide never affects the run; it only moves forward. Key names follow the bindings.
 import { GuardMode, Tile, toTile, type Building, type RunView } from '@one-job/sim';
 import { nearVault } from '../ui/hud-model';
+import { DEFAULT_KEYS, primaryLabel, type KeyBindings } from './keys';
 
-export type GuideStep = 'move' | 'door' | 'sneak' | 'dial' | 'bag' | 'exit';
-export const GUIDE_STEPS: readonly GuideStep[] = ['move', 'door', 'sneak', 'dial', 'bag', 'exit'];
+export type GuideStep = 'move' | 'door' | 'sneak' | 'lock' | 'bag' | 'exit';
+export const GUIDE_STEPS: readonly GuideStep[] = ['move', 'door', 'sneak', 'lock', 'bag', 'exit'];
 
 export type GuideHint = {
   step: GuideStep;
@@ -15,23 +16,19 @@ export type GuideHint = {
   warn: string | null;
 };
 
-/** The vault code as the rookie hint shows it: [15, 5, 20] → "15 · 5 · 20". */
-export function codeText(b: Building): string {
-  return b.vault.code.join(' · ');
-}
-
-function hintText(step: GuideStep, b: Building): string {
+function hintText(step: GuideStep, keys: KeyBindings): string {
+  const k = (a: Parameters<typeof primaryLabel>[1]): string => primaryLabel(keys, a);
   switch (step) {
     case 'move':
-      return 'WASD or arrow keys to move. Head for the door.';
+      return `${k('up')}${k('left')}${k('down')}${k('right')} to move. Head for the door.`;
     case 'door':
-      return 'Hold E at the door to open it.';
+      return `Hold ${k('interact')} at the door to open it.`;
     case 'sneak':
-      return "A guard walks the hall. Press C to sneak: slow and silent. Wait for the guard's back, then cross to the far room.";
-    case 'dial':
-      return `Vault code ${codeText(b)}. At the vault door, tap E or Space as the dial shows each number.`;
+      return `A guard walks the hall. Press ${k('sneak')} to sneak: slow and silent. Wait for the guard's back, then cross to the far room.`;
+    case 'lock':
+      return `The vault lock has three rings. Press ${k('lock')} or ${k('interact')} as each green arc crosses the line at the top. A miss clunks.`;
     case 'bag':
-      return 'Vault open: the police clock is running. Hold E to bag the cash.';
+      return `Vault open: the police clock is running. Hold ${k('interact')} to bag the cash.`;
     case 'exit':
       return 'Bags slow you down. Get to the van!';
   }
@@ -60,8 +57,14 @@ export function reachedStep(v: RunView, b: Building, entry: number): number {
   return moved ? 1 : 0;
 }
 
-/** Next hint: never goes back a step (walking away from the vault keeps the dial hint). */
-export function guideHint(prev: number, v: RunView, b: Building, entry: number): GuideHint {
+/** Next hint: never goes back a step (walking away from the vault keeps the lock hint). */
+export function guideHint(
+  prev: number,
+  v: RunView,
+  b: Building,
+  entry: number,
+  keys: KeyBindings = DEFAULT_KEYS,
+): GuideHint {
   const index = Math.min(GUIDE_STEPS.length - 1, Math.max(prev, reachedStep(v, b, entry)));
   const step = GUIDE_STEPS[index] ?? 'exit';
   const seen = v.guards.some((g) => g.floor === v.player.floor && g.mode !== GuardMode.Patrol);
@@ -69,7 +72,7 @@ export function guideHint(prev: number, v: RunView, b: Building, entry: number):
     step,
     index,
     total: GUIDE_STEPS.length,
-    text: hintText(step, b),
-    warn: seen ? 'Spotted! Get out of the cone and sneak (C).' : null,
+    text: hintText(step, keys),
+    warn: seen ? `Spotted! Get out of the cone and sneak (${primaryLabel(keys, 'sneak')}).` : null,
   };
 }

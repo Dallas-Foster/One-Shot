@@ -24,7 +24,7 @@ Node 22, pnpm, Git, Docker (local Postgres) and [Tiled](https://www.mapeditor.or
 
 ## Commands
 
-Added by ticket T01 (stubs at first): `pnpm dev`, `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm build:content`, `pnpm db:migrate`, `pnpm db:seed`.
+Added by ticket T01 (stubs at first): `pnpm dev`, `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm build:content`, `pnpm db:migrate`, `pnpm db:seed`. Later: `pnpm build:maps` (generated building maps, docs/tiled.md).
 
 ### Local server and database (T14)
 
@@ -43,7 +43,7 @@ The MVP proves the weekly one-shot loop and starts earning; everything that only
 | --- | --- | --- |
 | Content | 1 building per week, 3 floors (ground, vault, roof/getaway), hand-built in Tiled; 4 buildings ready before launch | Procedural generator, route-checking bot |
 | Week | Floors unlock Mon / Tue / Wed, getaway routes Thu; ranked window Fri 00:00 – Sun 23:59 UTC; results Monday | The Building Learns, Security Memo, named countermeasures |
-| Run | Entry point choice (2 per building), 4 gadgets (decoy radio, EMP puck, smoke, glass cutter), guards and cameras, keycards and doors, vault dial or loud drill, 3 loot types with weight, police clock, 2 exits, caught = keep 25%, Clean bonus +20% | Grapple, dogs, lasers, pressure plates, crew runs |
+| Run | Entry point choice (2 per building), 4 gadgets (decoy radio, EMP puck, smoke, glass cutter), guards and cameras, keycards and doors, vault lock rings or loud drill, 3 loot types with weight, police clock, 2 exits, caught = keep 25%, Clean bonus +20% | Grapple, dogs, lasers, pressure plates, crew runs |
 | Modes | Rookie job (60-second tutorial run with an instant practice score), dry runs, one ranked shot | Daily side jobs |
 | Social | Global board, friends board (friend codes), dry-run practice board, text share card | Leagues, crews, city boards, City Wars, Wanted Wall, replays gallery |
 | Accounts | Guest play for dry runs; sign-in required for the shot (CrazyGames login on the portal, email magic link on your site) | Social logins, account merge |
@@ -117,7 +117,7 @@ one-job/
 │  │  │  ├─ cameras.ts            # sweeping cameras, EMP disable
 │  │  │  ├─ interact.ts           # doors, keycards, glass, vault, loot pickup, exits
 │  │  │  ├─ gadgets.ts            # decoy radio, EMP puck, smoke, glass cutter
-│  │  │  ├─ vault.ts              # dial minigame and drill
+│  │  │  ├─ vault.ts              # lock rings minigame and drill
 │  │  │  ├─ heat.ts               # heat accumulation, alarm state, clean flag
 │  │  │  ├─ police.ts             # police clock, unit spawns, pursuit, catch
 │  │  │  ├─ scoring.ts            # take, rounding, clean bonus, caught 25%, splits per phase

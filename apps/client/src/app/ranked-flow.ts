@@ -121,7 +121,6 @@ export function enterRankedRun(ctx: AppCtx, shot: Shot, id: number): void {
         runner,
         maskId: ctx.maskId(),
         cameraCones: ctx.opts.cameraCones,
-        revealCode: false,
         zoom: ctx.opts.zoom,
         onEnd: (result) => ctx.dispatch({ type: 'runEnded', result }),
       }),

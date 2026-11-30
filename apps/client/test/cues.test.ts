@@ -123,9 +123,8 @@ describe('createCueMapper', () => {
     expect(names([{ type: 'glass-cut', floor: 0, x: 3, y: 3 }])).toEqual(['glass-cut']);
     expect(
       names([
-        { type: 'dial-click', dial: 3, stage: 1, correct: true },
-        { type: 'dial-click', dial: 4, stage: 1, correct: false },
-        { type: 'dial-lockout' },
+        { type: 'lock-check', stage: 0, hit: true },
+        { type: 'lock-check', stage: 1, hit: false },
         { type: 'drill-start' },
         { type: 'vault-open' },
         { type: 'police-clock', ticks: 100 },
@@ -135,7 +134,6 @@ describe('createCueMapper', () => {
       ]),
     ).toEqual([
       'dial-correct',
-      'dial-click',
       'dial-lockout',
       'drill-start',
       'vault-open',

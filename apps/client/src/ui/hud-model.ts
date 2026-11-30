@@ -1,6 +1,6 @@
 // What the HUD shows (docs/spec-client.md, HUD): heat bar, police clock once it starts, bags and
 // carried value, gadget slots with charges, noise indicator, floor name — plus the hold-to-interact
-// bar and the vault dial when the player is at the vault. Pure: every number comes from the RunView.
+// bar and the vault lock when the player is at the vault. Pure: every number comes from the RunView.
 import {
   Gadget,
   HEAT_MAX,
@@ -14,23 +14,26 @@ import {
   type RunView,
   type SimEvent,
 } from '@one-job/sim';
+import { DEFAULT_KEYS, codesFor, keyLabel, type KeyBindings } from '../game/keys';
 import { GADGET_NAMES, formatClock, formatMoney } from './format';
 
 export type HudUi = {
   gadget: number; // selected slot (Gadget code)
   sneak: boolean; // C toggle
   noise: number; // 0–1 from the NoiseMeter
-  revealCode: boolean; // dev aid: show the next dial number
+  keys?: KeyBindings; // for the key names in prompts (default DEFAULT_KEYS)
 };
 
 export type GadgetSlot = { key: string; name: string; charges: number; selected: boolean };
 
 export type VaultPanel = {
-  dial: string;
-  stage: number; // numbers solved, 0–3
-  state: 'dial' | 'locked' | 'drilling';
+  stage: number; // rings solved, 0–3
+  state: 'ring' | 'locked' | 'drilling';
+  angle: number; // the current ring's turn on screen, degrees clockwise (interpolated)
+  arc: number; // its green arc centre, degrees round the ring
+  halfArc: number;
   drill: string | null;
-  next: number | null; // only when revealCode
+  hint: string;
 };
 
 export type HudModel = {
@@ -80,7 +83,42 @@ export function nearVault(v: RunView, b: Building): boolean {
   return dx * dx + dy * dy <= INTERACT_REACH_UNITS * INTERACT_REACH_UNITS;
 }
 
-export function hudModel(v: RunView, b: Building, ui: HudUi): HudModel {
+/** Signed short way from angle a to angle b in degrees (−180…180). */
+export function angleDelta(a: number, b: number): number {
+  return ((((b - a + 180) % 360) + 360) % 360) - 180;
+}
+
+/**
+ * The current ring's turn to draw: between the last two views like every actor, except that a
+ * new ring (or the first frame) shows the latest view as is.
+ */
+export function ringAngle(prev: RunView | null, cur: RunView, alpha: number): number {
+  const a = prev?.vault;
+  const c = cur.vault;
+  if (a === undefined || a.stage !== c.stage) return c.ring;
+  const t = Math.min(1, Math.max(0, alpha));
+  return (((a.ring + angleDelta(a.ring, c.ring) * t) % 360) + 360) % 360;
+}
+
+/** The lock prompt: "LEFT CLICK / E: STOP ON GREEN · SHIFT+E: DRILL". */
+export function lockHint(keys: KeyBindings): string {
+  const press = [...new Set([codesFor(keys, 'lock')[0], codesFor(keys, 'interact')[0]])]
+    .filter((c): c is string => c !== undefined)
+    .map(keyLabel);
+  const run = codesFor(keys, 'run')[0];
+  const use = codesFor(keys, 'interact')[0];
+  const drill =
+    run === undefined || use === undefined ? '' : ` · ${keyLabel(run)}+${keyLabel(use)}: DRILL`;
+  return `${press.length === 0 ? '—' : press.join(' / ')}: STOP ON GREEN${drill}`.toUpperCase();
+}
+
+export function hudModel(
+  v: RunView,
+  b: Building,
+  ui: HudUi,
+  prev: RunView | null = null,
+  alpha = 1,
+): HudModel {
   const p = v.player;
   const it = p.interact;
   const label = INTERACT_LABELS[it.kind];
@@ -113,11 +151,13 @@ export function hudModel(v: RunView, b: Building, ui: HudUi): HudModel {
         : null,
     vault: showVault
       ? {
-          dial: String(vault.dial).padStart(2, '0'),
           stage: vault.stage,
-          state: vault.drillTicks > 0 ? 'drilling' : vault.lockoutTicks > 0 ? 'locked' : 'dial',
+          state: vault.drillTicks > 0 ? 'drilling' : vault.lockoutTicks > 0 ? 'locked' : 'ring',
+          angle: ringAngle(prev, v, alpha),
+          arc: vault.arc,
+          halfArc: vault.halfArc,
           drill: vault.drillTicks > 0 ? formatClock(vault.drillTicks) : null,
-          next: ui.revealCode ? (b.vault.code[vault.stage] ?? null) : null,
+          hint: lockHint(ui.keys ?? DEFAULT_KEYS),
         }
       : null,
   };

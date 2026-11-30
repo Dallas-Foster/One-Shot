@@ -7,10 +7,10 @@
   "tileheight": 32,
   "spacing": 0,
   "margin": 0,
-  "columns": 9,
-  "tilecount": 9,
+  "columns": 11,
+  "tilecount": 11,
   "image": "tileset.png",
-  "imagewidth": 288,
+  "imagewidth": 352,
   "imageheight": 32,
   "tiles": [
     {
@@ -145,6 +145,36 @@
           "name": "name",
           "type": "string",
           "value": "vault wall"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "properties": [
+        {
+          "name": "code",
+          "type": "int",
+          "value": 9
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "value": "open door (runtime only, do not paint)"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "properties": [
+        {
+          "name": "code",
+          "type": "int",
+          "value": 10
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "value": "cover"
         }
       ]
     }

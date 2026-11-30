@@ -12,7 +12,8 @@ import {
 } from '@one-job/sim';
 import { createDryRun } from '../src/game/dry-run';
 import { resultOf } from '../src/game/result';
-import { codeText, guideHint, reachedStep } from '../src/game/rookie-guide';
+import { guideHint, reachedStep } from '../src/game/rookie-guide';
+import { DEFAULT_KEYS, rebind } from '../src/game/keys';
 import { rookieBuilding } from './helpers';
 
 const b = rookieBuilding();
@@ -49,9 +50,10 @@ describe('rookie guide', () => {
 
   it('never steps back, and names the step and progress', () => {
     const h = guideHint(3, start(), b, 0);
-    expect(h).toMatchObject({ step: 'dial', index: 3, total: 6, warn: null });
-    expect(h.text).toContain(codeText(b));
-    expect(codeText(b)).toBe('15 · 5 · 20');
+    expect(h).toMatchObject({ step: 'lock', index: 3, total: 6, warn: null });
+    expect(h.text).toContain('Press Left click or E as each green arc crosses the line');
+    const keys = rebind(DEFAULT_KEYS, 'interact', 0, 'KeyF');
+    expect(guideHint(1, start(), b, 0, keys).text).toBe('Hold F at the door to open it.');
     expect(guideHint(0, start(), b, 0).step).toBe('move');
   });
 

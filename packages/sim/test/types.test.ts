@@ -24,6 +24,7 @@ describe('numeric codes', () => {
       StairsDown: 7,
       VaultWall: 8,
       OpenDoor: 9,
+      Cover: 10,
     });
   });
 

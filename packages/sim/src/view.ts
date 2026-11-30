@@ -14,9 +14,10 @@ import {
 } from './constants';
 import { tileCentre } from './run';
 import { InteractKind, type InteractKindCode, type RunState, type RunView } from './types';
+import { lockArc, lockHalfArc, lockTurning, ringSpeed } from './vault';
 
 /**
- * Ticks a hold-to-interact takes to finish. 0 for none and for the vault presses (Dial, Drill):
+ * Ticks a hold-to-interact takes to finish. 0 for none and for the vault presses (Lock, Drill):
  * each press acts at once, and the drill then runs on its own (progress in vault.drillTicks).
  */
 export function interactTotal(kind: InteractKindCode): number {
@@ -99,7 +100,10 @@ export function getView(s: RunState): RunView {
     vault: {
       open: s.vault.open,
       stage: s.vault.stage,
-      dial: s.vault.dial,
+      ring: s.vault.ring,
+      spin: lockTurning(s) ? ringSpeed(s.vault.stage) : 0,
+      arc: lockArc(s.building.vault.code, s.vault.stage),
+      halfArc: lockHalfArc(s.vault.stage),
       lockoutTicks: s.vault.lockoutTicks,
       drillTicks: s.vault.drillTicks,
     },

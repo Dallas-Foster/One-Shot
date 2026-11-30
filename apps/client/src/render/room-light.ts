@@ -2,7 +2,7 @@
 // per-tile colours that the level multiplies into its instances (the instanced form of vertex
 // colours), so lighting costs nothing per frame. The building JSON has no lights, so the bake
 // reads rooms off the tile grid:
-//   rooms   = 4-connected floor/stairs regions; walls, doors and glass bound them
+//   rooms   = 4-connected floor/stairs/cover regions; walls, doors and glass bound them
 //   colours = the vault's rooms are teal; the rest alternate across doors and glass, starting
 //             from the largest room in sodium orange (halls warm, side rooms cool)
 //   lamps   = a 5-tile grid inside each room (or its middle tile, if the grid misses it); each
@@ -26,7 +26,9 @@ export const MAX_LIGHT = 1.6;
 
 /** Tiles that make up a room's interior; everything else bounds rooms. */
 export function isInterior(code: number): boolean {
-  return code === Tile.Floor || code === Tile.StairsUp || code === Tile.StairsDown;
+  return (
+    code === Tile.Floor || code === Tile.StairsUp || code === Tile.StairsDown || code === Tile.Cover // furniture stands inside a room; it never splits one
+  );
 }
 
 /** Bounds that join the rooms on either side for colouring (you can see or walk through). */
@@ -171,9 +173,26 @@ export function falloff(d: number): number {
   return t * t;
 }
 
+/** Rooms that reach the edge of the floor: outdoors (the street, the yard). */
+export function outdoorRooms(f: Floor, rooms: Rooms): Set<number> {
+  const out = new Set<number>();
+  rooms.tiles.forEach((members, r) => {
+    const edge = members.some((c) => {
+      const x = c % f.width;
+      const y = Math.trunc(c / f.width);
+      return x === 0 || y === 0 || x === f.width - 1 || y === f.height - 1;
+    });
+    if (edge) out.add(r);
+  });
+  return out;
+}
+
 /** Per-tile linear light (r, g, b per tile) for one floor as authored. */
-export function bakeFloorLight(f: Floor, vaultDoor: { x: number; y: number } | null): Float32Array {
-  const rooms = findRooms(f);
+export function bakeFloorLight(
+  f: Floor,
+  vaultDoor: { x: number; y: number } | null,
+  rooms: Rooms = findRooms(f),
+): Float32Array {
   const door = vaultDoor === null ? null : vaultDoor.y * f.width + vaultDoor.x;
   const colours = roomColours(f, rooms, door);
   const out = new Float32Array(f.tiles.length * 3);

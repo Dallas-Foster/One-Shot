@@ -96,7 +96,7 @@ describe('walk-in', () => {
 
   it('lists the entries, names the mask and shows the live counter', () => {
     const m = walkInModel(building1(), 'paper-bag');
-    expect(m.entries.map((e) => e.name)).toEqual(['Front door', 'Service door']);
+    expect(m.entries.map((e) => e.name)).toEqual(['Front door', 'Loading yard']);
     expect(m.mask).toBe('Paper Bag');
     expect(maskName('chrome-skull')).toBe('Chrome Skull');
     const w = {

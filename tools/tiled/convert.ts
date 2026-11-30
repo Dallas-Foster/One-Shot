@@ -59,6 +59,7 @@ export function convertMap(
     vault: objects.vault,
     exits: objects.exits,
     policeSpawns: objects.policeSpawns,
+    decor: objects.decor,
   };
   return { building, errors };
 }

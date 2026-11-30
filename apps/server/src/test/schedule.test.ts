@@ -36,7 +36,9 @@ describe('pickBuilding', () => {
 describe('seedWeeks', () => {
   it('stores buildings and schedules this week and the next three', async () => {
     const report = await seedWeeks(t.db, [BUILDING_001], at(2, 15));
-    expect(report.buildings).toEqual([{ id: 'building-001', version: 1, result: 'inserted' }]);
+    expect(report.buildings).toEqual([
+      { id: 'building-001', version: BUILDING_001.version, result: 'inserted' },
+    ]);
     expect(report.weeks.map((w) => w.id)).toEqual([1, 2, 3, 4]);
     expect(SCHEDULE_WEEKS).toBe(4);
     const rows = await allWeeks();
@@ -44,7 +46,7 @@ describe('seedWeeks', () => {
     expect(rows[0]).toMatchObject({
       status: 'scheduled',
       buildingId: 'building-001',
-      buildingVersion: 1,
+      buildingVersion: BUILDING_001.version,
     });
     expect(rows[0]?.rankedOpensAt.toISOString()).toBe('2026-12-04T00:00:00.000Z');
     expect(rows[0]?.rankedClosesAt.toISOString()).toBe('2026-12-06T23:59:59.000Z');
@@ -92,10 +94,10 @@ describe('building rotation', () => {
     const ids = ['building-001', 'building-002', 'building-003'];
     await seedWeeks(t.db, [BUILDING_001, copyOf001(ids[1]!), copyOf001(ids[2]!)], at(0));
     expect(await plan()).toEqual([
-      'building-001@1',
+      `building-001@${BUILDING_001.version}`,
       'building-002@1',
       'building-003@1',
-      'building-001@1',
+      `building-001@${BUILDING_001.version}`,
     ]);
     // A fixed version of 002 arrives; the next new week (a repeat of 002) uses it.
     await seedWeeks(t.db, [copyOf001('building-002', 2)], at(0));
@@ -104,7 +106,7 @@ describe('building rotation', () => {
     expect((await plan()).slice(1)).toEqual([
       'building-002@1',
       'building-003@1',
-      'building-001@1',
+      `building-001@${BUILDING_001.version}`,
       'building-002@2',
     ]);
   });

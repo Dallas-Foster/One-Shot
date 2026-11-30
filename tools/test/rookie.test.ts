@@ -7,6 +7,7 @@ import { SUB, TICK_HZ } from '../../packages/sim/src/constants';
 import { packInput } from '../../packages/sim/src/inputs';
 import { createRun, tileCentre } from '../../packages/sim/src/run';
 import { step } from '../../packages/sim/src/step';
+import { lockArc, lockHalfArc, lockHit } from '../../packages/sim/src/vault';
 import { Dir, RunStatus, Tile, type Building, type RunState } from '../../packages/sim/src/types';
 import { checkBuilding } from '../tiled/validate';
 import { BUILDINGS_DIR, TILED_DIR, buildMap } from '../tiled-to-building';
@@ -69,7 +70,7 @@ describe('rookie job', () => {
     expect(readFileSync(JSON_PATH, 'utf8').replace(/\r\n/g, '\n')).toBe(result.json);
   });
 
-  it('is one small floor with one guard, one door, the dial and one bag', () => {
+  it('is one small floor with one guard, one door, the lock and one bag', () => {
     const b = committed();
     expect(b.id).toBe('rookie');
     expect(b.floors).toHaveLength(1);
@@ -84,7 +85,7 @@ describe('rookie job', () => {
     expect(checkBuilding(b)).toEqual([]);
   });
 
-  it('can be finished cleanly in under 60 seconds: door, sneak past the guard, dial, bag, exit', () => {
+  it('can be finished cleanly in under 60 seconds: door, sneak past the guard, lock, bag, exit', () => {
     const b = committed();
     const s = createRun(b, { seed: 1, entry: 0, unlockedFloors: 1, mode: 'rookie' });
     const bot = new Bot(s);
@@ -103,10 +104,13 @@ describe('rookie job', () => {
     bot.walkTo(v.doorX, v.doorY - 1, true); // the vault door faces north
     expect(s.vault.reached).toBe(true);
 
-    // The dial: tap interact as each number of the code comes round.
+    // The lock: tap interact as each ring's green arc passes the marker.
     for (let k = 0; k < 600 && !s.vault.open; k++) {
-      const target = v.code[s.vault.stage] ?? 0;
-      bot.tick({ dir: Dir.None, interact: s.vault.dial === target });
+      const stage = s.vault.stage;
+      bot.tick({
+        dir: Dir.None,
+        interact: lockHit(s.vault.ring, lockArc(v.code, stage), lockHalfArc(stage)),
+      });
     }
     expect(s.vault.open).toBe(true);
 

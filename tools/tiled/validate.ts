@@ -1,5 +1,6 @@
 // Content rules for a converted building (docs/tiled.md, Validation), on top of the sim's own
 // structural checks (validateBuilding: sizes, tile codes, coordinates, stairs pairing).
+import { DECOR, footprint, isDecorKind } from '../../packages/shared/src/decor';
 import { isSolid, validateBuilding } from '../../packages/sim/src/building';
 import { clearLine } from '../../packages/sim/src/los';
 import { Tile, type Building } from '../../packages/sim/src/types';
@@ -28,6 +29,11 @@ export function checkBuilding(b: Building): string[] {
       errors.push(`needs at least ${MIN_EXITS} exits, has ${b.exits.length}`);
   }
 
+  // The whole building is open from Monday (docs/brief.md): no floor waits for a later day.
+  b.unlockDay.forEach((d, i) => {
+    if (d !== 0) errors.push(`floor ${i} must open on Monday (unlockDay 0), has ${d}`);
+  });
+
   const v = b.vault;
   const door = { floor: v.floor, x: v.doorX, y: v.doorY };
   if (
@@ -37,6 +43,7 @@ export function checkBuilding(b: Building): string[] {
   }
 
   checkGuardRoutes(b, errors);
+  checkDecor(b, errors);
   b.entries.forEach((e) => checkReach(b, e, errors));
   return errors;
 }
@@ -94,5 +101,37 @@ function checkGuardRoutes(b: Building, errors: string[]): void {
         );
       }
     });
+  });
+}
+
+/**
+ * Decor (docs/tiled.md, Decor): a known kind; solid pieces stand wholly on cover tiles and never
+ * overlap; walkable pieces stand wholly on plain floor. Cover tiles may stay bare (the renderer
+ * shows a crate).
+ */
+function checkDecor(b: Building, errors: string[]): void {
+  const taken = new Set<string>();
+  (b.decor ?? []).forEach((d, i) => {
+    const what = `decor[${i}] (${d.kind}) ${at(d)}`;
+    if (!isDecorKind(d.kind)) {
+      errors.push(`${what}: unknown kind (kinds: ${Object.keys(DECOR).join(', ')})`);
+      return;
+    }
+    const def = DECOR[d.kind];
+    const f = b.floors[d.floor];
+    for (const t of footprint(def, d)) {
+      const code =
+        f === undefined || t.x >= f.width || t.y >= f.height ? null : f.tiles[t.y * f.width + t.x];
+      const tile = at({ floor: d.floor, ...t });
+      if (code === null || code === undefined) errors.push(`${what}: ${tile} is off the floor`);
+      else if (def.solid && code !== Tile.Cover)
+        errors.push(`${what}: solid decor needs a cover tile at ${tile}`);
+      else if (!def.solid && code !== Tile.Floor)
+        errors.push(`${what}: walkable decor needs a floor tile at ${tile}`);
+      if (!def.solid) continue;
+      const key = `${d.floor}:${t.x}:${t.y}`;
+      if (taken.has(key)) errors.push(`${what}: overlaps other solid decor at ${tile}`);
+      taken.add(key);
+    }
   });
 }

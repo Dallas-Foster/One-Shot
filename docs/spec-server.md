@@ -15,7 +15,7 @@ All JSON; request and response shapes are zod schemas in `packages/shared/src/sc
 | `POST /auth/magic/verify` | none | Exchange link token for a session; merges the current guest's practice data and Loot |
 | `POST /auth/crazygames` | none | Body: CrazyGames user token. Verify the JWT signature with CrazyGames' public key, upsert the user, return a session |
 | `GET /week/current` | any | Week number, building id and version, unlocked floors, ranked window open/closed, server time, crews-gone-in count, #1 take |
-| `GET /building/:weekId` | any | Building JSON containing only floors unlocked so far |
+| `GET /building/:weekId` | any | Building JSON containing only floors unlocked so far (every floor, from Monday) |
 | `POST /runs/dry` | any | Submit a dry-run result (score, ticks, inputs); updates practice best if higher. Light check: re-simulate only if it would top the practice board |
 | `POST /runs/ranked/start` | signed-in | Body: entry index. Fails if outside the window or a shot already exists for this user and week. Creates the run with a server seed; **the shot is spent** |
 | `POST /runs/ranked/:id/chunk` | owner | Body: fromTick, encoded inputs. Appends in order; rejects gaps or overlaps |
@@ -54,7 +54,7 @@ Indexes: `ranked_runs (week_id, status, score desc, ticks asc)` for boards; `pra
 ## Jobs
 
 - **Rotation (`jobs/rotate.ts`)**, run every minute by an in-process scheduler, idempotent:
-    - At `starts_at`: set week `open`; floors unlock by `unlockDay`.
+    - At `starts_at`: set week `open`; floors unlock by `unlockDay` (all 0: the whole building opens at once).
     - At `ranked_closes_at`: set `closed`; void runs still `started` after 30 minutes with no chunks (refund the shot only if the server failed); validate everything `finished`.
     - When every run is validated or rejected: compute final ranks, set `ranked`, publish results.
     - Keep 4 future weeks scheduled; alert by email if fewer than 2 remain.
@@ -86,12 +86,12 @@ T14 implementation notes: the `weeks` table also stores `building_version` (vali
 
 T15 implementation notes (weeks, buildings, rotation):
 
-- Week maths lives in `packages/shared/src/week.ts` (also importable as `@one-job/shared/week`, which pulls in no zod). Weeks start Monday 00:00 UTC; floors open on `unlockDay`; getaway routes (exits) open Thursday (`GETAWAY_DAY`, equal to the sim's `EXITS_UNLOCK_DAY`); the ranked window is `ranked_opens_at` ≤ t < `ranked_closes_at` (Fri 00:00 to Sun 23:59:59).
+- Week maths lives in `packages/shared/src/week.ts` (also importable as `@one-job/shared/week`, which pulls in no zod). Weeks start Monday 00:00 UTC; floors open on `unlockDay` (0 for every floor of every building, which the content validator enforces); getaway routes (exits) open Monday (`GETAWAY_DAY` = 0, equal to the sim's `EXITS_UNLOCK_DAY`); the ranked window is `ranked_opens_at` ≤ t < `ranked_closes_at` (Fri 00:00 to Sun 23:59:59).
 - Week numbers run 1, 2, 3 … in start order. The schedule always holds this week and the next three (`SCHEDULE_WEEKS = 4`, counting the current week). New weeks start the Monday after the last one, or this Monday if the schedule has lapsed, so weeks are never created in the past.
 - Each new week takes a building that has never been scheduled (lowest id first), using its latest version. When every building has already run, the one that ran longest ago repeats, so the game never goes dark. The alert fires when fewer than 2 upcoming weeks bring a building that has never run. It goes to `ALERT_EMAIL` at most once per UTC day per process; without `ALERT_EMAIL` it is logged as a warning.
 - `pnpm db:seed` (`tools/seed-db.ts`) stores every `content/buildings/*.json` except `rookie` (the rookie job ships with the client), then tops up the schedule. `--from YYYY-MM-DD` sets the Monday of week 1 when nothing is scheduled yet. Re-running it is safe. Changed content under an existing id and version is refused, because weeks replay against the exact version: bump the version.
 - `GET /week/current` returns `WeekCurrentResponse`. Unlocks and `rankedOpen` come from the server clock, so they flip exactly at midnight; `status` is the rotation job's view and can trail by up to a minute. `crews` counts non-voided ranked runs; `topTake` is the best validated score.
-- `GET /building/:weekId` returns `BuildingResponse` `{ weekId, unlockedFloors, getawayOpen, building }` and 404 for weeks that have not started. The building keeps every floor slot, so it stays a valid sim `Building`. Floors at index ≥ `unlockedFloors` are sealed: all wall except the stairs landings, with nothing on them. A locked vault keeps only its floor number (door at 0,0, code 0-0-0). `exits` is empty until Thursday. Clients run it with `createRun(building, { unlockedFloors, ... })`. Dry-run re-simulation (T16) must use the same served building (`serveBuilding` in `apps/server/src/weeks/served-building.ts`).
+- `GET /building/:weekId` returns `BuildingResponse` `{ weekId, unlockedFloors, getawayOpen, building }` and 404 for weeks that have not started. The building keeps every floor slot, so it stays a valid sim `Building`. Floors at index ≥ `unlockedFloors` are sealed: all wall except the stairs landings, with nothing on them. A locked vault keeps only its floor number (door at 0,0, code 0-0-0). `exits` is empty until `GETAWAY_DAY` (Monday, so never in practice). Clients run it with `createRun(building, { unlockedFloors, ... })`. Dry-run re-simulation (T16) must use the same served building (`serveBuilding` in `apps/server/src/weeks/served-building.ts`).
 - Rotation (`jobs/rotate.ts`) runs at start-up and then on every whole minute (`jobs/scheduler.ts`, no overlapping runs) inside a transaction holding a Postgres advisory lock. Statuses only move forward: scheduled → open → closed (at `ranked_closes_at`) → ranked (once no run for the week is `started` or `finished`). After an outage it jumps straight to the right state. Voiding stale `started` runs, validation and final ranks arrive with T16, ahead of the ranked step.
 
 T16 implementation notes (ranked lifecycle and validation):

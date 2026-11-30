@@ -54,6 +54,7 @@ export function serveBuilding(b: Building, o: ServeOptions): Building {
     vault,
     exits: o.getawayOpen ? onOpen(b.exits) : [],
     policeSpawns: onOpen(b.policeSpawns),
+    ...(b.decor === undefined ? {} : { decor: onOpen(b.decor) }),
   };
 }
 

@@ -50,6 +50,7 @@ export function formatBuilding(b: Building): string {
     ['vault', inline(b.vault)],
     ['exits', list(b.exits, '  ')],
     ['policeSpawns', list(b.policeSpawns, '  ')],
+    ['decor', list(b.decor ?? [], '  ')],
   ];
   return `{\n${fields.map(([k, v]) => `  ${JSON.stringify(k)}: ${v}`).join(',\n')}\n}\n`;
 }

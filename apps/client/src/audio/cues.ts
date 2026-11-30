@@ -173,10 +173,8 @@ export function createCueMapper(b: Building): CueMapper {
         if (e.delta <= 0 || view.tick - heatAt < HEAT_GAP_TICKS) return;
         heatAt = view.tick;
         return near('heat-up', 0.5);
-      case 'dial-click':
-        return near(e.correct ? 'dial-correct' : 'dial-click');
-      case 'dial-lockout':
-        return near('dial-lockout');
+      case 'lock-check': // a ring locks in, or the lock jams with a clunk
+        return near(e.hit ? 'dial-correct' : 'dial-lockout');
       case 'drill-start':
         return near('drill-start');
       case 'vault-open':

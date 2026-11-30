@@ -147,9 +147,7 @@ export function hash(s: RunState): number {
   f.bool(v.reached);
   f.bool(v.open);
   f.int(v.stage);
-  f.int(v.dial);
-  f.int(v.dialDir);
-  f.int(v.dialTicks);
+  f.int(v.ring);
   f.int(v.lockoutTicks);
   f.int(v.drillTicks);
 

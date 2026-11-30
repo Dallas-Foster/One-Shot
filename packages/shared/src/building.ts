@@ -10,8 +10,8 @@ const nat = int.nonnegative();
 export const FloorJson = z.object({
   width: int.positive(),
   height: int.positive(),
-  /** Row-major tile codes 0–8. */
-  tiles: z.array(nat.max(8)),
+  /** Row-major tile codes 0–8 and 10 (cover); 9 (open door) exists only at runtime. */
+  tiles: z.array(nat.max(10).refine((c) => c !== 9, 'tile code 9 exists only at runtime')),
 });
 
 const spot = { floor: nat, x: nat, y: nat };
@@ -45,5 +45,7 @@ export const BuildingJson = z.object({
   }),
   exits: z.array(z.object({ type: z.enum(['van', 'heli', 'boat']), ...spot })),
   policeSpawns: z.array(z.object(spot)),
+  /** Furnishings for the renderer (packages/shared/src/decor.ts); the sim checks coordinates. */
+  decor: z.array(z.object({ kind: z.string().min(1), ...spot, rot: nat })).optional(),
 });
 export type BuildingJson = z.infer<typeof BuildingJson>;

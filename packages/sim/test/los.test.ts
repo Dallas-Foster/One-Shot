@@ -25,9 +25,16 @@ const ROWS = [
 const G = rowsGrid([ROWS, ROWS]);
 
 describe('blocksSight', () => {
-  it('blocks walls, closed doors and vault walls; not glass, floor, open doors or stairs', () => {
-    const blocking = [Tile.Wall, Tile.Door, Tile.RedDoor, Tile.BlueDoor, Tile.VaultWall];
-    for (let t = 0; t <= 9; t++) {
+  it('blocks walls, closed doors, vault walls and cover; not glass, floor, open doors or stairs', () => {
+    const blocking = [
+      Tile.Wall,
+      Tile.Door,
+      Tile.RedDoor,
+      Tile.BlueDoor,
+      Tile.VaultWall,
+      Tile.Cover,
+    ];
+    for (let t = 0; t <= 10; t++) {
       expect(blocksSight(t), `tile ${t}`).toBe((blocking as number[]).includes(t));
     }
   });

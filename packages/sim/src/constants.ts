@@ -33,6 +33,7 @@ export const NOISE_DOOR_RADIUS_UNITS = 1000;
 export const NOISE_GLASS_CUT_RADIUS_UNITS = 3000;
 export const NOISE_DRILL_RADIUS_UNITS = 10_000;
 export const NOISE_DRILL_INTERVAL_TICKS = 15;
+export const NOISE_LOCK_MISS_RADIUS_UNITS = 3000; // a missed ring clunks
 export const NOISE_DECOY_RADIUS_UNITS = 6000;
 export const NOISE_DECOY_INTERVAL_TICKS = 30;
 
@@ -91,10 +92,13 @@ export const SMOKE_THROW_RANGE_UNITS = 5000;
 export const GADGET_CHARGES = { decoy: 2, emp: 1, smoke: 2, cutter: 2 } as const;
 
 // ── Vault ────────────────────────────────────────────────────────────────────
-export const DIAL_NUMBERS = 100; // dial shows 0–99
-export const DIAL_TICKS_PER_NUMBER = 2;
-export const DIAL_TOLERANCE = 2; // interact within ±2 of the target
-export const DIAL_LOCKOUT_TICKS = 30;
+// The lock: three rings, each with a green arc, turning past a fixed marker at the top.
+// Ring n's arc is centred code[n] × LOCK_RING_DEGREES ÷ LOCK_CODE_NUMBERS degrees round the ring.
+export const LOCK_CODE_NUMBERS = 100; // building codes are 0–99
+export const LOCK_RING_DEGREES = 360;
+export const LOCK_RING_SPEED = [6, 8, 10] as const; // degrees per tick: 2 s, 1.5 s, 1.2 s a turn
+export const LOCK_HALF_ARC = [20, 16, 14] as const; // green arc half-width in degrees, per ring
+export const LOCK_MISS_LOCKOUT_TICKS = 15; // after a miss the ring stops and presses are ignored
 export const DRILL_TICKS = 450;
 
 // ── Police ───────────────────────────────────────────────────────────────────
@@ -108,7 +112,7 @@ export const POLICE_SPEED_UNITS = 130;
 export const POLICE_CATCH_RADIUS_UNITS = 600;
 
 // ── Days ─────────────────────────────────────────────────────────────────────
-export const EXITS_UNLOCK_DAY = 3; // 0 = Mon … 3 = Thu: getaway routes open for dry runs
+export const EXITS_UNLOCK_DAY = 0; // 0 = Mon: getaway routes open for dry runs from the start
 
 // ── Score (money in thousands of dollars) ────────────────────────────────────
 export const LOOT_VALUE = { cash: 250, bonds: 400, gold: 600 } as const;

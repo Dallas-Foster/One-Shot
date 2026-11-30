@@ -1,15 +1,16 @@
 // Week calendar maths (docs/brief.md "Week (UTC)", docs/spec-server.md "weeks" table).
 // Every time is a UTC epoch in milliseconds. A week starts Monday 00:00 UTC; days count from 0 = Mon.
-// Floors open on their building's unlockDay (0 = Mon, 1 = Tue, 2 = Wed), getaway routes on Thu,
-// and the ranked window runs Fri 00:00 until ranked_closes_at, Sun 23:59:59.
+// The whole building is open from Monday: every floor's unlockDay is 0 (the content validator
+// insists) and the getaway routes open on day 0 too. The unlock maths below stays generic.
+// The ranked window runs Fri 00:00 until ranked_closes_at, Sun 23:59:59.
 // Plain arithmetic only (no Date), so server and client agree to the millisecond.
 
 export const SECOND_MS = 1_000;
 export const DAY_MS = 86_400_000;
 export const WEEK_MS = 7 * DAY_MS;
 
-/** Exits (getaway routes) open on Thursday. Must equal EXITS_UNLOCK_DAY in packages/sim. */
-export const GETAWAY_DAY = 3;
+/** Exits (getaway routes) open with the week, Monday. Must equal EXITS_UNLOCK_DAY in packages/sim. */
+export const GETAWAY_DAY = 0;
 /** The ranked window opens Friday 00:00. */
 export const RANKED_OPENS_DAY = 4;
 

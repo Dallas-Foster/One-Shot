@@ -2,6 +2,7 @@
 // session, the current visit, cached week data and buildings, and the runs in progress.
 import type { Building } from '@one-job/sim';
 import type { RunResult } from '../game/result';
+import type { KeyBindings } from '../game/keys';
 import type { RankedRunner, Runner, Timers } from '../game/runner';
 import type { UploadDeps } from '../game/uploader';
 import type { AudioEngine } from '../audio/audio';
@@ -25,7 +26,6 @@ export type AppOptions = {
   seed: number;
   maskId: string; // fallback mask until the profile says otherwise (?mask= in dev)
   cameraCones: CameraConeMode;
-  revealCode: boolean; // dev aid: dry runs show the next dial number (the rookie job always does)
   zoom: number;
   day: number | null; // ?day= pins the weekday when offline
   floors: number | null; // ?floors= overrides the unlocked floor count when offline
@@ -33,6 +33,8 @@ export type AppOptions = {
   startAt: DevStart | null; // ?screen= (dev builds): open a menu screen as a returning player
   magicToken: string | null; // ?magic= from a sign-in email
   checkout: CheckoutReturn | null; // ?shop= when Stripe Checkout sends the player back
+  /** ?spawn=floor,x,y (dev builds): dry runs start on that tile and are never submitted. */
+  spawn: { floor: number; x: number; y: number } | null;
 };
 
 /** Menu screens a dev URL can open directly, and the actions that reach each from the title. */
@@ -90,6 +92,7 @@ export function runHooks(ctx: AppCtx): {
   adPaused(): boolean;
   onPauseChange(paused: boolean): void;
   bloom: boolean;
+  keys: KeyBindings;
   audio: AudioEngine;
 } {
   return {
@@ -97,6 +100,7 @@ export function runHooks(ctx: AppCtx): {
     adPaused: () => ctx.ads.playing(),
     onPauseChange: (paused) => ctx.ads.gameplay(!paused),
     bloom: loadSettings(ctx.store).bloom,
+    keys: loadSettings(ctx.store).keys,
   };
 }
 

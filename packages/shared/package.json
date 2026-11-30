@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./week": "./src/week.ts"
+    "./week": "./src/week.ts",
+    "./decor": "./src/decor.ts"
   },
   "scripts": {
     "test": "vitest run",

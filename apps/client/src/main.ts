@@ -4,7 +4,8 @@
 // ?day=0–6 (pin the weekday of the mocked week: 0 = Mon, 4–6 = ranked window),
 // ?first=1 (replay the first-visit flow), ?screen=title|week|entry|settings|shop (dev builds: open that
 // screen as a returning player), ?mask=<item id> (equipped mask until profiles exist),
-// ?cams=hint|full|off (camera cones; full previews the Scout Cam reward), ?zoom=0|1|2.
+// ?cams=hint|full|off (camera cones; full previews the Scout Cam reward), ?zoom=0|1|2,
+// ?spawn=floor,x,y (dev builds: dry runs start on that tile, e.g. ?spawn=2,25,24; never submitted).
 // ?magic=<token> is the sign-in link from the email; it is removed from the address bar at once.
 // ?shop=success|cancel&item=<id> is Stripe Checkout sending the player back to the shop (removed too).
 // The API lives at VITE_API_URL (default http://127.0.0.1:8787 in dev, same origin /api otherwise).
@@ -64,6 +65,13 @@ function takeCheckoutReturn(params: URLSearchParams): CheckoutReturn | null {
   return { status, itemId };
 }
 
+function spawnParam(raw: string | null): { floor: number; x: number; y: number } | null {
+  if (!import.meta.env.DEV || raw === null) return null;
+  const [floor, x, y] = raw.split(',').map(Number);
+  const ok = [floor, x, y].every((n) => Number.isInteger(n) && (n ?? -1) >= 0);
+  return ok ? { floor: floor ?? 0, x: x ?? 0, y: y ?? 0 } : null;
+}
+
 function apiUrl(): string {
   const configured = import.meta.env.VITE_API_URL;
   if (configured !== undefined && configured !== '') return configured;
@@ -90,13 +98,12 @@ function boot(): void {
       seed: intParam(params, 'seed') ?? 1,
       maskId: params.get('mask') ?? DEFAULT_MASK,
       cameraCones: cameraConeMode(params.get('cams')),
-      // No spec yet says how the vault code is found in dry runs; dev builds show the next number.
-      revealCode: import.meta.env.DEV,
       zoom: intParam(params, 'zoom') ?? 1,
       day: day !== null && day >= 0 && day <= 6 ? day : null,
       floors: intParam(params, 'floors'),
       forceFirstVisit: params.get('first') === '1',
       startAt: devStart(params.get('screen')),
+      spawn: spawnParam(params.get('spawn')),
     },
     browserStore(),
   );

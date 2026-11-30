@@ -13,6 +13,7 @@ export const LEGEND: Record<string, number> = {
   '^': 6,
   v: 7,
   V: 8,
+  c: 10, // cover
 };
 
 export function asciiFloor(rows: readonly string[]): Floor {
@@ -108,8 +109,8 @@ export function tiledMap(
   };
 }
 
-/** The tileset every test map uses: 9 tiles, local id = code. */
-export const TILESET = { name: 'test', tilecount: 9, tiles: [] };
+/** The tileset every test map uses: 11 tiles, local id = code. */
+export const TILESET = { name: 'test', tilecount: 11, tiles: [] };
 
 // ── A small valid building for validator tests ───────────────────────────────
 
@@ -143,7 +144,7 @@ export function smallBank(over: Partial<Building> = {}, floors?: string[][]): Bu
     name: 'Small Bank',
     version: 1,
     floors: rows.map(asciiFloor),
-    unlockDay: rows.map((_, i) => Math.min(i, 2)),
+    unlockDay: rows.map(() => 0), // the whole building opens Monday
     entries: [
       { name: 'West', floor: 0, x: 1, y: 1 },
       { name: 'East', floor: 0, x: 8, y: 1 },

@@ -134,7 +134,7 @@ describe('convertMap', () => {
       ),
     );
     expect(errors).toEqual([
-      'object layer "loot-2nd" is not named <kind>-<floor> (kinds: entries, guards, cameras, keycards, loot, vault, exits, police)',
+      'object layer "loot-2nd" is not named <kind>-<floor> (kinds: entries, guards, cameras, keycards, loot, vault, exits, police, decor)',
     ]);
     expect(building).toBeNull();
     const ok = convert(
@@ -271,7 +271,7 @@ describe('convertMap', () => {
     const layer = unknown.layers[0];
     if (layer !== undefined && Array.isArray(layer.data)) layer.data[7] = 42;
     expect(convert(unknown).errors).toEqual([
-      'layer "floor-0": tile gid 42 at (1, 1) has no sim code 0–8',
+      'layer "floor-0": tile gid 42 at (1, 1) has no sim code 0–8 or 10',
     ]);
   });
 
@@ -289,5 +289,37 @@ describe('inline', () => {
     expect(inline({ a: [1, [2, 3]], b: 'x', c: true, d: {} })).toBe(
       '{ "a": [1, [2, 3]], "b": "x", "c": true, "d": {} }',
     );
+  });
+
+  it('reads cover tiles and decor objects (kind, rot; anchored on the top-left tile)', () => {
+    const ground = ['######', '#.c..#', '#.dc.#', '######'];
+    const rect: TiledObject = {
+      id: 900,
+      x: 3 * TS,
+      y: 2 * TS,
+      width: TS,
+      height: TS,
+      properties: props({ kind: 'desk', rot: 90 }),
+    };
+    const map = tiledMap([ground, UPPER], {
+      ...baseLayers(),
+      'decor-0': [point(2, 1, { kind: 'crate_stack' }), rect],
+    });
+    const { building, errors } = convert(map);
+    expect(errors).toEqual([]);
+    expect(building?.floors[0]?.tiles[1 * 6 + 2]).toBe(10);
+    expect(building?.decor).toEqual([
+      { kind: 'crate_stack', floor: 0, x: 2, y: 1, rot: 0 },
+      { kind: 'desk', floor: 0, x: 3, y: 2, rot: 90 },
+    ]);
+  });
+
+  it('rejects the runtime-only open door code in a map', () => {
+    const map = tiledMap([GROUND, UPPER], baseLayers());
+    const layer = map.layers[0];
+    if (Array.isArray(layer?.data)) layer.data[7] = 9 + 1;
+    expect(convert(map).errors).toEqual([
+      'layer "floor-0": tile gid 10 at (1, 1) has no sim code 0–8 or 10',
+    ]);
   });
 });

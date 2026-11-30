@@ -1,6 +1,7 @@
 // The HUD overlay: plain HTML/CSS over the canvas (CLAUDE.md stack), drawn from hudModel. Elements
 // are built once; each frame only changed text and widths are written.
 import type { HudModel } from './hud-model';
+import { createLockRing } from './lock-ring';
 
 type El = HTMLElement;
 
@@ -88,8 +89,7 @@ export function createHud(root: El): Hud {
   const promptLabel = el('span', 'hud-label', prompt);
   const promptFill = el('i', '', el('div', 'hud-bar', prompt));
   const vault = el('div', 'hud-vault', bc);
-  const dial = el('div', 'hud-dial', vault);
-  const pips = Array.from({ length: 3 }, () => el('i', 'hud-pip', vault));
+  const lock = createLockRing(vault);
   const vaultNote = el('div', 'hud-note', vault);
   const slotsRow = el('div', 'hud-gadgets', bc);
   const slots = Array.from({ length: 4 }, () => {
@@ -136,15 +136,14 @@ export function createHud(root: El): Hud {
       }
       c.show(vault, m.vault !== null);
       if (m.vault !== null) {
-        c.text(dial, m.vault.dial);
+        lock.update(m.vault);
         c.attr(vault, 'data-state', m.vault.state);
-        pips.forEach((p, i) => c.attr(p, 'data-on', String(i < (m.vault?.stage ?? 0))));
         const note =
           m.vault.state === 'drilling'
             ? `DRILLING ${m.vault.drill ?? ''}`
             : m.vault.state === 'locked'
-              ? 'LOCKED OUT'
-              : `E: PRESS DIAL · SHIFT+E: DRILL${m.vault.next === null ? '' : ` · NEXT ${m.vault.next}`}`;
+              ? 'MISSED: LOCK JAMMED'
+              : m.vault.hint;
         c.text(vaultNote, note);
       }
       m.gadgets.forEach((g, i) => {

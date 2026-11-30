@@ -10,6 +10,7 @@ import {
   createLevel,
   currentTiles,
   floorY,
+  groupSurfaces,
   groupTiles,
   isCutaway,
 } from '../src/render/level';
@@ -21,7 +22,11 @@ import {
   followAlpha,
   pickGround,
 } from '../src/render/view-math';
+import { drawnTiles, floorInfoCache } from '../src/render/floor-info';
 import { building1 } from './helpers';
+
+const drawnCount = (f: { width: number; height: number; tiles: number[] } | undefined): number =>
+  f === undefined ? 0 : drawnTiles(f).reduce((n, v) => n + v, 0);
 
 describe('fitLetterbox', () => {
   it('fills the height of a wide window and the width of a tall one', () => {
@@ -143,15 +148,17 @@ describe('createLevel', () => {
     return out;
   };
 
-  it('builds one instanced mesh per tile type covering every tile of the floor', () => {
+  it('builds one instanced mesh per surface covering every drawn tile of the floor', () => {
     const b = building1();
     const level = createLevel(b);
     const view = getView(createRun(b, { seed: 1, entry: 0, unlockedFloors: 3, mode: 'dry' }));
     level.update(view, { x: 19, y: 27 });
     const meshes = instanced(level.object);
     const f = b.floors[0];
-    expect(meshes.reduce((n, m) => n + m.count, 0)).toBe(f?.tiles.length);
-    expect(meshes.length).toBe(groupTiles(f?.tiles ?? []).size);
+    expect(meshes.reduce((n, m) => n + m.count, 0)).toBe(drawnCount(f));
+    // Upstairs, the void round the building is left out.
+    expect(drawnCount(b.floors[1])).toBeLessThan(b.floors[1]?.tiles.length ?? 0);
+    expect(meshes.length).toBe(groupSurfaces(f?.tiles ?? [], floorInfoCache(b)(0)).size);
     // Nothing on the player's own floor is faded except glass, which is always see-through.
     const glass = TILE_STYLE[Tile.Glass]?.opacity ?? 0;
     for (const m of meshes) expect([1, glass]).toContain((m.material as THREE.Material).opacity);
@@ -165,7 +172,7 @@ describe('createLevel', () => {
     const meshes = instanced(level.object);
     const faded = meshes.filter((m) => (m.material as THREE.Material).transparent);
     const total = (list: THREE.InstancedMesh[]): number => list.reduce((n, m) => n + m.count, 0);
-    expect(total(meshes)).toBe((b.floors[0]?.tiles.length ?? 0) + (b.floors[1]?.tiles.length ?? 0));
+    expect(total(meshes)).toBe(drawnCount(b.floors[0]) + drawnCount(b.floors[1]));
     const wall = faded.find((m) => m.position.y === 0 && m.count > 0 && isWallMat(m));
     expect((wall?.material as THREE.Material | undefined)?.opacity).toBeCloseTo(0.3);
   });
@@ -187,7 +194,7 @@ describe('createLevel', () => {
     const heightAt = (): number => {
       const walls = instanced(level.object).find((m) => isWallMat(m));
       if (walls === undefined) throw new Error('no wall mesh');
-      const cells = groupTiles(f.tiles).get(Tile.Wall) ?? [];
+      const cells = groupSurfaces(f.tiles, floorInfoCache(b)(0)).get(Tile.Wall) ?? [];
       const m = new THREE.Matrix4();
       walls.getMatrixAt(cells.indexOf(wall), m);
       return new THREE.Vector3().setFromMatrixScale(m).y;

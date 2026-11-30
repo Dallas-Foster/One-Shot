@@ -1,4 +1,4 @@
-// Draws content/tiled/tileset.png: one 32×32 swatch per sim tile code 0–8, left to right, so the
+// Draws content/tiled/tileset.png: one 32×32 swatch per sim tile code 0–10, left to right, so the
 // Tiled editor can show tileset.tsj. Editor-only art; the game never loads it. Re-run after
 // changing a colour:
 //   node --experimental-strip-types tools/gen-tileset-image.ts
@@ -9,7 +9,7 @@ import { crc32, deflateSync } from 'node:zlib';
 export const TILE = 32;
 
 type Rgb = [number, number, number];
-type Pattern = 'plain' | 'diagonal' | 'hstripes' | 'cross' | 'bar';
+type Pattern = 'plain' | 'diagonal' | 'hstripes' | 'cross' | 'bar' | 'box' | 'dots';
 
 /** Index = sim tile code (docs/spec-sim.md). */
 export const SWATCHES: readonly { name: string; color: Rgb; pattern: Pattern }[] = [
@@ -22,6 +22,9 @@ export const SWATCHES: readonly { name: string; color: Rgb; pattern: Pattern }[]
   { name: 'stairs up', color: [80, 170, 90], pattern: 'hstripes' },
   { name: 'stairs down', color: [40, 110, 60], pattern: 'hstripes' },
   { name: 'vault wall', color: [190, 160, 60], pattern: 'cross' },
+  // 9 exists only at runtime (a door once opened); the converter rejects it in a map.
+  { name: 'open door (runtime only)', color: [90, 90, 90], pattern: 'dots' },
+  { name: 'cover', color: [176, 120, 70], pattern: 'box' },
 ];
 
 function shade(c: Rgb, f: number): Rgb {
@@ -34,7 +37,9 @@ function pixel(pattern: Pattern, color: Rgb, x: number, y: number): Rgb {
     (pattern === 'diagonal' && (x + y) % 8 === 0) ||
     (pattern === 'hstripes' && y % 6 < 2) ||
     (pattern === 'cross' && (x === y || x + y === TILE - 1)) ||
-    (pattern === 'bar' && x > 12 && x < 19);
+    (pattern === 'bar' && x > 12 && x < 19) ||
+    (pattern === 'box' && (x === 6 || y === 6 || x === TILE - 7 || y === TILE - 7)) ||
+    (pattern === 'dots' && x % 6 === 3 && y % 6 === 3);
   return mark ? shade(color, 0.7) : color;
 }
 

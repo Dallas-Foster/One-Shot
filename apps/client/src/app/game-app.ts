@@ -12,9 +12,12 @@ import type { Runner } from '../game/runner';
 import { resultOf, type RunResult } from '../game/result';
 import { guideHint } from '../game/rookie-guide';
 import { createInput } from '../game/input';
+import { DEFAULT_KEYS, type KeyBindings } from '../game/keys';
 import { startLoop } from '../game/loop';
 import { createActors } from '../render/actors';
 import type { GameAssets } from '../render/assets';
+import { createDecor } from '../render/decor';
+import { floorInfoCache } from '../render/floor-info';
 import { createFx, type CameraConeMode } from '../render/fx';
 import { SLAB_H, createLevel, floorY } from '../render/level';
 import { createCursor } from '../render/markers';
@@ -37,7 +40,6 @@ export type AppOptions = {
   runner: Runner;
   maskId: string; // equipped mask item id
   cameraCones: CameraConeMode; // hint by default; full with Scout Cam
-  revealCode: boolean; // dev aid: show the next dial number on the HUD
   zoom?: number; // starting zoom level index (default 1)
   guide?: boolean; // rookie job coaching hints
   quitLabel?: string; // pause menu quit button (default "Quit")
@@ -49,6 +51,8 @@ export type AppOptions = {
   onPauseChange?(paused: boolean): void;
   /** Low-res bloom in the PS2 pass (the settings toggle; default on). */
   bloom?: boolean;
+  /** The player's controls (settings; default DEFAULT_KEYS). */
+  keys?: KeyBindings;
   /** Sound for the run's events, loops and getaway music (none in tests). */
   audio?: AudioEngine;
 };
@@ -74,11 +78,20 @@ export function startRunApp(
   });
   scene.zoom((opts.zoom ?? 1) - 1);
   const props = createProps(b, assets);
-  const level = createLevel(b, { textures: assets.textures, hidden: props.hiddenTiles });
+  const floorInfo = floorInfoCache(b);
+  const level = createLevel(b, { textures: assets.textures, hidden: props.hiddenTiles, floorInfo });
+  const decor = createDecor(b, assets, floorInfo);
   const actors = createActors(assets, { maskId: opts.maskId });
   const fx = createFx(b, scene.lights, { cameraCones: opts.cameraCones });
   const cursor = createCursor();
-  scene.scene.add(level.object, props.object, actors.object, fx.object, cursor.object);
+  scene.scene.add(
+    level.object,
+    decor.object,
+    props.object,
+    actors.object,
+    fx.object,
+    cursor.object,
+  );
   const hud = createHud(el.hud);
   const overlay = createOverlay(el.overlay);
   const runner = opts.runner;
@@ -121,17 +134,22 @@ export function startRunApp(
     quit: () => opts.onQuit?.(),
   });
 
-  const input = createInput(el.canvas, {
-    onPause() {
-      if (!isOver(run)) setPaused(!paused);
+  const keys = opts.keys ?? DEFAULT_KEYS;
+  const input = createInput(
+    el.canvas,
+    {
+      onPause() {
+        if (!isOver(run)) setPaused(!paused);
+      },
+      onRestart() {
+        if (paused) restart();
+      },
+      onZoom(step) {
+        scene.zoom(step);
+      },
     },
-    onRestart() {
-      if (paused) restart();
-    },
-    onZoom(step) {
-      scene.zoom(step);
-    },
-  });
+    () => keys,
+  );
 
   const loop = startLoop({
     // A ranked run cannot pause, but the sim does not run while the tab is hidden.
@@ -155,6 +173,7 @@ export function startRunApp(
       const playerTile = { x: toTile(view.player.x), y: toTile(view.player.y) };
       const pose = actors.update(run.prev, view, alpha, paused ? 0 : dtMs);
       level.update(view, playerTile);
+      decor.update(floor, playerTile);
       props.update(run.prev, view, alpha, playerTile, dtMs);
       fx.update(run.prev, view, alpha, paused ? 0 : dtMs);
       scene.follow(focus.set(pose.x / SUB, floorY(pose.floor), pose.y / SUB), dtMs, snap);
@@ -169,17 +188,18 @@ export function startRunApp(
           ? null
           : canReach(run.state, input.gadget, tile.x, tile.y);
       cursor.update(view, { tile, reach });
-      hud.update(
-        hudModel(view, b, {
-          gadget: input.gadget,
-          sneak: input.sneak,
-          noise: noise.level,
-          revealCode: opts.revealCode,
-        }),
+      const model = hudModel(
+        view,
+        b,
+        { gadget: input.gadget, sneak: input.sneak, noise: noise.level, keys },
+        run.prev,
+        alpha,
       );
+      input.atLock = model.vault !== null && model.vault.state !== 'drilling';
+      hud.update(model);
       overlay.update(view);
       if (coach !== null) {
-        const hint = guideHint(guideIndex, view, b, run.opts.entry);
+        const hint = guideHint(guideIndex, view, b, run.opts.entry, keys);
         guideIndex = hint.index;
         coach.update(hint);
       }
@@ -213,6 +233,7 @@ export function startRunApp(
     document.removeEventListener('visibilitychange', onVisibility);
     input.dispose();
     level.dispose();
+    decor.dispose();
     props.dispose();
     actors.dispose();
     fx.dispose();

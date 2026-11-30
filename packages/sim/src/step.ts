@@ -30,11 +30,12 @@ export function step(s: RunState, input: number): SimEvent[] {
   // Movement.
   const floorDelta = movePlayer(s, s.player, { dir: inp.dir, sneak: inp.sneak, run: inp.run });
 
-  // Interactions and gadgets. Doors and glass push one-off noises for the noise phase.
+  // Interactions, gadgets and the vault. Doors, glass and a missed lock ring push one-off noises
+  // for the noise phase.
   const noises: Noise[] = [];
   updateInteract(s, inp.interact, floorDelta !== 0, noises, events);
   updateGadgets(s, inp.gadget, inp.targetX, inp.targetY, events);
-  updateVault(s, inp.run, events);
+  updateVault(s, inp.run, noises, events);
 
   updateNoise(s, noises, events);
   updateCameras(s, events);

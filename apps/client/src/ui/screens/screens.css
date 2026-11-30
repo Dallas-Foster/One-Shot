@@ -134,6 +134,29 @@
   text-align: left;
   cursor: pointer;
 }
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--px) * 2);
+  width: calc(var(--px) * 260);
+}
+.control {
+  display: grid;
+  grid-template-columns: 1fr calc(var(--px) * 62) calc(var(--px) * 62);
+  align-items: center;
+  gap: calc(var(--px) * 4);
+  padding: calc(var(--px) * 1) calc(var(--px) * 6);
+  background: var(--panel);
+  text-align: left;
+}
+.key-slot {
+  padding: calc(var(--px) * 1) calc(var(--px) * 2);
+  min-width: 0;
+}
+.key-slot[data-listening='true'] {
+  color: var(--sodium);
+  border-color: var(--sodium);
+}
 .setting-value {
   text-align: right;
   color: var(--sodium);

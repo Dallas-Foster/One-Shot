@@ -31,7 +31,7 @@ const status = async (id: number) =>
   (await t.db.select().from(weeks).where(eq(weeks.id, id)))[0]?.status;
 
 describe('a week, Monday to Monday, on a fake clock', () => {
-  it('unlocks floors Mon/Tue/Wed, the getaway Thu and the ranked window Fri–Sun', async () => {
+  it('opens the whole building Monday and the ranked window Fri–Sun', async () => {
     const s = await setup();
 
     // Sunday night before launch: nothing is running yet.
@@ -39,61 +39,33 @@ describe('a week, Monday to Monday, on a fake clock', () => {
     expect((await s.get('/week/current')).statusCode).toBe(404);
     expect((await s.get('/building/1')).statusCode).toBe(404);
 
-    // Monday 00:00: floor 0 only. The clock decides even before the job flips the status.
+    // Monday 00:00: every floor and the getaway. The clock decides before the job flips status.
     t.clock.now = at(0);
     let week = await s.current();
-    expect(week).toMatchObject({ week: 1, status: 'scheduled', unlockedFloors: 1 });
+    expect(week).toMatchObject({ week: 1, status: 'scheduled', unlockedFloors: 3 });
     expect((await s.job.rotation.run()).opened).toEqual([1]);
     week = await s.current();
     expect(week).toMatchObject({
       week: 1,
       buildingId: 'building-001',
-      buildingVersion: 1,
+      buildingVersion: BUILDING_001.version,
       buildingName: BUILDING_001.name,
       status: 'open',
-      unlockedFloors: 1,
-      getawayOpen: false,
+      unlockedFloors: 3,
+      getawayOpen: true,
       rankedOpen: false,
       startsAt: '2026-11-30T00:00:00.000Z',
       rankedOpensAt: '2026-12-04T00:00:00.000Z',
       rankedClosesAt: '2026-12-06T23:59:59.000Z',
       endsAt: '2026-12-07T00:00:00.000Z',
-      getawayOpensAt: '2026-12-03T00:00:00.000Z',
+      getawayOpensAt: '2026-11-30T00:00:00.000Z',
       serverTime: '2026-11-30T00:00:00.000Z',
       crews: 0,
       topTake: null,
     });
-    expect(week.floorOpensAt).toEqual([
-      '2026-11-30T00:00:00.000Z',
-      '2026-12-01T00:00:00.000Z',
-      '2026-12-02T00:00:00.000Z',
-    ]);
-    let b = await s.building(1);
-    expect(b.unlockedFloors).toBe(1);
-    expect(b.building.guards.every((g) => g.floor === 0)).toBe(true);
-    expect(b.building.vault.code).toEqual([0, 0, 0]);
-    expect(b.building.exits).toEqual([]);
-
-    // Monday 23:59:59.999 → Tuesday 00:00: floor 1 opens.
-    t.clock.now = at(0, 23, 59, 59, 999);
-    expect((await s.building(1)).unlockedFloors).toBe(1);
-    t.clock.now = at(1);
-    b = await s.building(1);
-    expect(b.unlockedFloors).toBe(2);
-    expect(b.building.keycards).toEqual(BUILDING_001.keycards);
-    expect(b.building.vault.code).toEqual([0, 0, 0]);
-
-    // Wednesday: the vault floor.
-    t.clock.now = at(2);
-    b = await s.building(1);
+    expect(week.floorOpensAt).toEqual(BUILDING_001.floors.map(() => '2026-11-30T00:00:00.000Z'));
+    const b = await s.building(1);
     expect(b.unlockedFloors).toBe(3);
-    expect(b.building.vault).toEqual(BUILDING_001.vault);
-    expect(b.getawayOpen).toBe(false);
-    expect(b.building.exits).toEqual([]);
-
-    // Thursday: getaway routes.
-    t.clock.now = at(3);
-    b = await s.building(1);
     expect(b.getawayOpen).toBe(true);
     expect(b.building).toEqual(BUILDING_001);
     expect((await s.current()).rankedOpen).toBe(false);
@@ -120,10 +92,10 @@ describe('a week, Monday to Monday, on a fake clock', () => {
     t.clock.now = at(7);
     const next = await s.job.rotation.run();
     expect(next).toMatchObject({ opened: [2], scheduled: [5], closed: [], ranked: [] });
-    expect(await s.current()).toMatchObject({ week: 2, status: 'open', unlockedFloors: 1 });
-    // A finished week serves the whole building.
+    expect(await s.current()).toMatchObject({ week: 2, status: 'open', unlockedFloors: 3 });
+    // A finished week serves the whole building too.
     expect((await s.building(1)).building).toEqual(BUILDING_001);
-    expect((await s.building(2)).unlockedFloors).toBe(1);
+    expect((await s.building(2)).unlockedFloors).toBe(3);
     expect((await s.get('/building/3')).statusCode).toBe(404);
 
     // Idempotent: running again at the same moment does nothing.

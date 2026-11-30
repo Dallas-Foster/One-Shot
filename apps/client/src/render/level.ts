@@ -1,10 +1,12 @@
 // Level geometry (docs/spec-client.md, Rendering → Level): one InstancedMesh per tile type for the
 // player's floor, plus the floor below at 30% opacity. Walls between the camera and the player
-// drop to knee height. Each instance carries its tile's baked room light (room-light.ts).
+// drop to knee height. Each instance carries its tile's baked room light (room-light.ts). Cover
+// tiles draw as floor (decor.ts stands the furniture on them), outdoor ground (the street, the
+// yard) as concrete, and walls with nothing open around them are left out (floor-info.ts).
 // World space: 1 tile = 1 unit, sim x → +x, sim y → +z, floor f at y = f × STOREY.
 import * as THREE from 'three';
 import { Tile, type Building, type RunView } from '@one-job/sim';
-import { bakeFloorLight } from './room-light';
+import { floorInfoCache, type FloorInfo } from './floor-info';
 
 export const STOREY = 3;
 export const SLAB_H = 0.1;
@@ -23,9 +25,13 @@ const style = (color: number, height: number, tall: boolean, opacity = 1): TileS
   opacity,
 });
 
-/** Placeholder look per tile code. Tall tiles take part in the cutaway. */
+/** Style key for outdoor ground (not a sim tile code). */
+export const OUTDOOR = 100;
+
+/** Placeholder look per style key (tile codes, plus OUTDOOR). Tall tiles take part in the cutaway. */
 export const TILE_STYLE: Readonly<Record<number, TileStyle>> = {
   [Tile.Floor]: style(0x4f545c, SLAB_H, false),
+  [OUTDOOR]: style(0x3a3d42, SLAB_H, false),
   [Tile.Wall]: style(0xb8b2a6, WALL_H, true),
   [Tile.Glass]: style(0x7fd4e8, WALL_H, true, 0.45),
   [Tile.Door]: style(0x8a5a32, WALL_H * 0.9, true),
@@ -49,13 +55,38 @@ export const TILE_TEXTURE: Readonly<Record<number, { name: string; tint: number 
   [Tile.StairsDown]: { name: 'concrete', tint: 0xb8a8e0 },
   [Tile.VaultWall]: { name: 'metal', tint: 0x9aa0aa },
   [Tile.OpenDoor]: { name: 'wood', tint: 0x8a6a4a },
+  [OUTDOOR]: { name: 'concrete', tint: 0x7a7b82 },
 };
+
+/** Style key for a tile: cover draws as the floor under the furniture; outdoor floor as ground. */
+export function surfaceKey(code: number, outdoor: boolean): number {
+  const key = code === Tile.Cover ? Tile.Floor : code;
+  return outdoor && key === Tile.Floor ? OUTDOOR : key;
+}
+
+/** Drawn tile indices grouped by style key, in row-major order. */
+export function groupSurfaces(
+  tiles: readonly number[],
+  info: FloorInfo | null,
+): Map<number, number[]> {
+  const groups = new Map<number, number[]>();
+  tiles.forEach((code, i) => {
+    if (info !== null && info.drawn[i] !== 1) return;
+    const key = surfaceKey(code, info?.outdoor[i] === 1);
+    const list = groups.get(key);
+    if (list === undefined) groups.set(key, [i]);
+    else list.push(i);
+  });
+  return groups;
+}
 
 export type LevelOptions = {
   /** Loaded textures by name; tiles without one keep their flat placeholder colour. */
   textures?: ReadonlyMap<string, THREE.Texture>;
   /** Tiles drawn by something else (the vault set piece stands in for its door tile). */
   hidden?: readonly { floor: number; x: number; y: number }[];
+  /** Shared per-floor info (floor-info.ts); made here if not given. */
+  floorInfo?: (floor: number) => FloorInfo | null;
 };
 
 /** World y of floor f's ground. */
@@ -115,21 +146,22 @@ class Layer {
     private readonly opts: LevelOptions,
   ) {}
 
-  /** light: baked r, g, b per tile (room-light.ts), or null for flat light. */
+  /** info: baked light, outdoor and drawn tiles (floor-info.ts), or null to draw everything flat. */
   build(
     tiles: readonly number[],
     width: number,
     baseY: number,
     floor: number,
-    light: Float32Array | null,
+    info: FloorInfo | null,
   ): void {
+    const light = info?.light ?? null;
     this.clear();
     this.width = width;
     this.baseY = baseY;
     const hidden = new Set(
       (this.opts.hidden ?? []).filter((h) => h.floor === floor).map((h) => h.y * width + h.x),
     );
-    for (const [code, all] of groupTiles(tiles)) {
+    for (const [code, all] of groupSurfaces(tiles, info)) {
       const s = TILE_STYLE[code];
       const cells = s?.tall === true ? all.filter((c) => !hidden.has(c)) : all;
       if (s === undefined || cells.length === 0) continue;
@@ -197,17 +229,7 @@ export function createLevel(b: Building, opts: LevelOptions = {}): LevelRenderer
   object.add(current.group, below.group);
   let builtKey = '';
   let cutKey = '';
-  const lights = new Map<number, Float32Array>();
-  const lightOf = (floor: number): Float32Array | null => {
-    const f = b.floors[floor];
-    if (f === undefined) return null;
-    let l = lights.get(floor);
-    if (l === undefined) {
-      const v = b.vault.floor === floor ? { x: b.vault.doorX, y: b.vault.doorY } : null;
-      lights.set(floor, (l = bakeFloorLight(f, v)));
-    }
-    return l;
-  };
+  const infoOf = opts.floorInfo ?? floorInfoCache(b);
 
   return {
     object,
@@ -223,7 +245,7 @@ export function createLevel(b: Building, opts: LevelOptions = {}): LevelRenderer
           f?.width ?? 1,
           floorY(floor),
           floor,
-          lightOf(floor),
+          infoOf(floor),
         );
         const g = b.floors[floor - 1];
         if (g === undefined) below.clear();
@@ -233,7 +255,7 @@ export function createLevel(b: Building, opts: LevelOptions = {}): LevelRenderer
             g.width,
             floorY(floor - 1),
             floor - 1,
-            lightOf(floor - 1),
+            infoOf(floor - 1),
           );
       }
       const ck = `${playerTile.x},${playerTile.y}`;

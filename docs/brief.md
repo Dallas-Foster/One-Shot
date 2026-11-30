@@ -1,8 +1,8 @@
 # ONE JOB — product brief
 Pitch: a weekly heist. Practise the building all week; you get one ranked shot. Your score is the money you get out with.
-Week (UTC): Mon floor 1 opens, Tue floor 2, Wed vault floor, Thu getaway routes. Ranked window Fri 00:00 – Sun 23:59.
+Week (UTC): Mon the whole building opens for dry runs (every floor, the vault and the getaway routes). Ranked window Fri 00:00 – Sun 23:59; one ranked shot per player per week.
 Monday: results published, new building.
-Run (3–5 min): choose entry → sneak past guards and cameras (non-lethal) → crack the vault (silent dial or loud drill)
+Run (3–5 min): choose entry → sneak past guards and cameras (non-lethal) → crack the vault (three timed lock rings, or the loud drill)
 → grab bags (each slows you) → police clock starts → escape to an exit. Caught = keep 25%. Clean (never spotted) = +20%.
 MVP: 1 building/week, rookie job, dry runs, one shot, global + friends + practice boards, text share card,
 cosmetic masks (Loot or money), ads on the CrazyGames build only.

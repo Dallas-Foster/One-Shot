@@ -22,6 +22,7 @@ import {
   saveSettings,
   type KeyValueStore,
 } from '../src/app/storage';
+import { DEFAULT_KEYS, rebind } from '../src/game/keys';
 import type { RunResult } from '../src/game/result';
 
 const dry = (score: number): RunResult => ({
@@ -51,10 +52,15 @@ describe('storage', () => {
   it('round-trips settings and repairs bad stored values', () => {
     const s = memoryStore();
     expect(loadSettings(s)).toEqual(DEFAULT_SETTINGS);
-    saveSettings(s, { volume: 35, bloom: false });
-    expect(loadSettings(s)).toEqual({ volume: 35, bloom: false });
-    expect(parseSettings('{"volume": 250, "bloom": "yes"}')).toEqual({ volume: 100, bloom: true });
-    expect(parseSettings('{"volume": -4}')).toEqual({ volume: 0, bloom: true });
+    const keys = rebind(DEFAULT_KEYS, 'sneak', 0, 'ControlLeft');
+    saveSettings(s, { volume: 35, bloom: false, keys });
+    expect(loadSettings(s)).toEqual({ volume: 35, bloom: false, keys });
+    expect(parseSettings('{"volume": 250, "bloom": "yes"}')).toEqual({
+      volume: 100,
+      bloom: true,
+      keys: DEFAULT_KEYS,
+    });
+    expect(parseSettings('{"volume": -4}')).toEqual({ volume: 0, bloom: true, keys: DEFAULT_KEYS });
     expect(parseSettings('not json')).toEqual(DEFAULT_SETTINGS);
     expect(parseSettings('null')).toEqual(DEFAULT_SETTINGS);
   });

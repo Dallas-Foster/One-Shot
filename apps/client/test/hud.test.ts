@@ -11,14 +11,26 @@ import {
   tileCentre,
   type RunView,
 } from '@one-job/sim';
-import { NoiseMeter, floorName, heatLevel, hudModel, nearVault } from '../src/ui/hud-model';
+import { rebind } from '../src/game/keys';
+import {
+  NoiseMeter,
+  angleDelta,
+  floorName,
+  heatLevel,
+  hudModel,
+  lockHint,
+  nearVault,
+  ringAngle,
+} from '../src/ui/hud-model';
+import { DEFAULT_KEYS } from '../src/game/keys';
+import { arcTransform } from '../src/ui/lock-ring';
 import { hudScale } from '../src/ui/hud';
 import { building1 } from './helpers';
 
 const b = building1();
 const view = (): RunView =>
   getView(createRun(b, { seed: 1, entry: 0, unlockedFloors: 3, mode: 'dry' }));
-const ui = { gadget: Gadget.None, sneak: false, noise: 0, revealCode: false };
+const ui = { gadget: Gadget.None, sneak: false, noise: 0 };
 
 describe('hudModel', () => {
   it('mirrors heat, clean, bags, value, keycards and charges from the view', () => {
@@ -90,7 +102,7 @@ describe('hudModel', () => {
     expect(hudModel(v, b, ui).prompt).toBeNull();
   });
 
-  it('shows the vault dial at the door, the code only when revealed', () => {
+  it('shows the vault lock at the door: ring turn, green arc and the keys to press', () => {
     const v = view();
     const atDoor: RunView = {
       ...v,
@@ -100,12 +112,22 @@ describe('hudModel', () => {
         x: tileCentre(b.vault.doorX),
         y: tileCentre(b.vault.doorY + 1),
       },
-      vault: { ...v.vault, dial: 7, stage: 1 },
+      vault: { ...v.vault, ring: 40, spin: -8, arc: 230, halfArc: 16, stage: 1 },
     };
     expect(nearVault(atDoor, b)).toBe(true);
     const m = hudModel(atDoor, b, ui);
-    expect(m.vault).toEqual({ dial: '07', stage: 1, state: 'dial', drill: null, next: null });
-    expect(hudModel(atDoor, b, { ...ui, revealCode: true }).vault?.next).toBe(b.vault.code[1]);
+    expect(m.vault).toEqual({
+      stage: 1,
+      state: 'ring',
+      angle: 40,
+      arc: 230,
+      halfArc: 16,
+      drill: null,
+      hint: 'LEFT CLICK / E: STOP ON GREEN · SHIFT+E: DRILL',
+    });
+    // Between two views the ring is drawn part way, the short way round.
+    const before: RunView = { ...atDoor, vault: { ...atDoor.vault, ring: 48 } };
+    expect(hudModel(atDoor, b, ui, before, 0.25).vault?.angle).toBe(46);
     expect(
       hudModel({ ...atDoor, vault: { ...atDoor.vault, lockoutTicks: 10 } }, b, ui).vault?.state,
     ).toBe('locked');
@@ -113,6 +135,30 @@ describe('hudModel', () => {
     // Drilling shows anywhere, with the time left.
     const drilling = hudModel({ ...v, vault: { ...v.vault, drillTicks: 300 } }, b, ui).vault;
     expect(drilling).toMatchObject({ state: 'drilling', drill: '0:10' });
+  });
+});
+
+describe('vault lock drawing', () => {
+  it('turns the short way round between views and snaps on a new ring', () => {
+    expect(angleDelta(350, 10)).toBe(20);
+    expect(angleDelta(10, 350)).toBe(-20);
+    const v = view();
+    const at = (ring: number, stage = 0): RunView => ({ ...v, vault: { ...v.vault, ring, stage } });
+    expect(ringAngle(at(354), at(0), 0.5)).toBe(357);
+    expect(ringAngle(at(6), at(352, 1), 0.5)).toBe(352);
+    expect(ringAngle(null, at(30), 0.5)).toBe(30);
+  });
+
+  it('names the bound keys in the prompt', () => {
+    const keys = rebind(rebind(DEFAULT_KEYS, 'lock', 0, 'KeyF'), 'interact', 0, 'KeyQ');
+    expect(lockHint(keys)).toBe('F / Q: STOP ON GREEN · SHIFT+Q: DRILL');
+    const none = rebind(DEFAULT_KEYS, 'lock', 0, null);
+    expect(lockHint(none)).toBe('E: STOP ON GREEN · SHIFT+E: DRILL');
+  });
+
+  it('starts each arc so it is centred on its angle (SVG circles start at 3 o’clock)', () => {
+    expect(arcTransform(0, 20)).toBe('rotate(-110)');
+    expect(arcTransform(230 + 40, 16)).toBe('rotate(164)');
   });
 });
 

@@ -7,6 +7,7 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
     "build:content": "node --experimental-strip-types --disable-warning=ExperimentalWarning --import ./ts-register.mjs tiled-to-building.ts",
+    "build:maps": "node --experimental-strip-types --disable-warning=ExperimentalWarning --import ./ts-register.mjs gen-maps.ts",
     "build:assets": "node --experimental-strip-types --disable-warning=ExperimentalWarning --import ./ts-register.mjs gen-assets.ts",
     "db:seed": "node --env-file-if-exists=../apps/server/.env --experimental-strip-types --disable-warning=ExperimentalWarning --import ./ts-register.mjs seed-db.ts",
     "replay-check": "node --env-file-if-exists=../apps/server/.env --experimental-strip-types --disable-warning=ExperimentalWarning --import ./ts-register.mjs replay-check.ts"

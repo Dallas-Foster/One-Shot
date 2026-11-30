@@ -20,7 +20,7 @@ apps/client (Vite + Three.js, plain HTML/CSS UI), apps/server (Fastify + Drizzle
 9. Original content only: no real brands, logos, characters or console UI.
 
 ## Commands
-pnpm dev (client + server), pnpm test, pnpm typecheck, pnpm lint, pnpm build:content, pnpm db:migrate, pnpm db:seed
+pnpm dev (client + server), pnpm test, pnpm typecheck, pnpm lint, pnpm build:maps, pnpm build:content, pnpm db:migrate, pnpm db:seed
 
 ## Done means
 Tests pass, types pass, the ticket's acceptance check in docs works, and you list what you changed and anything left open.

@@ -20,6 +20,18 @@ describe('BuildingJson', () => {
     expect(bad({ exits: [{ type: 'car', floor: 0, x: 1, y: 1 }] })).toBe(false);
     expect(bad({ floors: [{ width: 1, height: 1, tiles: [9] }] })).toBe(false);
     expect(bad({ loot: [{ type: 'gold', floor: 0, x: 1.5, y: 1, inVault: false }] })).toBe(false);
+    expect(bad({ floors: [{ width: 1, height: 1, tiles: [11] }] })).toBe(false);
+    expect(bad({ decor: [{ kind: '', floor: 0, x: 1, y: 1, rot: 0 }] })).toBe(false);
+  });
+
+  it('takes cover tiles and decor, and buildings without decor', () => {
+    const ok = (patch: Record<string, unknown>) =>
+      BuildingJson.safeParse({ ...building001, ...patch }).success;
+    expect(ok({ floors: [{ width: 1, height: 1, tiles: [10] }] })).toBe(true);
+    expect(ok({ decor: [{ kind: 'desk', floor: 0, x: 1, y: 1, rot: 90 }] })).toBe(true);
+    const bare: Record<string, unknown> = { ...building001 };
+    delete bare.decor;
+    expect(BuildingJson.safeParse(bare).success).toBe(true);
   });
 });
 

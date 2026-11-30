@@ -58,7 +58,7 @@ export function clipForSpeed(tilesPerSecond: number): ClipName {
 export function clipForPlayer(v: RunView, tilesPerSecond: number): ClipName {
   if (v.status === RunStatus.Caught) return 'caught';
   const it = v.player.interact;
-  const busy = it.kind !== InteractKind.None && (it.total > 0 || it.kind === InteractKind.Dial);
+  const busy = it.kind !== InteractKind.None && (it.total > 0 || it.kind === InteractKind.Lock);
   if (busy && tilesPerSecond < IDLE_BELOW) return 'interact';
   const gait: GaitCode = v.player.gait;
   if (gait === Gait.Still || tilesPerSecond < IDLE_BELOW) return 'idle';

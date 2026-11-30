@@ -7,10 +7,11 @@ import { CLIPS } from '../assets/models/anims';
 import { characterGlb } from '../assets/models/characters';
 import { KIT_PIECES, kitGlb } from '../assets/models/kit';
 import { CATALOG_MASK_IDS } from '../../packages/shared/src/catalog';
+import { DECOR } from '../../packages/shared/src/decor';
 import { MASKS, masksGlb } from '../assets/models/masks';
 import { BONES } from '../assets/models/rig';
 import { VAULTS, vaultGlb } from '../assets/models/vaults';
-import { vehiclesGlb } from '../assets/models/vehicles';
+import { VEHICLES, vehiclesGlb } from '../assets/models/vehicles';
 
 type Json = Record<string, unknown>;
 const arr = (j: Json, k: string): Json[] => (j[k] as Json[] | undefined) ?? [];
@@ -160,5 +161,16 @@ describe('kit, vaults and vehicles', () => {
   it('has a van, a helicopter with rotors and a boat', () => {
     const n = names(readGlbJson(vehiclesGlb().glb), 'nodes');
     expect(n).toEqual(expect.arrayContaining(['van', 'heli', 'rotor', 'tailRotor', 'boat']));
+  });
+});
+
+describe('decor catalog', () => {
+  it('names only models the kit and vehicles files contain', () => {
+    const kit = new Set(KIT_PIECES.map((p) => p.name));
+    const vehicles = new Set<string>(VEHICLES);
+    for (const [kind, def] of Object.entries(DECOR)) {
+      const has = def.source === 'kit' ? kit.has(def.model) : vehicles.has(def.model);
+      expect(has, `${kind} → ${def.source}/${def.model}`).toBe(true);
+    }
   });
 });

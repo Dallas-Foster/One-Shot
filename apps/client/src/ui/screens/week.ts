@@ -1,4 +1,5 @@
-// Week screen: building name and art, floors with unlock countdowns, your practice best, the
+// Week screen: building name and art, the job (every floor and getaway, all open from Monday),
+// your practice best, the
 // friends practice board, the global board (top 10 + you), "Dry run" always, and "Take your shot"
 // Fri–Sun only, or "Shot taken: $X, rank #Y" once it is spent.
 import type { BoardEntry, BoardResponse, ResultsResponse } from '@one-job/shared';
@@ -6,10 +7,8 @@ import type { Building } from '@one-job/sim';
 import {
   DAY_MS,
   RANKED_FROM_DAY,
-  floorUnlocks,
   formatCountdown,
   rankedOpen,
-  unlockedFloorCount,
   weekDay,
   weekStart,
 } from '../../app/calendar';
@@ -19,7 +18,8 @@ import { floorName } from '../hud-model';
 import { button, chrome, h, mount, rowEl } from './dom';
 import { lootBonusLabel, type LootBonus } from './shop';
 
-export type FloorLine = { label: string; status: string; open: boolean };
+/** One line of "The job": a floor, or the getaway routes. */
+export type JobLine = { label: string; detail: string };
 export type BoardLine = { rank: string; name: string; score: string; you: boolean };
 
 export type RankedLine = {
@@ -34,8 +34,8 @@ export type RankedLine = {
 export type WeekModel = {
   name: string;
   week: string;
-  floors: FloorLine[];
-  unlockedFloors: number;
+  /** Every floor and the getaways: the whole building is open for dry runs all week. */
+  job: JobLine[];
   best: string;
   hasBest: boolean;
   friends: BoardLine[];
@@ -130,17 +130,35 @@ function youLine(v: WeekView): string {
   return 'You: no shot taken yet';
 }
 
+const EXIT_NAMES: Readonly<Record<string, string>> = {
+  van: 'Van',
+  heli: 'Helicopter',
+  boat: 'Boat',
+};
+
+/** "The job": each floor with what is on it, then the getaway vehicles. */
+export function jobLines(b: Building): JobLine[] {
+  const floors = b.floors.map((_, i) => {
+    const what: string[] = [];
+    const entries = b.entries.filter((e) => e.floor === i).length;
+    if (entries > 0) what.push(entries === 1 ? '1 way in' : `${entries} ways in`);
+    if (b.vault.floor === i) what.push('vault');
+    const guards = b.guards.filter((g) => g.floor === i).length;
+    if (guards > 0) what.push(guards === 1 ? '1 guard' : `${guards} guards`);
+    const cams = b.cameras.filter((c) => c.floor === i).length;
+    if (cams > 0) what.push(cams === 1 ? '1 camera' : `${cams} cameras`);
+    return { label: floorName(b, i), detail: what.join(' · ') };
+  });
+  const exits = [...new Set(b.exits.map((e) => EXIT_NAMES[e.type] ?? e.type))];
+  return exits.length === 0 ? floors : [...floors, { label: 'Getaway', detail: exits.join(' · ') }];
+}
+
 export function weekModel(b: Building, v: WeekView, now: number, best: number | null): WeekModel {
   const week = v.info.number === null ? 'Practice' : `Week ${v.info.number}`;
   return {
     name: b.name,
     week: `${week} · ${DAYS[weekDay(now)] ?? ''}`,
-    floors: floorUnlocks(b.unlockDay, now).map((u) => ({
-      label: floorName(b, u.floor),
-      status: u.open ? 'Open' : `Opens in ${formatCountdown(u.opensInMs)}`,
-      open: u.open,
-    })),
-    unlockedFloors: unlockedFloorCount(b.unlockDay, now),
+    job: jobLines(b),
     best: best === null ? 'No dry runs yet' : formatMoney(best),
     hasBest: best !== null,
     friends: (v.friends?.top ?? []).map(line),
@@ -217,12 +235,8 @@ export function renderWeek(
       h(
         'div',
         'week-col',
-        h('h3', '', 'Floors'),
-        h(
-          'ul',
-          'floors',
-          ...m.floors.map((f) => rowEl(f.open ? 'row open' : 'row locked', f.label, f.status)),
-        ),
+        h('h3', '', 'The job'),
+        h('ul', 'floors', ...m.job.map((j) => rowEl('row open', j.label, j.detail))),
         h('h3', '', 'Your practice best'),
         h('p', m.hasBest ? 'big-money' : 'big-money none', m.best),
         h(

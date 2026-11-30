@@ -13,7 +13,7 @@ Buildings are drawn in [Tiled](https://www.mapeditor.org/) (1.10 or later) and s
 | Property    | Type   | Required | Meaning                                                                                         |
 | ----------- | ------ | -------- | ----------------------------------------------------------------------------------------------- |
 | `name`      | string | yes      | Display name, e.g. `Copperline Savings Bank`                                                    |
-| `unlockDay` | string | yes      | Day each floor opens, one number per floor, comma-separated: `0,1,2` (0 = Mon, 1 = Tue, 2 = Wed) |
+| `unlockDay` | string | yes      | Day each floor opens, one number per floor, comma-separated. Must be all `0` (the whole building opens Monday): `0,0,0` |
 | `version`   | int    | no (1)   | `Building.version`. Bump it whenever a change would alter recorded runs                         |
 
 ## Tileset
@@ -31,6 +31,8 @@ Every map uses the shared external tileset `content/tiled/tileset.tsj` (image `t
 | 6         | stairs up   | green, stripes         | Leads to the **same (x, y)** on the floor above            |
 | 7         | stairs down | dark green, stripes    | Leads to the **same (x, y)** on the floor below            |
 | 8         | vault wall  | gold, cross            | The vault's walls; the vault door is one of these tiles     |
+| 9         | open door   | grey, dots             | Runtime only (a door once opened): **never paint it**; the converter rejects it |
+| 10        | cover       | brown, box             | Furniture: solid, blocks sight. A `decor` object says which piece stands there (a crate if none) |
 
 Flip and rotate flags are ignored.
 
@@ -56,6 +58,9 @@ For example `guards-0`, `loot-2`, `police-1`. The floor number says which floor 
 | `vault`    | point **on the vault door tile**; exactly one per building | `code` string: three numbers 0–99, e.g. `18-64-31`                  |
 | `exits`    | point                                  | `type` string: `van`, `heli` or `boat`                                         |
 | `police`   | point (a police spawn)                 | none                                                                           |
+| `decor`    | point on the piece's top-left tile     | `kind` string (see below); `rot` int 0, 90, 180 or 270 (default 0)             |
+
+**Decor.** The kinds are the catalog in `packages/shared/src/decor.ts`: each names a model from the generated kit (or a vehicle), a footprint in tiles at `rot` 0 (`parked_van` is 1×2, `helipad` 3×3, everything else 1×1; 90 and 270 swap the sides) and whether it is **solid**. Solid pieces (desks, shelves, counters, lockers, crates, parked vans…) must stand wholly on **cover** tiles and never overlap; walkable pieces (chairs, bins, cones, pallets, roof vents, the helipad…) stand on plain **floor**. `rot` 0 faces south (+y), 90 west, 180 north, 270 east. The game draws a crate on a cover tile with no solid decor.
 
 Angles: 0 = east (+x), 90 = south (down the screen), 180 = west, 270 = north. A camera sweeps clockwise from `angleMin` to `angleMax` and back once per `period`.
 
@@ -69,23 +74,29 @@ Angles: 0 = east (+x), 90 = south (down the screen), 180 = west, 270 = north. A 
 
 1. **Format**: layer names, required properties and their types, tile codes, one vault object with a three-number code.
 2. **Sim structure** (`validateBuilding` in `packages/sim/src/building.ts`): sizes, `unlockDay` per floor, every coordinate on its floor, entries/guard waypoints/keycards/loot/exits/police on walkable tiles, stairs paired, angles 0–359, `period` ≥ 1.
-3. **Counts**: exactly **2 entries**, a **vault**, at least **2 exits**. The vault door must be a vault wall tile. The rookie job (`rookie.tmj`) is the one exception: it needs at least 1 entry and 1 exit (see below).
-4. **Reachability**, a breadth-first search from **each** entry over all floors (every floor unlocked), stepping north, east, south and west only (the player can't squeeze through a diagonal gap):
+3. **Decor**: known kinds; solid pieces wholly on cover tiles without overlapping; walkable pieces on floor.
+4. **Schedule**: every `unlockDay` is 0 (the whole building is open from Monday).
+5. **Counts**: exactly **2 entries**, a **vault**, at least **2 exits**. The vault door must be a vault wall tile. The rookie job (`rookie.tmj`) is the one exception: it needs at least 1 entry and 1 exit (see below).
+6. **Reachability**, a breadth-first search from **each** entry over all floors (every floor unlocked), stepping north, east, south and west only (the player can't squeeze through a diagonal gap):
    - The player passes floor, stairs and plain doors, red and blue doors once a keycard of that colour has been reached, and the vault door only once the vault is open. Glass is never a route.
    - A tile next to the vault door (N, E, S or W) must be reachable.
    - Every exit must be reachable (with the vault open).
    - Loot with `inVault: false` must be reachable with the vault shut. Loot with `inVault: true` must be reachable only once the vault is open.
-5. **Guard routes**: no leg crosses a solid tile (see above).
+7. **Guard routes**: no leg crosses a solid tile (see above).
 
-The tile and object counts of each building's brief (for building 1: 3 floors of 40×30, 4 guards, 3 cameras, 1 keycard door, 10 loot) are checked by that building's test in `tools/test/`, not by the converter.
+The tile and object counts of each building's brief (for building 1: 3 floors of 46×36, 8 guards, 7 cameras, 2 keycard doors, 13 loot, furnished, the van parked outside) are checked by that building's test in `tools/test/`, not by the converter.
+
+## Generated maps
+
+A map can also be written as a spec in `tools/maps/<id>.ts`: ASCII floors (legend in `tools/maps/legend.ts`: plain tiles, `' '` for void, and one letter per furniture kind, which becomes a cover or floor tile plus a `decor` object facing away from the wall behind it) and lists of entries, guard routes, cameras, loot and so on. `pnpm build:maps` writes the complete Tiled map `content/tiled/<id>.tmj`, which still opens in Tiled; then `pnpm build:content` converts it as usual. A test fails if a generated map is out of date with its spec. Building 1 is generated: edit `tools/maps/building-001.ts`, not the .tmj.
 
 ## Building 1: Copperline Savings Bank
 
-`content/tiled/building-001.tmj`, three floors of 40×30. Entries: Front door (lobby) and Service door (service hall). Exits: van (loading bay, floor 0) and heli (helipad on the roof, floor 2).
+Version 2, generated from `tools/maps/building-001.ts`: three floors of 46×36, the whole building open from Monday. Entries: **Front door** (the street) and **Loading yard** (the yard's north corner), both outside. Exits: the **van** parked in the loading yard (floor 0, outside) and the **helicopter** on the roof (floor 2). 8 guards, 7 cameras, 13 loot, a blue and a red keycard door, and furniture everywhere as cover.
 
-- **Floor 0, ground (Mon).** A lobby with pillars and a lobby guard. Teller windows (glass) look into the teller area. A back corridor runs past the break and counting rooms under a camera to the stairwell (NW). A service hall on the east side holds the Service door and the van.
-- **Floor 1, offices (Tue).** Corridor camera; records (bonds), manager's office (cash) and the security office with the **red keycard**. An open-plan office with desks and a patrolling guard leads to the stairwell up (SE).
-- **Floor 2, strongroom and roof (Wed).** The stairwell opens onto the roof terrace (helipad, vents, roof guard), then a hall with a guard. The **red door** leads into the strongroom wing, where a camera covers the approach to the vault door. The vault holds 2 gold, 2 bonds and 2 cash.
+- **Floor 0, ground.** A street along the front (parked cars, cones, police arrive here) and a fenced loading yard on the east (crates, the getaway van, a yard guard and a camera on the wall). Inside: the lobby (pillars, sofas, a security desk, a lobby guard and camera; glass windows onto the street), the teller counters with glass windows and a gate, the teller area (desks, cash drawers, a guard), the manager's office (cash, the **blue keycard**), a back corridor under a camera, the **blue-door** security office (bonds), a break room, the west stairwell up and a loading dock with service stairs up into the exec office.
+- **Floor 1, offices.** Corridor guard and camera; records (shelves, cabinets, the **red keycard**, a camera), the server room (bonds), the exec office (cash, service stairs down), a glass meeting room and an open-plan office with desk clusters and a guard, leading to the east stairwell up.
+- **Floor 2, strongroom and roof.** The guard hall (lockers, a guard post, a patrolling guard) leads through the **red door** to the strongroom wing (deposit boxes with gold, a guard, a camera on the vault approach) and its vault (2 gold, 2 bonds, 2 cash), or out onto the roof (AC units, vents, a guard, a camera) to the helicopter.
 
 ## Rookie job
 
@@ -94,7 +105,7 @@ The tile and object counts of each building's brief (for building 1: 3 floors of
 - **Back alley** entry in a small start room; one plain **door** into the hall.
 - One guard (`g1`) walks the hall north–south on a long beat (rows 1–14), so a player who waits for the guard's back can sneak across row 3 into the far room.
 - The vault sits in the far room's lower corner, out of the guard's sight. Its door faces north, its code is `15-5-20`, and it holds one cash bag (`inVault`).
-- The van exit is in the far room's top-right corner, off the path to the vault so nobody leaves by accident before the dial.
+- The van exit is in the far room's top-right corner, off the path to the vault so nobody leaves by accident before the lock.
 
-`tools/test/rookie.test.ts` plays a scripted run (door, sneak, dial, bag, van) and requires a clean escape in under 60 seconds.
+`tools/test/rookie.test.ts` plays a scripted run (door, sneak, lock, bag, van) and requires a clean escape in under 60 seconds.
 

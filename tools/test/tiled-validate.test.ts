@@ -9,6 +9,16 @@ describe('checkBuilding', () => {
     expect(checkBuilding(smallBank())).toEqual([]);
   });
 
+  it('wants every floor open from Monday', () => {
+    const b = smallBank();
+    b.unlockDay = b.unlockDay.map((_, i) => i);
+    expect(checkBuilding(b)).toEqual(
+      b.unlockDay
+        .slice(1)
+        .map((d, i) => `floor ${i + 1} must open on Monday (unlockDay 0), has ${d}`),
+    );
+  });
+
   it('reports the sim structural errors first', () => {
     const b = smallBank({ entries: [{ name: 'In a wall', floor: 0, x: 0, y: 0 }] });
     expect(checkBuilding(b)).toEqual(['entries[0]: (0, 0) on floor 0 is not walkable']);
@@ -161,5 +171,31 @@ describe('reach', () => {
   it('reaches the vault door from any side tile next to it', () => {
     const b = smallBank();
     expect(vaultDoorReached(b, explore(b, { floor: 0, x: 1, y: 1 }, false).reached)).toBe(true);
+  });
+
+  it('wants solid decor on cover tiles, walkable decor on floor, and known kinds', () => {
+    const b = smallBank();
+    const f = b.floors[0];
+    if (f === undefined) throw new Error('no floor');
+    f.tiles[1 * f.width + 5] = 10; // cover at (5, 1)
+    f.tiles[1 * f.width + 6] = 10; // cover at (6, 1)
+    b.decor = [
+      { kind: 'parked_van', floor: 0, x: 5, y: 1, rot: 90 }, // 2×1 over both cover tiles
+      { kind: 'bin', floor: 0, x: 2, y: 2, rot: 0 },
+    ];
+    expect(checkBuilding(b)).toEqual([]);
+    b.decor = [
+      { kind: 'desk', floor: 0, x: 2, y: 1, rot: 0 },
+      { kind: 'bin', floor: 0, x: 5, y: 1, rot: 0 },
+      { kind: 'throne', floor: 0, x: 2, y: 2, rot: 0 },
+      { kind: 'desk', floor: 0, x: 6, y: 1, rot: 0 },
+      { kind: 'desk', floor: 0, x: 6, y: 1, rot: 90 },
+    ];
+    expect(checkBuilding(b)).toEqual([
+      'decor[0] (desk) (2, 1) on floor 0: solid decor needs a cover tile at (2, 1) on floor 0',
+      'decor[1] (bin) (5, 1) on floor 0: walkable decor needs a floor tile at (5, 1) on floor 0',
+      expect.stringMatching(/^decor\[2\] \(throne\) \(2, 2\) on floor 0: unknown kind/),
+      'decor[4] (desk) (6, 1) on floor 0: overlaps other solid decor at (6, 1) on floor 0',
+    ]);
   });
 });

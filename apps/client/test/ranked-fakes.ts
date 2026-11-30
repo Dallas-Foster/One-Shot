@@ -17,7 +17,7 @@ import type { RankedDeps, Timers } from '../src/game/runner';
 
 export const TINY = tiny as unknown as Building;
 type Golden = { name: string; opts: CreateOpts; inputs: string; expected: ReplayResult };
-export const GOLDEN = (golden.runs as Golden[])[1] as Golden; // dial-heist: escapes with loot
+export const GOLDEN = (golden.runs as Golden[])[1] as Golden; // lock-heist: escapes with loot
 
 export function infoFor(run: Golden = GOLDEN): RankedRunInfo {
   return {

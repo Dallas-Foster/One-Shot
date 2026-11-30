@@ -13,6 +13,7 @@
 :root {
   --sodium: #e8742c;
   --teal: #1b9b8f;
+  --go: #5ad26a; /* the vault lock's green arc */
   --alarm: #d63434;
   --ink: #0c0d12;
   --cream: #f0e8d6;
@@ -265,26 +266,53 @@ body {
   justify-content: center;
   max-width: calc(var(--u) * 200);
 }
-.hud-dial {
-  font: calc(var(--u) * 24) / 1 var(--display);
-  color: var(--cream);
-  min-width: calc(var(--u) * 34);
-  text-align: center;
+.hud-lock {
+  width: calc(var(--u) * 80);
+  height: calc(var(--u) * 80);
+  overflow: visible;
 }
-.hud-vault[data-state='locked'] .hud-dial {
-  color: var(--alarm);
+.lock-track,
+.lock-arc {
+  fill: none;
+  stroke-width: 6;
 }
-.hud-vault[data-state='drilling'] .hud-dial {
+.lock-track {
+  stroke: #30343d;
+}
+.lock-arc {
+  stroke: var(--go);
+  visibility: hidden;
+}
+.lock-ring[data-state='active'] .lock-track,
+.lock-ring[data-state='locked'] .lock-track {
+  stroke: #4a4f5a;
+}
+.lock-ring[data-state='active'] .lock-arc,
+.lock-ring[data-state='locked'] .lock-arc {
+  visibility: visible;
+}
+.lock-ring[data-state='locked'] .lock-arc {
+  stroke: var(--alarm);
+}
+.lock-ring[data-state='done'] .lock-track {
+  stroke: var(--go);
+}
+.lock-ring[data-state='waiting'] .lock-track {
+  stroke: #30343d;
+}
+.lock-marker {
+  stroke: var(--cream);
+  stroke-width: 2.5;
+  stroke-linecap: square;
+}
+.hud-vault[data-state='drilling'] .hud-lock {
+  opacity: 0.4;
+}
+.hud-vault[data-state='drilling'] .hud-note {
   color: var(--sodium);
 }
-.hud-pip {
-  width: calc(var(--u) * 6);
-  height: calc(var(--u) * 6);
-  background: #23262e;
-  border: var(--u) solid #000;
-}
-.hud-pip[data-on='true'] {
-  background: var(--teal);
+.hud-vault[data-state='locked'] .hud-note {
+  color: var(--alarm);
 }
 .hud-note {
   flex-basis: 100%;

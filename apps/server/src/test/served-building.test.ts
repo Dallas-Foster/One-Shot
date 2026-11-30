@@ -28,6 +28,15 @@ describe('serveBuilding', () => {
     }
   });
 
+  it('keeps the decor of open floors only, and the whole building when all is open', () => {
+    expect((B.decor ?? []).length).toBeGreaterThan(0);
+    expect(serve(1).decor?.every((d) => d.floor === 0)).toBe(true);
+    expect(serve(3, true)).toEqual(B);
+    const bare: Building = { ...B };
+    delete bare.decor;
+    expect('decor' in serveBuilding(bare, { unlockedFloors: 3, getawayOpen: true })).toBe(false);
+  });
+
   it('seals locked floors: solid wall except the stairs landing from below', () => {
     const b = serve(1);
     expect(b.floors[0]).toBe(B.floors[0]);

@@ -11,8 +11,9 @@ import {
   type TiledTileset,
 } from './tiled-types';
 
-/** Highest tile code a building may contain (OpenDoor exists only at runtime). */
-export const MAX_TILE_CODE = 8;
+/** Highest tile code a building may contain; 9 (OpenDoor) exists only at runtime. */
+export const MAX_TILE_CODE = 10;
+const RUNTIME_ONLY_CODE = 9;
 /** Code given to empty cells: outside the building is solid. */
 export const EMPTY_CODE = 1;
 /** Tiled stores flip and rotation flags in the top four bits of a gid. */
@@ -141,11 +142,11 @@ function readFloor(layer: TiledLayer, map: TiledMap, lookup: GidLookup, err: Rep
       continue;
     }
     const code = lookup(gid);
-    if (code === null || code < 0 || code > MAX_TILE_CODE) {
+    if (code === null || code < 0 || code > MAX_TILE_CODE || code === RUNTIME_ONLY_CODE) {
       if (!unknown.has(gid)) {
         unknown.add(gid);
         err(
-          `layer "${layer.name}": tile gid ${gid} at (${i % width}, ${Math.trunc(i / width)}) has no sim code 0–${MAX_TILE_CODE}`,
+          `layer "${layer.name}": tile gid ${gid} at (${i % width}, ${Math.trunc(i / width)}) has no sim code 0–8 or 10`,
         );
       }
       tiles.push(EMPTY_CODE);

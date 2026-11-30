@@ -47,7 +47,7 @@ describe('createRun', () => {
     expect(s.heat).toBe(0);
     expect(s.clean).toBe(true);
     expect(s.police).toEqual({ clock: -1, spawned: false, units: [] });
-    expect(s.vault).toMatchObject({ open: false, stage: 0, dialDir: 1 });
+    expect(s.vault).toMatchObject({ open: false, stage: 0, ring: 0 });
     expect(s.splits).toEqual({
       vaultReached: null,
       vaultOpen: null,

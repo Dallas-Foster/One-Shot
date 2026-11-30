@@ -23,14 +23,14 @@ const runs = golden.runs as GoldenRun[];
 describe('golden runs', () => {
   it('were recorded against this version of the tiny building', () => {
     expect(tinyBuilding().version).toBe(golden.buildingVersion);
-    expect(runs.map((r) => r.name)).toEqual(['clean-escape', 'dial-heist', 'drill-caught']);
+    expect(runs.map((r) => r.name)).toEqual(['clean-escape', 'lock-heist', 'drill-caught']);
   });
 
   it.each(runs)('$name replays to its recorded result', (run) => {
     expect(replay(tinyBuilding(), run.opts, run.inputs)).toEqual(run.expected);
   });
 
-  it('cover a clean escape, the dial, the drill, the police and a catch', () => {
+  it('cover a clean escape, the lock, the drill, the police and a catch', () => {
     const [clean, dial, drill] = runs.map((r) => r.expected);
     expect(clean).toMatchObject({ score: 300, clean: true, caught: false }); // cash 250 × 1.2
     expect(dial).toMatchObject({ score: 720, clean: true, caught: false }); // gold 600 × 1.2

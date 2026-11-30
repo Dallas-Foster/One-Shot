@@ -13,8 +13,8 @@
 // vault door. The nearest wins; ties go to keycards, then loot, then doors and glass (array /
 // row-major order), then the vault door.
 //
-// The vault door is a press target (kind Dial): it never completes. It stays held while interact
-// is down, with ticks counting, and vault.ts acts on the tick ticks is 1 (a dial click, or the
+// The vault door is a press target (kind Lock): it never completes. It stays held while interact
+// is down, with ticks counting, and vault.ts acts on the tick ticks is 1 (a ring check, or the
 // drill with run held, which turns the kind into Drill). Releasing a press is not a cancel, so it
 // pushes no interact-cancel event.
 //
@@ -113,7 +113,7 @@ export function targetValid(s: RunState, t: InteractTarget): boolean {
         inReach(s, s.player.floor, d.tx, d.ty)
       );
     }
-    case InteractKind.Dial:
+    case InteractKind.Lock:
     case InteractKind.Drill:
       return !s.vault.open && atVaultDoor(s);
     default:
@@ -150,7 +150,7 @@ export function findTarget(s: RunState): InteractTarget | null {
     }
   }
   const v = s.building.vault;
-  consider(InteractKind.Dial, 0, v.doorX, v.doorY);
+  consider(InteractKind.Lock, 0, v.doorX, v.doorY);
   return best;
 }
 

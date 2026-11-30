@@ -100,7 +100,7 @@ describe('getView', () => {
     expect(interactTotal(InteractKind.Keycard)).toBe(INTERACT_KEYCARD_TICKS);
     expect(interactTotal(InteractKind.Loot)).toBe(INTERACT_LOOT_TICKS);
     expect(interactTotal(InteractKind.Glass)).toBe(INTERACT_GLASS_TICKS);
-    expect(interactTotal(InteractKind.Dial)).toBe(0);
+    expect(interactTotal(InteractKind.Lock)).toBe(0);
     expect(interactTotal(InteractKind.Drill)).toBe(0); // drill progress is vault.drillTicks
     const s = createRun(tinyBuilding(), opts);
     s.player.interact = { kind: InteractKind.Loot, index: 0, ticks: 7 };
