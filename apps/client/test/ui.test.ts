@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { Gadget, RunStatus, createRun, getView, type RunView } from '@one-job/sim';
+import { RunStatus, createRun, getView, type RunView } from '@one-job/sim';
 import { lerpAngleDeg, lerpPose } from '../src/game/interp';
-import { formatClock, formatMoney, hudLines, resultLines } from '../src/ui/debug-hud';
+import { formatClock, formatMoney, resultLines } from '../src/ui/format';
 import { fpsOf } from '../src/ui/fps';
+import { overlayText } from '../src/ui/overlay';
 import { building1 } from './helpers';
 
 const baseView = (): RunView => {
@@ -26,7 +27,7 @@ describe('interpolation', () => {
   });
 });
 
-describe('debug HUD', () => {
+describe('formatting', () => {
   it('formats money in thousands and clocks in m:ss', () => {
     expect(formatMoney(0)).toBe('$0K');
     expect(formatMoney(850)).toBe('$850K');
@@ -34,28 +35,6 @@ describe('debug HUD', () => {
     expect(formatClock(0)).toBe('0:00');
     expect(formatClock(1)).toBe('0:01');
     expect(formatClock(30 * 75)).toBe('1:15');
-  });
-
-  it('shows heat, bags, selected gadget and the police clock once it starts', () => {
-    const v = baseView();
-    const b = building1();
-    const lines = hudLines(v, b, { gadget: Gadget.Emp, sneak: true });
-    expect(lines[0]).toContain('Heat 0');
-    expect(lines[0]).toContain('SNEAK');
-    expect(lines[0]).not.toContain('POLICE');
-    expect(lines[1]).toContain('[2 EMP');
-    const later = hudLines({ ...v, policeClock: 900 }, b, { gadget: 0, sneak: false });
-    expect(later[0]).toContain('POLICE 0:30');
-  });
-
-  it('shows the vault dial on the vault floor', () => {
-    const v = baseView();
-    const b = building1();
-    const onVault = { ...v, player: { ...v.player, floor: b.vault.floor } };
-    const line = hudLines(onVault, b, { gadget: 0, sneak: false }).find((l) =>
-      l.startsWith('Vault'),
-    );
-    expect(line).toBe(`Vault: dial 00 · 0/3 · next ${b.vault.code[0]}`);
   });
 
   it('has a result only once the run ends', () => {
@@ -69,6 +48,13 @@ describe('debug HUD', () => {
     };
     expect(resultLines(won)).toEqual({ title: 'ESCAPED', detail: '$2.00M in 0:00' });
     expect(resultLines({ ...v, status: RunStatus.Caught })?.title).toBe('CAUGHT');
+  });
+
+  it('overlay shows pause, results, or nothing', () => {
+    const v = baseView();
+    expect(overlayText(v, false)).toBe('');
+    expect(overlayText(v, true)).toContain('PAUSED');
+    expect(overlayText({ ...v, status: RunStatus.Caught }, false)).toContain('CAUGHT');
   });
 
   it('fpsOf counts frames per second', () => {

@@ -7,6 +7,7 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
     "build:content": "node --experimental-strip-types --disable-warning=ExperimentalWarning --import ./ts-register.mjs tiled-to-building.ts",
+    "build:assets": "node --experimental-strip-types --disable-warning=ExperimentalWarning --import ./ts-register.mjs gen-assets.ts",
     "db:seed": "node -e \"console.log('db:seed: stub until T15')\""
   },
   "devDependencies": {

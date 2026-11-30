@@ -25,6 +25,7 @@ Node 22, pnpm, Git, Docker (local Postgres) and [Tiled](https://www.mapeditor.or
 ## Commands
 
 Added by ticket T01 (stubs at first): `pnpm dev`, `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm build:content`, `pnpm db:migrate`, `pnpm db:seed`.
+Added by T12: `pnpm build:assets` regenerates every model, texture, font, sound and brand image in `apps/client/public/assets` from `tools/assets` (deterministic; commit the output).
 
 ## MVP scope
 

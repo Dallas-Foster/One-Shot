@@ -4,11 +4,28 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ONE JOB</title>
+    <link rel="icon" href="/assets/brand/logo.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/assets/fonts/onejob-display.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/assets/fonts/onejob-body.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
   </head>
   <body>
-    <canvas id="game"></canvas>
-    <pre id="hud"></pre>
-    <pre id="overlay" hidden></pre>
+    <div id="stage">
+      <canvas id="game"></canvas>
+      <div id="hud"></div>
+      <pre id="overlay" hidden></pre>
+    </div>
     <div id="fps" hidden></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

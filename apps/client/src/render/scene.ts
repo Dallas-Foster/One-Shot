@@ -3,6 +3,7 @@
 // and letterboxed to the render aspect. The camera is orthographic and isometric, following a
 // target point with smoothing, with three fixed zoom levels.
 import * as THREE from 'three';
+import type { SceneLights } from './alarm';
 import {
   RENDER_ASPECT,
   RENDER_H,
@@ -26,6 +27,8 @@ export type GameScene = {
   readonly scene: THREE.Scene;
   readonly camera: THREE.OrthographicCamera;
   readonly renderer: THREE.WebGLRenderer;
+  /** Ambient and directional light (the alarm wash recolours them). */
+  readonly lights: SceneLights;
   /** Ease the camera towards a world point; snap jumps straight there. */
   follow(target: THREE.Vector3, dtMs: number, snap?: boolean): void;
   /** Change zoom level by step (+1 = further out). */
@@ -51,7 +54,8 @@ export function createScene(canvas: HTMLCanvasElement): GameScene {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0b0d12);
-  scene.add(new THREE.AmbientLight(0xffffff, 1.1));
+  const ambient = new THREE.AmbientLight(0xffffff, 1.1);
+  scene.add(ambient);
   const sun = new THREE.DirectionalLight(0xfff1dd, 2.0);
   sun.position.set(-4, 10, 2); // light direction is position → origin
   scene.add(sun);
@@ -99,6 +103,7 @@ export function createScene(canvas: HTMLCanvasElement): GameScene {
     scene,
     camera,
     renderer,
+    lights: { ambient, sun },
     follow(t, dtMs, snap = false) {
       if (snap) focus.copy(t);
       else focus.lerp(t, followAlpha(dtMs, FOLLOW_RATE));

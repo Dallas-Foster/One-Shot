@@ -13,6 +13,7 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "build:content": "pnpm --filter @one-job/tools build:content",
+    "build:assets": "pnpm --filter @one-job/tools build:assets",
     "db:migrate": "pnpm --filter @one-job/server db:migrate",
     "db:seed": "pnpm --filter @one-job/tools db:seed"
   },

@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 // Guards CLAUDE.md hard rule 1: the root ESLint config must reject
 // non-deterministic APIs inside packages/sim, and only there.
@@ -17,6 +17,12 @@ async function bannedRuleHits(code: string, filePath: string): Promise<string[]>
 const SIM_FILE = 'packages/sim/src/example.ts';
 
 describe('sim determinism lint rule', () => {
+  // ESLint's first lint loads the whole typescript-eslint config, which can take longer than the
+  // default 5 s test timeout on a busy machine; pay that once up front.
+  beforeAll(async () => {
+    await eslint.lintText('', { filePath: SIM_FILE });
+  }, 60_000);
+
   const banned = [
     'export const a = Math.random();',
     'export const a = Math.sin(1);',

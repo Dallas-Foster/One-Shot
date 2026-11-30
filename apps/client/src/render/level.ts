@@ -35,6 +35,27 @@ export const TILE_STYLE: Readonly<Record<number, TileStyle>> = {
   [Tile.OpenDoor]: style(0x6b4a2c, SLAB_H, false),
 };
 
+/** Texture (from public/assets/textures) and the tint it is drawn with, per tile code. */
+export const TILE_TEXTURE: Readonly<Record<number, { name: string; tint: number }>> = {
+  [Tile.Floor]: { name: 'floor', tint: 0x9a968e },
+  [Tile.Wall]: { name: 'wall', tint: 0xf2ece0 },
+  [Tile.Glass]: { name: 'glass', tint: 0xffffff },
+  [Tile.Door]: { name: 'wood', tint: 0xffffff },
+  [Tile.RedDoor]: { name: 'wood', tint: 0xff7a6a },
+  [Tile.BlueDoor]: { name: 'wood', tint: 0x8aa8ff },
+  [Tile.StairsUp]: { name: 'concrete', tint: 0xf0dc80 },
+  [Tile.StairsDown]: { name: 'concrete', tint: 0xb8a8e0 },
+  [Tile.VaultWall]: { name: 'metal', tint: 0x9aa0aa },
+  [Tile.OpenDoor]: { name: 'wood', tint: 0x8a6a4a },
+};
+
+export type LevelOptions = {
+  /** Loaded textures by name; tiles without one keep their flat placeholder colour. */
+  textures?: ReadonlyMap<string, THREE.Texture>;
+  /** Tiles drawn by something else (the vault set piece stands in for its door tile). */
+  hidden?: readonly { floor: number; x: number; y: number }[];
+};
+
 /** World y of floor f's ground. */
 export function floorY(floor: number): number {
   return floor * STOREY;
@@ -86,18 +107,28 @@ class Layer {
   private width = 1;
   private baseY = 0;
 
-  constructor(private readonly opacity: number) {}
+  constructor(
+    private readonly opacity: number,
+    private readonly opts: LevelOptions,
+  ) {}
 
-  build(tiles: readonly number[], width: number, baseY: number): void {
+  build(tiles: readonly number[], width: number, baseY: number, floor: number): void {
     this.clear();
     this.width = width;
     this.baseY = baseY;
-    for (const [code, cells] of groupTiles(tiles)) {
+    const hidden = new Set(
+      (this.opts.hidden ?? []).filter((h) => h.floor === floor).map((h) => h.y * width + h.x),
+    );
+    for (const [code, all] of groupTiles(tiles)) {
       const s = TILE_STYLE[code];
-      if (s === undefined) continue;
+      const cells = s?.tall === true ? all.filter((c) => !hidden.has(c)) : all;
+      if (s === undefined || cells.length === 0) continue;
       const alpha = s.opacity * this.opacity;
+      const tex = TILE_TEXTURE[code];
+      const map = tex === undefined ? undefined : this.opts.textures?.get(tex.name);
       const material = new THREE.MeshLambertMaterial({
-        color: s.color,
+        map: map ?? null,
+        color: map === undefined || tex === undefined ? s.color : tex.tint,
         transparent: alpha < 1,
         opacity: alpha,
         depthWrite: alpha >= 1,
@@ -143,10 +174,10 @@ export type LevelRenderer = {
   dispose(): void;
 };
 
-export function createLevel(b: Building): LevelRenderer {
+export function createLevel(b: Building, opts: LevelOptions = {}): LevelRenderer {
   const object = new THREE.Group();
-  const current = new Layer(1);
-  const below = new Layer(BELOW_OPACITY);
+  const current = new Layer(1, opts);
+  const below = new Layer(BELOW_OPACITY, opts);
   object.add(current.group, below.group);
   let builtKey = '';
   let cutKey = '';
@@ -160,10 +191,21 @@ export function createLevel(b: Building): LevelRenderer {
         builtKey = key;
         cutKey = '';
         const f = b.floors[floor];
-        current.build(currentTiles(b, view.tileChanges, floor), f?.width ?? 1, floorY(floor));
+        current.build(
+          currentTiles(b, view.tileChanges, floor),
+          f?.width ?? 1,
+          floorY(floor),
+          floor,
+        );
         const g = b.floors[floor - 1];
         if (g === undefined) below.clear();
-        else below.build(currentTiles(b, view.tileChanges, floor - 1), g.width, floorY(floor - 1));
+        else
+          below.build(
+            currentTiles(b, view.tileChanges, floor - 1),
+            g.width,
+            floorY(floor - 1),
+            floor - 1,
+          );
       }
       const ck = `${playerTile.x},${playerTile.y}`;
       if (ck !== cutKey) {
