@@ -3,8 +3,8 @@
 //
 //   after_dry_run  midgame   leaving a dry run's results (Run again, or back to Week)
 //   scout_cam      rewarded  entry select before a dry run
-//   loot_bonus     rewarded  week screen (and the shop, T19)
-//   menu_banner    banner    week screen (and the shop side panel, T19)
+//   loot_bonus     rewarded  week screen and the shop
+//   menu_banner    banner    week screen and the shop
 //
 // A "scene" is one visit to a screen. No scene ever has both a midgame and a rewarded offer: a
 // visit that began with a midgame offers no rewarded buttons, and a visit that offered one is
@@ -20,8 +20,8 @@ export const PLACEMENTS = {
   // Screens the midgame plays on the way out of.
   after_dry_run: { kind: 'midgame', screens: ['results', 'debrief'] },
   scout_cam: { kind: 'rewarded', screens: ['entry'] },
-  loot_bonus: { kind: 'rewarded', screens: ['week'] },
-  menu_banner: { kind: 'banner', screens: ['week'] },
+  loot_bonus: { kind: 'rewarded', screens: ['week', 'shop'] },
+  menu_banner: { kind: 'banner', screens: ['week', 'shop'] },
 } as const satisfies Record<Placement, { kind: AdKind; screens: readonly ScreenName[] }>;
 
 /**

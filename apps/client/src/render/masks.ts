@@ -1,26 +1,13 @@
 // Masks: a separate mesh attached to the character's head bone, picked by the equipped cosmetic's
 // item id (docs/spec-client.md, Characters). Rare masks pulse their emissive glow.
 import * as THREE from 'three';
+import { CATALOG_MASK_IDS, DEFAULT_MASK } from '@one-job/shared';
 import { ownMaterials } from './materials';
 
-export const DEFAULT_MASK = 'balaclava';
+export { DEFAULT_MASK } from '@one-job/shared';
 
-/** Item ids of the 13 masks in masks.glb (the shop catalog uses the same slugs). */
-export const MASK_IDS: readonly string[] = [
-  'balaclava',
-  'hockey',
-  'paper-bag',
-  'clown',
-  'welder',
-  'chrome-skull',
-  'tiger',
-  'astronaut',
-  'disco',
-  'ghost',
-  'gold-bar',
-  'neon-oni',
-  'mirror',
-];
+/** Item ids of the masks in masks.glb, in file order: the shop catalog's masks. */
+export const MASK_IDS: readonly string[] = CATALOG_MASK_IDS;
 
 export const HEAD_BONE = 'head';
 

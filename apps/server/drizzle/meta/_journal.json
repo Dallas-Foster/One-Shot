@@ -15,6 +15,13 @@
       "when": 1796006421965,
       "tag": "0001_ranked_last_chunk",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796051517746,
+      "tag": "0002_shop_loot",
+      "breakpoints": true
     }
   ]
 }

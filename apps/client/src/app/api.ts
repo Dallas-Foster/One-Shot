@@ -7,6 +7,8 @@ import {
   AddFriendResponse,
   BoardResponse,
   BuildingResponse,
+  CatalogResponse,
+  CheckoutResponse,
   ChunkResponse,
   DryRunResponse,
   ErrorResponse,
@@ -16,14 +18,18 @@ import {
   OkResponse,
   RankedStartResponse,
   ResultsResponse,
+  RewardClaimResponse,
   SessionResponse,
   WeekCurrentResponse,
   type ApiErrorCode,
   type BoardQuery,
   type ChunkRequest,
   type CrazyGamesAuthRequest,
+  type BuyRequest,
   type DryRunRequest,
+  type EquipRequest,
   type FinishRequest,
+  type RewardClaimRequest,
 } from '@one-job/shared';
 
 /** What call() needs from a zod schema (the client reaches zod only through shared). */
@@ -137,6 +143,21 @@ export function createApi(o: ApiOptions) {
     results: (weekId: number) => call(ResultsResponse, 'GET', `/results/${weekId}/me`),
     friends: () => call(FriendsResponse, 'GET', '/friends'),
     addFriend: (code: string) => call(AddFriendResponse, 'POST', '/friends', { code }),
+    catalog: () => call(CatalogResponse, 'GET', '/shop/catalog'),
+    /** Spend Loot; answers with the updated profile. */
+    buyWithLoot: (itemId: string) =>
+      call(MeResponse, 'POST', '/shop/buy-with-loot', { itemId } satisfies BuyRequest),
+    /** A Stripe Checkout page for the item (site build). */
+    checkout: (itemId: string) =>
+      call(CheckoutResponse, 'POST', '/shop/checkout', { itemId } satisfies BuyRequest),
+    /** After a completed rewarded ad: +100 Loot, 3 a day. */
+    claimReward: () =>
+      call(RewardClaimResponse, 'POST', '/rewards/claim', {
+        placement: 'loot',
+      } satisfies RewardClaimRequest),
+    /** Put on an owned mask (null = the default); answers with the updated profile. */
+    equip: (itemId: string | null) =>
+      call(MeResponse, 'POST', '/me/equip', { slot: 'mask', itemId } satisfies EquipRequest),
   };
 }
 

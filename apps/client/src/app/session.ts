@@ -75,6 +75,13 @@ export function createSession(api: SessionApi, store: KeyValueStore) {
       return me;
     },
 
+    /** A fresher profile from another call (a purchase, equipping, a Loot change). */
+    set(next: MeResponse): void {
+      if (me !== null && next.id !== me.id) return; // the session changed meanwhile
+      me = next;
+      emit();
+    },
+
     /** Email a sign-in link. */
     async startMagic(email: string): Promise<void> {
       await this.ready();

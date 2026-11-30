@@ -16,6 +16,9 @@ import { boardRoutes } from './routes/boards';
 import { dryRoutes } from './routes/dry';
 import { friendRoutes } from './routes/friends';
 import { rankedRoutes } from './routes/ranked';
+import { shopRoutes } from './routes/shop';
+import { webhookRoutes } from './routes/webhooks';
+import { createStripe } from './shop/stripe';
 import { createBuildingCache } from './weeks/building-cache';
 import { authRoutes } from './routes/auth';
 import { meRoutes } from './routes/me';
@@ -65,6 +68,7 @@ export async function buildAppWithContext(
     buildings,
     randomSeed: overrides.randomSeed ?? (() => randomInt(1, 0x1_0000_0000)),
     validator: overrides.validator ?? createValidator({ db, buildings, now, log: app.log }),
+    stripe: overrides.stripe ?? createStripe(env.STRIPE_SECRET_KEY, fetchFn),
   };
   // Closing the app (shutdown, end of a test) waits for a validation already under way.
   app.addHook('onClose', () => ctx.validator.idle());
@@ -95,5 +99,7 @@ export async function buildAppWithContext(
   dryRoutes(app, ctx);
   boardRoutes(app, ctx);
   friendRoutes(app, ctx);
+  shopRoutes(app, ctx);
+  webhookRoutes(app, ctx);
   return { app, ctx };
 }

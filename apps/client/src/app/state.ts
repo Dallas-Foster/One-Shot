@@ -6,6 +6,8 @@
 //   Week (Fri–Sun) → Sign-in gate → Walk-in → Ranked run → Ranked results → Debrief → Week
 //   Boot (a shot still running on the server) → Resume → Ranked run
 //   Title | Week → Profile (settings, friends) → back; Profile → Sign-in gate → Profile
+//   Title | Week → Shop → back; Shop → Sign-in gate → Shop (buying needs an account)
+//   Boot (back from Stripe Checkout) → Shop
 import type { RankedRunInfo } from '@one-job/shared';
 import type { PracticeMode } from '../game/dry-run';
 import type { RunResult } from '../game/result';
@@ -23,6 +25,7 @@ export type Screen =
   | { name: 'results'; result: RunResult }
   | { name: 'debrief'; result: RunResult }
   | { name: 'settings'; back: MenuScreen }
+  | { name: 'shop'; back: MenuScreen; checkout: CheckoutReturn | null }
   | { name: 'signIn'; back: SignInBack; then: 'walkIn' | 'back' }
   | { name: 'walkIn' }
   | { name: 'resume'; shot: Shot }
@@ -32,7 +35,9 @@ export type Screen =
 
 /** Screens that settings can be opened from and return to. */
 export type MenuScreen = Extract<Screen, { name: 'title' | 'week' }>;
-export type SignInBack = Extract<Screen, { name: 'week' | 'settings' }>;
+export type SignInBack = Extract<Screen, { name: 'week' | 'settings' | 'shop' }>;
+/** Coming back from Stripe Checkout (?shop=success|cancel&item=…). */
+export type CheckoutReturn = { status: 'success' | 'cancel'; itemId: string };
 export type RankedDebriefBack = Extract<Screen, { name: 'week' | 'rankedResults' }>;
 
 export type Action =
@@ -47,6 +52,8 @@ export type Action =
   | { type: 'debrief' }
   | { type: 'continue' } // results → week
   | { type: 'settings' }
+  | { type: 'shop' } // title or week → shop
+  | { type: 'checkoutReturned'; checkout: CheckoutReturn } // boot or title → shop
   | { type: 'back' } // Esc or a back button
   | { type: 'takeShot'; signedIn: boolean } // week, Fri–Sun
   | { type: 'signIn' } // profile → sign-in gate
@@ -56,8 +63,8 @@ export type Action =
   | { type: 'shotDebrief'; weekId: number }; // week → this week's ranked debrief
 
 export const BOOT: Screen = { name: 'boot' };
-const TITLE: Screen = { name: 'title' };
-const WEEK: Screen = { name: 'week' };
+const TITLE: MenuScreen = { name: 'title' };
+const WEEK: MenuScreen = { name: 'week' };
 const WALK_IN: Screen = { name: 'walkIn' };
 export const ROOKIE_RUN: Screen = { name: 'run', mode: 'rookie', entry: 0 };
 
@@ -69,12 +76,15 @@ export function transition(s: Screen, a: Action): Screen {
       if (a.type === 'play') return WEEK;
       if (a.type === 'rookie') return ROOKIE_RUN;
       if (a.type === 'settings') return { name: 'settings', back: { name: 'title' } };
+      if (a.type === 'shop') return { name: 'shop', back: TITLE, checkout: null };
+      if (a.type === 'checkoutReturned') return { name: 'shop', back: TITLE, checkout: a.checkout };
       if (a.type === 'shotFound') return { name: 'resume', shot: a.shot };
       return s;
     case 'week':
       if (a.type === 'dryRun') return { name: 'entry' };
       if (a.type === 'rookie') return ROOKIE_RUN;
       if (a.type === 'settings') return { name: 'settings', back: { name: 'week' } };
+      if (a.type === 'shop') return { name: 'shop', back: WEEK, checkout: null };
       if (a.type === 'back') return TITLE;
       if (a.type === 'takeShot') {
         return a.signedIn ? WALK_IN : { name: 'signIn', back: { name: 'week' }, then: 'walkIn' };
@@ -106,6 +116,11 @@ export function transition(s: Screen, a: Action): Screen {
       return s;
     case 'settings':
       if (a.type === 'signIn') return { name: 'signIn', back: s, then: 'back' };
+      return a.type === 'back' ? s.back : s;
+    case 'shop':
+      if (a.type === 'signIn')
+        return { name: 'signIn', back: { ...s, checkout: null }, then: 'back' };
+      if (a.type === 'shotFound') return { name: 'resume', shot: a.shot };
       return a.type === 'back' ? s.back : s;
     case 'signIn':
       if (a.type === 'signedIn') return s.then === 'walkIn' ? WALK_IN : s.back;

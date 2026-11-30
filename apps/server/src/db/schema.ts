@@ -4,6 +4,7 @@ import { sql } from 'drizzle-orm';
 import {
   bigint,
   boolean,
+  check,
   date,
   foreignKey,
   index,
@@ -55,7 +56,11 @@ export const users = pgTable(
     createdAt: tz('created_at').notNull().defaultNow(),
     lastSeenAt: tz('last_seen_at').notNull().defaultNow(),
   },
-  (t) => [unique('users_kind_external_id_unique').on(t.kind, t.externalId)],
+  (t) => [
+    unique('users_kind_external_id_unique').on(t.kind, t.externalId),
+    // Spending is a conditional UPDATE, and this backs it up: Loot can never go negative.
+    check('users_loot_nonnegative', sql`${t.loot} >= 0`),
+  ],
 );
 
 const userRef = (name: string) =>
@@ -242,9 +247,21 @@ export const rewardClaims = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.day] })],
 );
 
+/** Daily Loot earning counters (UTC day): only the first 10 dry runs a day pay out. */
+export const lootDays = pgTable(
+  'loot_days',
+  {
+    userId: userRef('user_id'),
+    day: date('day', { mode: 'string' }).notNull(),
+    dryRuns: integer('dry_runs').notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.day] })],
+);
+
 /** Every table, children first, for test truncation. */
 export const ALL_TABLES = sql.raw(
   [
+    'loot_days',
     'reward_claims',
     'purchases',
     'equipped',

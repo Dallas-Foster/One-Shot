@@ -17,6 +17,7 @@ import type { WeekInfo } from '../../app/week-data';
 import { formatMoney } from '../format';
 import { floorName } from '../hud-model';
 import { button, chrome, h, mount, rowEl } from './dom';
+import { lootBonusLabel, type LootBonus } from './shop';
 
 export type FloorLine = { label: string; status: string; open: boolean };
 export type BoardLine = { rank: string; name: string; score: string; you: boolean };
@@ -156,8 +157,11 @@ export type WeekActions = {
   resumeShot(): void;
   debrief(): void;
   rookie(): void;
+  shop(): void;
   profile(): void;
   back(): void;
+  /** The +100 Loot rewarded ad (shown only when the ad director offers it). */
+  lootBonus(): void;
 };
 
 function board(title: string, rows: BoardLine[], empty: string, foot: string | null): HTMLElement {
@@ -185,7 +189,19 @@ function shotArea(m: WeekModel, on: WeekActions): (HTMLElement | null)[] {
   ];
 }
 
-export function renderWeek(root: HTMLElement, m: WeekModel, on: WeekActions): void {
+export function renderWeek(
+  root: HTMLElement,
+  m: WeekModel,
+  on: WeekActions,
+  lootBonus: LootBonus = 'none',
+): void {
+  const bonus =
+    lootBonus === 'none'
+      ? null
+      : button(lootBonusLabel(lootBonus), on.lootBonus, {
+          disabled: lootBonus !== 'offer',
+          ...(lootBonus === 'offer' ? { note: 'watch an ad' } : {}),
+        });
   mount(
     root,
     'week',
@@ -215,6 +231,8 @@ export function renderWeek(root: HTMLElement, m: WeekModel, on: WeekActions): vo
           button('Dry run', on.dryRun, { primary: m.ranked.action !== 'resume' }),
           ...shotArea(m, on),
           button('Rookie job', on.rookie),
+          button('Shop', on.shop),
+          bonus,
           button('Profile', on.profile),
           button('Back', on.back),
         ),

@@ -16,7 +16,7 @@ export function titleModel(w: WeekInfo | null): TitleModel {
   };
 }
 
-export type TitleActions = { play(): void; profile(): void };
+export type TitleActions = { play(): void; shop(): void; profile(): void };
 
 export function renderTitle(root: HTMLElement, m: TitleModel, on: TitleActions): void {
   mount(
@@ -28,7 +28,7 @@ export function renderTitle(root: HTMLElement, m: TitleModel, on: TitleActions):
       'nav',
       'menu',
       button('Play', on.play, { primary: true }),
-      button('Shop', () => {}, { disabled: true, note: 'soon' }),
+      button('Shop', on.shop),
       button('Profile', on.profile),
     ),
     h('p', 'ticker', h('b', '', m.top), m.crews === '' ? '' : ' · ', m.crews),

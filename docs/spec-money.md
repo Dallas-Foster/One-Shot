@@ -113,3 +113,11 @@ All designs are original; no real brands, characters or logos.
 6. Enable Stripe Tax, or switch to a merchant of record before selling outside Canada at volume (assessment, section 8).
 
 Purchases work only for signed-in users, so items are never lost with a cleared browser.
+
+**How the code applies this (T19).** Catalog and Loot amounts: `packages/shared/src/catalog.ts`; server routes and storage: docs/spec-server.md "T19 implementation notes".
+
+- The shop screen (`ui/screens/shop.ts`, `app/shop-flow.ts`) opens from Title and Week. Loot masks buy at once and are put on; paid masks call `platform.buy()`, which on the site build asks the server for a Checkout URL and goes there. Guests see "Sign in" (the gate, then back to the shop). The CrazyGames build shows paid items as "On our site" until in-game purchases are enabled.
+- Back from Stripe, `?shop=success&item=<id>` opens the shop, polls `GET /me` every 2 s (up to about a minute) until the item is owned, then equips it (a pack: its first mask). `?shop=cancel` says nothing was charged. Both are removed from the address bar.
+- The preview is the crew model in its idle clip on its own small canvas (`render/preview.ts`), one turn every 8 s, wearing the mask the player clicked.
+- `loot_bonus` shows on the week screen and in the shop (CrazyGames build, when the ad director allows it), and only a completed ad is claimed. The menu banner also shows in the shop.
+- Dry-run results show "+20 Loot" while today's first 10 are paying.

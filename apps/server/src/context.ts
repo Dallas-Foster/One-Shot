@@ -5,6 +5,7 @@ import type { Mailer } from './auth/mailer';
 import type { Db } from './db/client';
 import type { Env } from './env';
 import type { Validator } from './jobs/validate';
+import type { StripeApi } from './shop/stripe';
 import type { BuildingCache } from './weeks/building-cache';
 
 export interface AppContext {
@@ -21,6 +22,8 @@ export interface AppContext {
   randomSeed: () => number;
   /** Re-simulates finished ranked runs (kicked by /finish, drained by the rotation job). */
   validator: Validator;
+  /** Stripe Checkout (REST over fetch); tests swap in a fake. */
+  stripe: StripeApi;
 }
 
 export const nowSeconds = (ctx: Pick<AppContext, 'now'>) => Math.floor(ctx.now() / 1000);

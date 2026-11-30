@@ -6,6 +6,7 @@ import { FriendCode } from './schemas-friends';
 
 export * from './schemas-friends';
 export * from './schemas-runs';
+export * from './schemas-shop';
 
 export const UserKind = z.enum(['guest', 'email', 'crazygames']);
 export type UserKind = z.infer<typeof UserKind>;
@@ -83,6 +84,12 @@ export const ApiErrorCode = z.enum([
   'claim_mismatch',
   // T17: friends
   'too_many_friends',
+  // T19: shop and rewards
+  'not_enough_loot',
+  'already_owned',
+  'not_owned',
+  'not_for_sale',
+  'reward_limit',
 ]);
 export type ApiErrorCode = z.infer<typeof ApiErrorCode>;
 

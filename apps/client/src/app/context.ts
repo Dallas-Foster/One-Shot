@@ -12,7 +12,7 @@ import { button, h, mount } from '../ui/screens/dom';
 import type { Api } from './api';
 import type { GameElements } from './game-app';
 import type { Session } from './session';
-import type { Action, Screen } from './state';
+import type { Action, CheckoutReturn, Screen } from './state';
 import type { KeyValueStore } from './storage';
 import type { WeekBundle } from './week-data';
 
@@ -31,6 +31,7 @@ export type AppOptions = {
   forceFirstVisit: boolean; // ?first=1 replays the first-visit flow
   startAt: DevStart | null; // ?screen= (dev builds): open a menu screen as a returning player
   magicToken: string | null; // ?magic= from a sign-in email
+  checkout: CheckoutReturn | null; // ?shop= when Stripe Checkout sends the player back
 };
 
 /** Menu screens a dev URL can open directly, and the actions that reach each from the title. */
@@ -39,6 +40,7 @@ export const DEV_STARTS = {
   week: [{ type: 'play' }],
   entry: [{ type: 'play' }, { type: 'dryRun' }],
   settings: [{ type: 'settings' }],
+  shop: [{ type: 'shop' }],
 } as const satisfies Record<string, readonly Action[]>;
 export type DevStart = keyof typeof DEV_STARTS;
 

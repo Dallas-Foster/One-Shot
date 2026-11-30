@@ -43,6 +43,7 @@ export const S = {
   rookieResults: { name: 'results', result: resultOf('rookie') },
   dryDebrief: { name: 'debrief', result: resultOf('dry') },
   settings: { name: 'settings', back: { name: 'week' } },
+  shop: { name: 'shop', back: { name: 'week' }, checkout: null },
   signIn: { name: 'signIn', back: { name: 'week' }, then: 'walkIn' },
   walkIn: { name: 'walkIn' },
   resume: { name: 'resume', shot: SHOT },

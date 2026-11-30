@@ -98,15 +98,17 @@ describe('rewarded placements', () => {
     }
   });
 
-  it('+100 Loot is offered only on the week screen', () => {
+  it('+100 Loot is offered only on the week screen and in the shop', () => {
     for (const s of ALL) {
-      expect(canOfferRewarded('loot_bonus', s, NO_ADS), s.name).toBe(s.name === 'week');
+      expect(canOfferRewarded('loot_bonus', s, NO_ADS), s.name).toBe(
+        s.name === 'week' || s.name === 'shop',
+      );
     }
   });
 });
 
 describe('menu banner', () => {
-  it('shows on the week screen only (never in runs, walk-in or ranked results)', () => {
-    for (const s of ALL) expect(bannerOn(s), s.name).toBe(s.name === 'week');
+  it('shows on the week screen and the shop only (never in runs, walk-in or ranked results)', () => {
+    for (const s of ALL) expect(bannerOn(s), s.name).toBe(s.name === 'week' || s.name === 'shop');
   });
 });

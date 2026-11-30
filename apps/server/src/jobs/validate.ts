@@ -1,6 +1,7 @@
 // Validation job (docs/spec-server.md "Jobs: Validation"): every `finished` ranked run is
 // re-simulated with replay() against the week's stored building version, seed, entry and the
-// stored inputs. A match copies the results and sets `validated`; anything else is `rejected`
+// stored inputs. A match copies the results and sets `validated` (and pays the clean-getaway
+// Loot bonus, docs/spec-money.md); anything else is `rejected`
 // with a log line for manual review (tools/replay-check.ts re-runs the check).
 //
 // POST /runs/ranked/:id/finish kicks the validator; the rotation job drains it every minute as
@@ -9,7 +10,9 @@
 import { asc, eq } from 'drizzle-orm';
 import type { Db } from '../db/client';
 import { rankedRuns, weeks } from '../db/schema';
+import { LOOT } from '@one-job/shared';
 import { judgeRanked } from '../runs/judge';
+import { addLoot } from '../shop/loot';
 import type { BuildingCache } from '../weeks/building-cache';
 import type { JobLog } from './log';
 
@@ -67,6 +70,8 @@ export async function validateNext(deps: ValidatorDeps): Promise<ValidationOutco
           validatedAt: at,
         })
         .where(eq(rankedRuns.id, run.id));
+      // A clean getaway on the shot (escaped without raising the alarm) earns its Loot bonus.
+      if (r.clean && !r.caught) await addLoot(tx, run.userId, LOOT.cleanGetaway);
       return { runId: run.id, status: 'validated' };
     }
 

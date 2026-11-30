@@ -2,10 +2,11 @@
 // rookie job on a first visit.
 // Dev URL options: ?seed=<int>, ?floors=<1–3> (unlocked floors, overriding the week calendar),
 // ?day=0–6 (pin the weekday of the mocked week: 0 = Mon, 4–6 = ranked window),
-// ?first=1 (replay the first-visit flow), ?screen=title|week|entry|settings (dev builds: open that
+// ?first=1 (replay the first-visit flow), ?screen=title|week|entry|settings|shop (dev builds: open that
 // screen as a returning player), ?mask=<item id> (equipped mask until profiles exist),
 // ?cams=hint|full|off (camera cones; full previews the Scout Cam reward), ?zoom=0|1|2.
 // ?magic=<token> is the sign-in link from the email; it is removed from the address bar at once.
+// ?shop=success|cancel&item=<id> is Stripe Checkout sending the player back to the shop (removed too).
 // The API lives at VITE_API_URL (default http://127.0.0.1:8787 in dev, same origin /api otherwise).
 // The build is the Vite mode: site (default) or crazygames (`pnpm dev:crazygames`), which loads
 // the CrazyGames SDK and turns on its ads and sign-in (platform/).
@@ -13,10 +14,12 @@ import './style.css';
 import './ui/styles.css';
 import './ui/screens/screens.css';
 import './ui/screens/ranked.css';
+import './ui/screens/shop.css';
 import { DEV_STARTS, startApp, type DevStart } from './app/app';
 import { browserStore } from './app/storage';
 import { platformName } from './platform/index';
 import type { CameraConeMode } from './render/fx';
+import type { CheckoutReturn } from './app/state';
 import { DEFAULT_MASK } from './render/masks';
 
 function intParam(params: URLSearchParams, name: string): number | null {
@@ -50,6 +53,17 @@ function takeMagicToken(params: URLSearchParams): string | null {
   return token;
 }
 
+/** Read ?shop=success|cancel&item= (Stripe Checkout sending the player back) and drop them. */
+function takeCheckoutReturn(params: URLSearchParams): CheckoutReturn | null {
+  const status = params.get('shop');
+  const itemId = params.get('item');
+  if ((status !== 'success' && status !== 'cancel') || itemId === null) return null;
+  const url = new URL(window.location.href);
+  for (const k of ['shop', 'item', 'session_id']) url.searchParams.delete(k);
+  window.history.replaceState(null, '', url);
+  return { status, itemId };
+}
+
 function apiUrl(): string {
   const configured = import.meta.env.VITE_API_URL;
   if (configured !== undefined && configured !== '') return configured;
@@ -72,6 +86,7 @@ function boot(): void {
       platform: platformName(import.meta.env.MODE),
       apiUrl: apiUrl(),
       magicToken: takeMagicToken(params),
+      checkout: takeCheckoutReturn(params),
       seed: intParam(params, 'seed') ?? 1,
       maskId: params.get('mask') ?? DEFAULT_MASK,
       cameraCones: cameraConeMode(params.get('cams')),

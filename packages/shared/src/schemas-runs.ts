@@ -141,6 +141,8 @@ export const DryRunResponse = z.object({
   best: ScoreTicks,
   /** Rank of the practice best on this week's practice board. */
   rank: int.positive(),
+  /** Loot this run earned (0 once today's first 10 dry runs have been paid). */
+  lootEarned: nat,
 });
 export type DryRunResponse = z.infer<typeof DryRunResponse>;
 

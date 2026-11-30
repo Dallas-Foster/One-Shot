@@ -28,6 +28,7 @@ import {
   enterWeek,
 } from './menus';
 import { enterPracticeRun, submitDryRun } from './practice';
+import { enterShop } from './shop-flow';
 import { enterRankedDebrief, enterRankedResults, recoverShot } from './ranked-after';
 import { enterRankedRun, enterResume, enterWalkIn } from './ranked-flow';
 import { SESSION_KEY, createSession, type Session } from './session';
@@ -57,6 +58,8 @@ export function startApp(dom: AppDom, opts: AppOptions, store: KeyValueStore): v
       await ctx.session.ready(); // a guest first, so its practice data merges
       return (await api.crazyGames(token)).token;
     },
+    checkoutUrl: async (itemId) => (await api.checkout(itemId)).url,
+    redirect: (url) => window.location.assign(url),
   });
   void platform.init();
   const ads = createBrowserAds(platform);
@@ -235,6 +238,8 @@ export function startApp(dom: AppDom, opts: AppOptions, store: KeyValueStore): v
         return enterDebrief(ctx, s);
       case 'settings':
         return enterProfile(ctx, id);
+      case 'shop':
+        return keep(enterShop(ctx, s, id));
       case 'signIn':
         return enterSignIn(ctx, s, id);
       case 'walkIn':
@@ -267,12 +272,17 @@ export function startApp(dom: AppDom, opts: AppOptions, store: KeyValueStore): v
     }
   });
 
-  const first = opts.startAt === null && (opts.forceFirstVisit || isFirstVisit(store));
+  // Back from Stripe Checkout: straight to the shop, never the first-visit rookie job.
+  const first =
+    opts.startAt === null &&
+    opts.checkout === null &&
+    (opts.forceFirstVisit || isFirstVisit(store));
   // Start downloading what the next screen needs while the first one draws.
   void localBuilding(ROOKIE_BUILDING);
   void assets(first ? ROOKIE_BUILDING : 'building-001');
   dispatch({ type: 'booted', firstVisit: first });
   if (opts.startAt !== null) DEV_STARTS[opts.startAt].forEach(dispatch);
+  else if (opts.checkout !== null) dispatch({ type: 'checkoutReturned', checkout: opts.checkout });
   ads.loading(false);
 
   void boot();

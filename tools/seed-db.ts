@@ -6,6 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { connectDb } from '../apps/server/src/db/client';
+import { syncCatalog } from '../apps/server/src/shop/catalog-sync';
 import { seedWeeks } from '../apps/server/src/weeks/seed';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -38,6 +39,8 @@ async function main(): Promise<void> {
   const firstStart = parseFrom(process.argv.slice(2));
   const { db, close } = connectDb(url, { max: 1 });
   try {
+    await syncCatalog(db);
+    console.log('shop catalog synced');
     const report = await seedWeeks(db, readWeeklyBuildings(), Date.now(), { firstStart });
     for (const b of report.buildings) console.log(`building ${b.id} v${b.version}: ${b.result}`);
     for (const w of report.weeks) {

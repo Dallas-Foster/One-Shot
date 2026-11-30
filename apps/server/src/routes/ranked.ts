@@ -8,6 +8,7 @@ import {
   FinishRequest,
   RUN_MAX_TICKS,
   RankedRunParams,
+  LOOT,
   RankedStartRequest,
   rankedWindowOpen,
   type ActiveRunResponse,
@@ -20,6 +21,7 @@ import { MAX_TICKS, decodeInputs } from '@one-job/sim';
 import { requireMember } from '../auth/session';
 import type { AppContext } from '../context';
 import { HttpError, parseBody } from '../http';
+import { addLoot } from '../shop/loot';
 import {
   appendChunk,
   countRuns,
@@ -74,12 +76,17 @@ export function rankedRoutes(app: FastifyInstance, ctx: AppContext): void {
     }
     const b = await ctx.buildings.get(week.buildingId, week.buildingVersion);
     if (entry >= b.entries.length) throw new HttpError(400, 'bad_request', 'no such entry');
-    const run = await insertRankedRun(ctx.db, {
-      userId: user.id,
-      weekId: week.id,
-      entry,
-      seed: ctx.randomSeed(),
-      startedAt: new Date(now),
+    // Spending the shot earns its Loot in the same transaction.
+    const run = await ctx.db.transaction(async (tx) => {
+      const row = await insertRankedRun(tx, {
+        userId: user.id,
+        weekId: week.id,
+        entry,
+        seed: ctx.randomSeed(),
+        startedAt: new Date(now),
+      });
+      if (row !== null) await addLoot(tx, user.id, LOOT.shot);
+      return row;
     });
     if (run === null) throw new HttpError(409, 'shot_taken', 'you have taken your shot this week');
     req.log.info({ runId: run.id, weekId: week.id }, 'ranked shot started');

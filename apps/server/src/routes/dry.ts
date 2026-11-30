@@ -1,7 +1,7 @@
 // POST /runs/dry (docs/spec-server.md): a dry-run result updates the caller's practice best if
 // it is better. Light check: the run is re-simulated only when it would top the practice board,
 // against the same served building the client ran (floors sealed and getaway hidden as they
-// were when it fetched GET /building/:weekId).
+// were when it fetched GET /building/:weekId). Each accepted run earns Loot (first 10 a day).
 import { and, eq, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import {
@@ -18,6 +18,7 @@ import { practiceBests } from '../db/schema';
 import { HttpError, parseBody } from '../http';
 import { practiceRank, practiceTop } from '../runs/boards';
 import { judge } from '../runs/judge';
+import { earnDryRun } from '../shop/loot';
 import { serveBuilding } from '../weeks/served-building';
 import { findWeek } from '../weeks/store';
 
@@ -57,6 +58,9 @@ export function dryRoutes(app: FastifyInstance, ctx: AppContext): void {
       throw new HttpError(400, 'bad_request', err instanceof Error ? err.message : 'bad run');
     }
 
+    // Every accepted dry run counts toward today's Loot (the first 10 pay out).
+    const earn = (): Promise<number> => ctx.db.transaction((tx) => earnDryRun(tx, user.id, now));
+
     const claim = { score: body.score, ticks: body.ticks };
     const [own] = await ctx.db
       .select()
@@ -65,7 +69,7 @@ export function dryRoutes(app: FastifyInstance, ctx: AppContext): void {
     if (own !== undefined && compareRuns(claim, own) >= 0) {
       const best = { score: own.score, ticks: own.ticks };
       const rank = await practiceRank(ctx.db, week.id, best.score, best.ticks);
-      return { improved: false, verified: false, best, rank };
+      return { improved: false, verified: false, best, rank, lootEarned: await earn() };
     }
 
     const top = await practiceTop(ctx.db, week.id);
@@ -104,6 +108,6 @@ export function dryRoutes(app: FastifyInstance, ctx: AppContext): void {
           OR (${practiceBests.score} = ${claim.score} AND ${practiceBests.ticks} > ${claim.ticks})`,
       });
     const rank = await practiceRank(ctx.db, week.id, claim.score, claim.ticks);
-    return { improved: true, verified: wouldTop, best: claim, rank };
+    return { improved: true, verified: wouldTop, best: claim, rank, lootEarned: await earn() };
   });
 }

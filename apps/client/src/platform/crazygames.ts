@@ -7,7 +7,7 @@ import { BANNER_SLOTS } from './placements';
 import type { Platform, PlatformDeps } from './index';
 import { isCgError, type CgSdk, type CgWindow } from './sdk-types';
 
-export type CrazyGamesOptions = PlatformDeps & {
+export type CrazyGamesOptions = Pick<PlatformDeps, 'crazyGamesSession'> & {
   /** Where the SDK comes from (tests pass a fake); default window.CrazyGames.SDK. */
   sdk?: () => CgSdk | undefined;
   initTimeoutMs?: number;

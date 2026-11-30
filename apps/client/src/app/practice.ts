@@ -55,9 +55,10 @@ export function enterPracticeRun(ctx: AppCtx, mode: PracticeMode, entry: number,
 }
 
 export function practiceLine(res: DryRunResponse): string {
-  return res.improved
+  const board = res.improved
     ? `On the practice board at #${res.rank}`
     : `Practice board: your best is #${res.rank}`;
+  return res.lootEarned > 0 ? `${board} · +${res.lootEarned} Loot` : board;
 }
 
 export function practiceError(code: string): string {
@@ -90,7 +91,10 @@ export function submitDryRun(
       inputs: encodeInputs(run.inputs),
     })
     .then(
-      (res) => ctx.dryRanks.set(result, practiceLine(res)),
+      (res) => {
+        ctx.dryRanks.set(result, practiceLine(res));
+        if (res.lootEarned > 0) void ctx.session.refresh(); // the new Loot balance
+      },
       (err: unknown) => ctx.dryRanks.set(result, practiceError(asApiError(err).code)),
     )
     .finally(done);

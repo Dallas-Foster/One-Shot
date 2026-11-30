@@ -1,6 +1,6 @@
 // T18: the CrazyGames SDK wrapper (platform/crazygames.ts) against a fake SDK: ad callbacks,
 // rewarded only on adFinished, a missing or failing SDK, banners and sign-in.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createCrazyGamesPlatform } from '../src/platform/crazygames';
 import { createSitePlatform } from '../src/platform/site';
 import { platformName } from '../src/platform/index';
@@ -73,8 +73,26 @@ describe('builds', () => {
     expect(platformName('development')).toBe('site');
   });
 
+  const siteDeps = (go: string[] = [], fail = false) => ({
+    checkoutUrl: (itemId: string) =>
+      fail ? Promise.reject(new Error('503')) : Promise.resolve(`https://pay.test/${itemId}`),
+    redirect: (url: string) => void go.push(url),
+  });
+
+  it('the site build buys through Stripe Checkout: it goes to the session page', async () => {
+    const go: string[] = [];
+    const site = createSitePlatform(siteDeps(go));
+    expect(site.canBuyWithMoney).toBe(true);
+    expect(await site.buy('tiger')).toBe('ok');
+    expect(go).toEqual(['https://pay.test/tiger']);
+    const broken = createSitePlatform(siteDeps(go, true));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(await broken.buy('tiger')).toBe('error');
+    expect(go).toHaveLength(1);
+  });
+
   it('the site build has no ads: midgame resolves at once, rewarded never pays', async () => {
-    const site = createSitePlatform();
+    const site = createSitePlatform(siteDeps());
     expect(site.hasAds).toBe(false);
     await site.showMidgameAd();
     expect(await site.showRewardedAd()).toBe(false);

@@ -4,11 +4,14 @@ import { connectDb } from './db/client';
 import { loadEnv } from './env';
 import { createRotation } from './jobs/rotate';
 import { every } from './jobs/scheduler';
+import { syncCatalog } from './shop/catalog-sync';
 
 const MINUTE_MS = 60_000;
 
 const env = loadEnv();
 const { db, close } = connectDb(env.DATABASE_URL);
+// Inventory and purchases reference the items table: keep it in step with the shared catalog.
+await syncCatalog(db);
 const { app, ctx } = await buildAppWithContext({ env, db });
 
 const rotation = createRotation({

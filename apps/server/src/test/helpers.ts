@@ -11,6 +11,7 @@ import type { MailMessage } from '../auth/mailer';
 import { connectDb, type Db, type DbHandle } from '../db/client';
 import type { AppContext } from '../context';
 import { ALL_TABLES } from '../db/schema';
+import { syncCatalog } from '../shop/catalog-sync';
 import { loadEnv, type Env } from '../env';
 import { TEST_DATABASE_URL } from './db';
 
@@ -72,6 +73,7 @@ export function useTestApp(defaults: Partial<Omit<BuildOptions, 'db'>> = {}): Te
   });
   beforeEach(async () => {
     await h.db.execute(sql`TRUNCATE ${ALL_TABLES} RESTART IDENTITY CASCADE`);
+    await syncCatalog(h.db);
     h.mail.length = 0;
     h.clock.now = TEST_START_MS;
     await h.rebuild();

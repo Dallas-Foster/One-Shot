@@ -3,7 +3,6 @@
 import { and, count, desc, eq, gt, lt, ne, or } from 'drizzle-orm';
 import { decodeInputs, encodeInputs } from '@one-job/sim';
 import type { DbOrTx } from '../db/client';
-import { isUniqueViolation } from '../db/client';
 import { rankedRuns } from '../db/schema';
 
 export type RankedRunRow = typeof rankedRuns.$inferSelect;
@@ -13,13 +12,13 @@ export async function insertRankedRun(
   db: DbOrTx,
   values: { userId: string; weekId: number; entry: number; seed: number; startedAt: Date },
 ): Promise<RankedRunRow | null> {
-  try {
-    const [row] = await db.insert(rankedRuns).values(values).returning();
-    return row ?? null;
-  } catch (err) {
-    if (isUniqueViolation(err, 'ranked_runs_user_week_unique')) return null;
-    throw err;
-  }
+  // ON CONFLICT rather than catching the error, so it is safe inside a transaction.
+  const [row] = await db
+    .insert(rankedRuns)
+    .values(values)
+    .onConflictDoNothing({ target: [rankedRuns.userId, rankedRuns.weekId] })
+    .returning();
+  return row ?? null;
 }
 
 export async function findRankedRun(db: DbOrTx, id: string): Promise<RankedRunRow | undefined> {

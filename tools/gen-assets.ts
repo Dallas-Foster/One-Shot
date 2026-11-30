@@ -1,5 +1,5 @@
 // pnpm build:assets — generates every game asset into apps/client/public/assets (CREDITS.md):
-//   models/   crew, guard, police (rigged, 6 clips), masks (13), kit (~70 pieces),
+//   models/   crew, guard, police (rigged, 6 clips), masks (16), kit (~70 pieces),
 //             vault-001…004 set pieces, vehicles (van, heli, boat)
 //   textures/ wall, floor, metal, marble, glass, wood, carpet, concrete (64–128 px, dithered)
 //   fonts/    One Job Display + One Job Body (.ttf)

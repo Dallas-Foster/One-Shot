@@ -6,6 +6,7 @@ import { MeshBuilder } from '../assets/lib/mesh';
 import { CLIPS } from '../assets/models/anims';
 import { characterGlb } from '../assets/models/characters';
 import { KIT_PIECES, kitGlb } from '../assets/models/kit';
+import { CATALOG_MASK_IDS } from '../../packages/shared/src/catalog';
 import { MASKS, masksGlb } from '../assets/models/masks';
 import { BONES } from '../assets/models/rig';
 import { VAULTS, vaultGlb } from '../assets/models/vaults';
@@ -91,13 +92,18 @@ describe('characters', () => {
 });
 
 describe('masks', () => {
-  it('has 13 unique ids: default, 4 Loot, 5 premium, 3 rare', () => {
+  it('has 16 unique ids: default, 4 Loot, 5 premium, 3 rare, 3 founder', () => {
     const ids = MASKS.map((m) => m.id);
-    expect(new Set(ids).size).toBe(13);
+    expect(new Set(ids).size).toBe(16);
     expect(MASKS.filter((m) => m.tier === 'default')).toHaveLength(1);
     expect(MASKS.filter((m) => m.tier === 'loot')).toHaveLength(4);
     expect(MASKS.filter((m) => m.tier === 'premium')).toHaveLength(5);
     expect(MASKS.filter((m) => m.tier === 'rare')).toHaveLength(3);
+    expect(MASKS.filter((m) => m.tier === 'founder')).toHaveLength(3);
+  });
+
+  it('matches the shop catalog, in order', () => {
+    expect(MASKS.map((m) => m.id)).toEqual(CATALOG_MASK_IDS);
   });
 
   it('keeps every mask within 200–600 triangles and names nodes by id', () => {

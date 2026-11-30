@@ -1,9 +1,11 @@
-// The 13 masks (default + 12 shop, docs/build-plan.md section 14) in one masks.glb: one root node
+// The 16 masks (default + 12 shop, docs/build-plan.md section 14, + the 3 Founder Pack masks)
+// in one masks.glb: one root node
 // per mask, named by its item id, in head-bone space. Rare masks carry extras.rare and use an
 // emissive material the client pulses.
 import { GltfDoc } from '../lib/glb';
 import { MeshBuilder } from '../lib/mesh';
 import { balaclava, clown, hockey, paperBag, welder } from './masks-basic';
+import { blueprint, safecracker, vaultDial } from './masks-founder';
 import {
   astronaut,
   chromeSkull,
@@ -15,7 +17,7 @@ import {
   tiger,
 } from './masks-premium';
 
-export type MaskTier = 'default' | 'loot' | 'premium' | 'rare';
+export type MaskTier = 'default' | 'loot' | 'premium' | 'rare' | 'founder';
 
 export type MaskDef = {
   id: string;
@@ -25,7 +27,7 @@ export type MaskDef = {
   glow?: 'gold' | 'neon' | 'mirror';
 };
 
-/** Item ids match the shop catalog slugs (packages/shared/src/catalog.ts, T19). */
+/** Item ids and order match the shop catalog (packages/shared/src/catalog.ts CATALOG_MASK_IDS). */
 export const MASKS: readonly MaskDef[] = [
   { id: 'balaclava', name: 'Plain Balaclava', tier: 'default', build: balaclava },
   { id: 'hockey', name: 'Hockey', tier: 'loot', build: hockey },
@@ -40,6 +42,9 @@ export const MASKS: readonly MaskDef[] = [
   { id: 'gold-bar', name: 'Gold Bar', tier: 'rare', build: goldBar, glow: 'gold' },
   { id: 'neon-oni', name: 'Neon Oni', tier: 'rare', build: neonOni, glow: 'neon' },
   { id: 'mirror', name: 'Mirror', tier: 'rare', build: mirror, glow: 'mirror' },
+  { id: 'blueprint', name: 'Blueprint', tier: 'founder', build: blueprint },
+  { id: 'safecracker', name: 'Safecracker', tier: 'founder', build: safecracker },
+  { id: 'vault-dial', name: 'Vault Dial', tier: 'founder', build: vaultDial, glow: 'gold' },
 ];
 
 export function buildMask(def: MaskDef): { mb: MeshBuilder; glow: MeshBuilder; triangles: number } {

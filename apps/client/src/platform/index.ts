@@ -37,9 +37,14 @@ export interface Platform {
   onAdEnd(cb: () => void): void;
 }
 
-/** What a platform needs from the app: trading a portal token for a server session. */
+/**
+ * What a platform needs from the app: trading a portal token for a server session, and a Stripe
+ * Checkout URL for an item (POST /shop/checkout) and a way to go there.
+ */
 export type PlatformDeps = {
   crazyGamesSession(token: string): Promise<string>;
+  checkoutUrl(itemId: string): Promise<string>;
+  redirect(url: string): void;
 };
 
 export function platformName(mode: string): PlatformName {
@@ -48,5 +53,5 @@ export function platformName(mode: string): PlatformName {
 
 /** The platform for this build (both wrappers are small; only the SDK script differs per build). */
 export function createPlatform(name: PlatformName, deps: PlatformDeps): Platform {
-  return name === 'crazygames' ? createCrazyGamesPlatform(deps) : createSitePlatform();
+  return name === 'crazygames' ? createCrazyGamesPlatform(deps) : createSitePlatform(deps);
 }

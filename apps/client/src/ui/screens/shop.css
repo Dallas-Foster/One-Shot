@@ -1,0 +1,157 @@
+/* Shop screen: preview turntable and Founder Pack banner on the left, the masks grid on the right,
+   Loot balance and the +100 Loot rewarded button in the header. */
+
+.screen-shop {
+  width: min(100%, calc(var(--px) * 560));
+  align-items: stretch;
+  text-align: left;
+}
+.shop-head {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 10);
+}
+.shop-head .chrome {
+  font-size: calc(var(--px) * 24);
+}
+.loot-balance {
+  margin-left: auto;
+  font: calc(var(--px) * 16) / 1 var(--display);
+  color: var(--sodium);
+}
+.shop-head .loot-bonus {
+  padding: calc(var(--px) * 3) calc(var(--px) * 6);
+  font-size: calc(var(--px) * 8);
+}
+.shop-grid {
+  display: grid;
+  grid-template-columns: calc(var(--px) * 150) 1fr;
+  gap: calc(var(--px) * 10);
+  align-items: start;
+}
+.shop-side {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--px) * 4);
+}
+.shop-preview {
+  display: grid;
+  place-items: center;
+  height: calc(var(--px) * 160);
+  background:
+    radial-gradient(ellipse at 50% 85%, rgb(232 116 44 / 35%), transparent 60%),
+    repeating-linear-gradient(
+      0deg,
+      #14171d 0 calc(var(--px) * 7),
+      #191d25 calc(var(--px) * 7) calc(var(--px) * 8)
+    );
+  border: calc(var(--px) * 2) solid #8d96a4;
+}
+.preview-canvas {
+  width: calc(var(--px) * 120);
+  height: calc(var(--px) * 160);
+  image-rendering: pixelated;
+}
+.preview-name {
+  font-family: var(--display);
+  color: var(--cream);
+  text-align: center;
+}
+.founder-banner {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--px) * 3);
+  padding: calc(var(--px) * 5);
+  background: linear-gradient(160deg, rgb(224 176 64 / 22%), transparent 70%), var(--panel);
+  border: calc(var(--px) * 2) solid #e0b040;
+}
+.founder-banner.owned {
+  border-color: var(--teal);
+}
+.founder-note {
+  color: #b9b2a3;
+}
+.founder-banner .btn {
+  padding: calc(var(--px) * 3) calc(var(--px) * 6);
+  font-size: calc(var(--px) * 8);
+}
+
+.mask-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(var(--px) * 4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mask-cell {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--px) * 2);
+}
+.mask-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--px) * 2);
+  padding: calc(var(--px) * 4);
+  font: inherit;
+  color: var(--cream);
+  background: var(--panel);
+  border: calc(var(--px) * 2) solid #3a404b;
+  cursor: pointer;
+}
+.mask-card:hover,
+.mask-card:focus-visible {
+  border-color: var(--cream);
+  outline: none;
+}
+.mask-card.picked {
+  border-color: var(--sodium);
+}
+.mask-card.equipped {
+  box-shadow: inset 0 0 0 var(--px) var(--teal);
+}
+.mask-swatch {
+  display: grid;
+  place-items: center;
+  width: calc(var(--px) * 24);
+  height: calc(var(--px) * 24);
+  font: calc(var(--px) * 16) / 1 var(--display);
+  color: var(--ink);
+  background: #8d96a4;
+}
+.tier-loot .mask-swatch {
+  background: var(--teal);
+}
+.tier-premium .mask-swatch {
+  background: var(--sodium);
+}
+.tier-rare .mask-swatch {
+  background: linear-gradient(135deg, #ffe08a, #e0b040 50%, #8a5a10);
+}
+.tier-founder .mask-swatch {
+  background: linear-gradient(135deg, #9fd0ff, #1f4f8f);
+}
+.mask-name {
+  font-family: var(--display);
+}
+.mask-price {
+  color: var(--sodium);
+}
+.mask-price.owned {
+  color: var(--teal);
+}
+.mask-act {
+  padding: calc(var(--px) * 2) calc(var(--px) * 4);
+  font-size: calc(var(--px) * 8);
+}
+.mask-act .btn-note {
+  font-size: calc(var(--px) * 8);
+}
+.mask-why {
+  margin: 0;
+  color: #9c968a;
+  text-align: center;
+}

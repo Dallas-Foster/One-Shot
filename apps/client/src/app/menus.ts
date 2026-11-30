@@ -13,9 +13,10 @@ import {
 import { renderResults, resultsModel } from '../ui/screens/results';
 import { renderSettings, settingsModel } from '../ui/screens/settings';
 import { renderTitle, titleModel } from '../ui/screens/title';
-import { renderWeek, weekModel } from '../ui/screens/week';
+import { renderWeek, weekModel, type WeekActions } from '../ui/screens/week';
 import { asApiError } from './api';
 import type { AppCtx } from './context';
+import { offerLootBonus, watchLootBonus } from './loot-bonus';
 import { loadPending } from './pending';
 import { dryFloors } from './practice';
 import { recoverShot } from './ranked-after';
@@ -27,6 +28,7 @@ export function enterTitle(ctx: AppCtx, id: number): void {
   const render = (): void =>
     renderTitle(ctx.dom.screen, titleModel(ctx.lastWeek()?.week ?? null), {
       play: () => ctx.dispatch({ type: 'play' }),
+      shop: () => ctx.dispatch({ type: 'shop' }),
       profile: () => ctx.dispatch({ type: 'settings' }),
     });
   render();
@@ -34,9 +36,10 @@ export function enterTitle(ctx: AppCtx, id: number): void {
 }
 
 export function enterWeek(ctx: AppCtx, id: number): void {
-  // The menu banner is put up by the ad director. T19 adds the +100 Loot button (loot_bonus),
-  // shown only when ctx.ads.offer('loot_bonus') allows it; it needs POST /rewards/claim.
+  // The menu banner is put up by the ad director; the +100 Loot button shows only when it offers
+  // loot_bonus (never in a visit that began with the after_dry_run midgame).
   ctx.later(id, ctx.week(true), (wb) => {
+    let bonus = offerLootBonus(ctx);
     const shot = withPending(wb.shot, loadPending(ctx.store));
     const view = {
       info: wb.week,
@@ -46,16 +49,28 @@ export function enterWeek(ctx: AppCtx, id: number): void {
       signedIn: ctx.session.isMember(),
     };
     const best = bestOf(practiceBest(ctx.store, wb.building.id), wb.friends);
-    renderWeek(ctx.dom.screen, weekModel(wb.building, view, ctx.now(), best), {
+    const model = weekModel(wb.building, view, ctx.now(), best);
+    const render = (): void => {
+      if (ctx.isCurrent(id)) renderWeek(ctx.dom.screen, model, actions, bonus);
+    };
+    const actions: WeekActions = {
       dryRun: () => ctx.dispatch({ type: 'dryRun' }),
       takeShot: () => ctx.dispatch({ type: 'takeShot', signedIn: ctx.session.isMember() }),
       resumeShot: () => void recoverShot(ctx, () => ctx.isCurrent(id) && enterWeek(ctx, id)),
       debrief: () =>
         wb.week.number !== null && ctx.dispatch({ type: 'shotDebrief', weekId: wb.week.number }),
       rookie: () => ctx.dispatch({ type: 'rookie' }),
+      shop: () => ctx.dispatch({ type: 'shop' }),
       profile: () => ctx.dispatch({ type: 'settings' }),
       back: () => ctx.dispatch({ type: 'back' }),
-    });
+      lootBonus: () =>
+        bonus === 'offer' &&
+        watchLootBonus(ctx, (b) => {
+          bonus = b;
+          render();
+        }),
+    };
+    render();
   });
 }
 

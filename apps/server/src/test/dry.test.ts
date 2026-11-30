@@ -50,6 +50,7 @@ describe('POST /runs/dry', () => {
       verified: true,
       best: { score: 300, ticks: 393 },
       rank: 1,
+      lootEarned: 20,
     });
     expect(await g.best()).toMatchObject({ score: 300, ticks: 393, inputs: clean.inputs });
 
