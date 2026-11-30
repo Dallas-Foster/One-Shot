@@ -2,7 +2,9 @@
 // Each schema and its inferred type share a name: `MeResponse` is both the zod value and the type.
 import { z } from 'zod';
 import { BuildingJson } from './building';
+import { FriendCode } from './schemas-friends';
 
+export * from './schemas-friends';
 export * from './schemas-runs';
 
 export const UserKind = z.enum(['guest', 'email', 'crazygames']);
@@ -10,10 +12,6 @@ export type UserKind = z.infer<typeof UserKind>;
 
 export const InventorySource = z.enum(['loot', 'stripe', 'crazygames', 'grant']);
 export type InventorySource = z.infer<typeof InventorySource>;
-
-/** 6 characters from an alphabet without look-alikes (no 0/O, 1/I/L). */
-export const FRIEND_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-export const FriendCode = z.string().regex(/^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$/);
 
 export const InventoryEntry = z.object({
   itemId: z.string(),
@@ -83,6 +81,8 @@ export const ApiErrorCode = z.enum([
   'run_not_active',
   'inputs_incomplete',
   'claim_mismatch',
+  // T17: friends
+  'too_many_friends',
 ]);
 export type ApiErrorCode = z.infer<typeof ApiErrorCode>;
 

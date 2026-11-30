@@ -1,5 +1,5 @@
-// Profile · settings: master volume and the bloom toggle. Masks and the friend code join this
-// screen with T17/T19. Changes apply and save at once.
+// Profile: friends (code, add by code, list; ui/screens/friends.ts), then settings: master
+// volume and the bloom toggle. Masks join with the shop (T19). Settings apply and save at once.
 import { clampVolume, type Settings } from '../../app/storage';
 import { button, chrome, h, mount } from './dom';
 
@@ -12,7 +12,12 @@ export function settingsModel(s: Settings): SettingsModel {
 
 export type SettingsActions = { change(s: Settings): void; back(): void };
 
-export function renderSettings(root: HTMLElement, m: SettingsModel, on: SettingsActions): void {
+export function renderSettings(
+  root: HTMLElement,
+  m: SettingsModel,
+  on: SettingsActions,
+  friends: HTMLElement | null = null,
+): void {
   let current: Settings = { volume: m.volume, bloom: m.bloom };
 
   const volLabel = h('output', 'setting-value', m.volumeLabel);
@@ -53,6 +58,7 @@ export function renderSettings(root: HTMLElement, m: SettingsModel, on: Settings
     root,
     'settings',
     chrome('h2', 'Profile'),
+    friends,
     h('h3', '', 'Settings'),
     h('div', 'settings', volRow, bloomRow),
     h('nav', 'menu', button('Back', on.back, { primary: true })),

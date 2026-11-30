@@ -32,6 +32,9 @@ describe('formatting', () => {
     expect(formatMoney(0)).toBe('$0K');
     expect(formatMoney(850)).toBe('$850K');
     expect(formatMoney(4180)).toBe('$4.18M');
+    expect(formatMoney(1045)).toBe('$1.05M'); // toFixed would say $1.04M
+    expect(formatMoney(1000)).toBe('$1.00M');
+    expect(formatMoney(12_999)).toBe('$13.00M');
     expect(formatClock(0)).toBe('0:00');
     expect(formatClock(1)).toBe('0:01');
     expect(formatClock(30 * 75)).toBe('1:15');

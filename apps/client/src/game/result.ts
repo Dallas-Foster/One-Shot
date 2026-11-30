@@ -1,16 +1,13 @@
-// A finished practice run as the results and debrief screens show it. Everything comes from the
+// A finished run as the results and debrief screens show it. Everything comes from the
 // sim's final state (status, score, splits); the client only formats it.
-import { RunStatus, runScore, type Splits } from '@one-job/sim';
-import type { DryRun, PracticeMode } from './dry-run';
+import { phaseTicks, type PhaseTicks } from '@one-job/shared';
+import { RunStatus, runScore, type RunMode } from '@one-job/sim';
+import type { DryRun } from './dry-run';
 
-export type PhaseName = 'infiltrate' | 'crack' | 'loot' | 'getaway';
-export const PHASES: readonly PhaseName[] = ['infiltrate', 'crack', 'loot', 'getaway'];
-
-/** Ticks spent in each phase; null when the run never got there. */
-export type PhaseTicks = Record<PhaseName, number | null>;
+export { PHASES, phaseTicks, type PhaseName, type PhaseTicks } from '@one-job/shared';
 
 export type RunResult = {
-  mode: PracticeMode;
+  mode: RunMode;
   buildingId: string;
   buildingName: string;
   entry: number;
@@ -25,32 +22,12 @@ export type RunResult = {
   vaultOpened: boolean;
 };
 
-/**
- * Phase lengths from the split ticks: infiltrate = start → vault reached, crack = → vault open,
- * loot = → last pickup (or vault open if nothing was taken after it), getaway = → end.
- */
-export function phaseTicks(s: Splits): PhaseTicks {
-  const end = s.end;
-  const span = (from: number | null, to: number | null): number | null =>
-    from === null || to === null ? null : Math.max(0, to - from);
-  const lootEnd =
-    s.lastLoot !== null && s.vaultOpen !== null && s.lastLoot > s.vaultOpen
-      ? s.lastLoot
-      : s.vaultOpen;
-  return {
-    infiltrate: span(0, s.vaultReached),
-    crack: span(s.vaultReached, s.vaultOpen),
-    loot: span(s.vaultOpen, s.vaultOpen === null ? null : lootEnd),
-    getaway: span(lootEnd, end),
-  };
-}
-
 /** The result of a run that has ended, or null while it is still going. */
 export function resultOf(r: DryRun): RunResult | null {
   const s = r.state;
   if (s.status === RunStatus.Running) return null;
   return {
-    mode: r.opts.mode === 'rookie' ? 'rookie' : 'dry',
+    mode: r.opts.mode,
     buildingId: s.building.id,
     buildingName: s.building.name,
     entry: r.opts.entry,

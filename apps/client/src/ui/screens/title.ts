@@ -1,14 +1,18 @@
 // Title screen: logo, Play, Shop, Profile; this week's #1 take and how many crews have gone in.
-import type { WeekData } from '../../app/mock-week';
+import type { WeekInfo } from '../../app/week-data';
 import { formatMoney } from '../format';
 import { button, chrome, h, mount } from './dom';
 
 export type TitleModel = { top: string; crews: string };
 
-export function titleModel(w: WeekData): TitleModel {
+/** week is null while GET /week/current is still loading. */
+export function titleModel(w: WeekInfo | null): TitleModel {
+  if (w === null) return { top: '', crews: '' };
+  if (!w.online) return { top: w.note ?? '', crews: '' };
+  const crews = w.crews ?? 0;
   return {
-    top: `This week's #1: ${formatMoney(w.topTake)}`,
-    crews: `${w.crews.toLocaleString('en-US')} crews have gone in`,
+    top: w.topTake === null ? 'No take yet this week' : `This week's #1: ${formatMoney(w.topTake)}`,
+    crews: `${crews.toLocaleString('en-US')} ${crews === 1 ? 'crew has' : 'crews have'} gone in`,
   };
 }
 
@@ -27,6 +31,6 @@ export function renderTitle(root: HTMLElement, m: TitleModel, on: TitleActions):
       button('Shop', () => {}, { disabled: true, note: 'soon' }),
       button('Profile', on.profile),
     ),
-    h('p', 'ticker', h('b', '', m.top), ' · ', m.crews),
+    h('p', 'ticker', h('b', '', m.top), m.crews === '' ? '' : ' · ', m.crews),
   );
 }

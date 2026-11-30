@@ -1,6 +1,7 @@
 // Week screen: building name and art, floors with unlock countdowns, your practice best, the
 // friends practice board, the global board (top 10 + you), "Dry run" always, and "Take your shot"
-// Fri–Sun only. Week data is mocked until T15/T17.
+// Fri–Sun only, or "Shot taken: $X, rank #Y" once it is spent.
+import type { BoardEntry, BoardResponse, ResultsResponse } from '@one-job/shared';
 import type { Building } from '@one-job/sim';
 import {
   DAY_MS,
@@ -11,15 +12,23 @@ import {
   unlockedFloorCount,
   weekDay,
   weekStart,
-  withYou,
-  type WeekData,
-} from '../../app/mock-week';
+} from '../../app/calendar';
+import type { WeekInfo } from '../../app/week-data';
 import { formatMoney } from '../format';
 import { floorName } from '../hud-model';
 import { button, chrome, h, mount, rowEl } from './dom';
 
 export type FloorLine = { label: string; status: string; open: boolean };
 export type BoardLine = { rank: string; name: string; score: string; you: boolean };
+
+export type RankedLine = {
+  /** The button to offer: take the shot, resume a running one, or none. */
+  action: 'take' | 'resume' | null;
+  note: string;
+  /** "Shot taken: $X, rank #Y" once the shot is spent. */
+  taken: string | null;
+  debrief: boolean;
+};
 
 export type WeekModel = {
   name: string;
@@ -29,24 +38,102 @@ export type WeekModel = {
   best: string;
   hasBest: boolean;
   friends: BoardLine[];
+  friendsFoot: string | null;
   global: BoardLine[];
   you: string; // your line under the global board
-  ranked: { open: boolean; note: string };
+  ranked: RankedLine;
 };
 
-const line = (r: { rank: number; name: string; score: number; you: boolean }): BoardLine => ({
-  rank: `#${r.rank}`,
-  name: r.name,
-  score: formatMoney(r.score),
-  you: r.you,
+export type WeekView = {
+  info: WeekInfo;
+  global: BoardResponse | null;
+  friends: BoardResponse | null;
+  shot: ResultsResponse | null;
+  signedIn: boolean;
+};
+
+const line = (e: BoardEntry): BoardLine => ({
+  rank: `#${e.rank}`,
+  name: e.me ? 'You' : e.displayName,
+  score: formatMoney(e.score),
+  you: e.me,
 });
 
-export function weekModel(b: Building, w: WeekData, now: number, best: number | null): WeekModel {
-  const open = rankedOpen(now);
-  const rankedIn = weekStart(now) + RANKED_FROM_DAY * DAY_MS - now;
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/** What the shot area says: the window, the button, or the shot already taken. */
+export function rankedLine(v: WeekView, now: number): RankedLine {
+  const none = { taken: null, debrief: false };
+  if (!v.info.online) return { action: null, note: v.info.note ?? 'Offline', ...none };
+  const shot = v.shot;
+  if (shot !== null) {
+    const provisional = shot.final ? '' : ' (provisional)';
+    switch (shot.status) {
+      case 'started':
+        return { action: 'resume', note: 'Your shot is still on', ...none };
+      case 'finished': {
+        const rank = shot.provisionalRank === null ? '' : `, rank #${shot.provisionalRank}`;
+        const money = formatMoney(shot.claimedScore ?? 0);
+        return {
+          action: null,
+          note: 'Checking your run',
+          taken: `Shot taken: ${money}${rank}${provisional}`,
+          debrief: true,
+        };
+      }
+      case 'validated': {
+        const r = shot.result;
+        const text =
+          r === null ? 'Shot taken' : `Shot taken: ${formatMoney(r.score)}, rank #${r.rank}`;
+        return {
+          action: null,
+          note: shot.final ? 'Final result' : 'Results final on Monday',
+          taken: `${text}${provisional}`,
+          debrief: true,
+        };
+      }
+      case 'rejected':
+        return {
+          action: null,
+          note: 'Your run did not pass the server check',
+          taken: 'Shot taken: not counted',
+          debrief: false,
+        };
+      case 'voided':
+        return { action: null, note: 'Your shot was voided', taken: 'Shot voided', debrief: false };
+    }
+  }
+  if (!rankedOpen(now)) {
+    const opensIn = weekStart(now) + RANKED_FROM_DAY * DAY_MS - now;
+    const note =
+      opensIn > 0 ? `Ranked window opens in ${formatCountdown(opensIn)}` : 'Ranked window closed';
+    return { action: null, note, ...none };
+  }
+  return {
+    action: 'take',
+    note: v.signedIn ? 'One shot. No retries.' : 'Sign in to take it',
+    ...none,
+  };
+}
+
+function friendsFoot(v: WeekView): string | null {
+  if (v.friends === null) return v.info.online ? 'Board unavailable' : null;
+  if (!v.signedIn) return 'Sign in to add friends by code';
+  return v.friends.top.some((e) => !e.me) ? null : 'Add friends by code in Profile';
+}
+
+function youLine(v: WeekView): string {
+  const me = v.global?.me;
+  if (me !== undefined && me !== null) return `You: #${me.rank} · ${formatMoney(me.score)}`;
+  if (v.shot?.status === 'finished') return 'You: checking your run';
+  return 'You: no shot taken yet';
+}
+
+export function weekModel(b: Building, v: WeekView, now: number, best: number | null): WeekModel {
+  const week = v.info.number === null ? 'Practice' : `Week ${v.info.number}`;
   return {
     name: b.name,
-    week: `Week ${w.number} · ${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][weekDay(now)] ?? ''}`,
+    week: `${week} · ${DAYS[weekDay(now)] ?? ''}`,
     floors: floorUnlocks(b.unlockDay, now).map((u) => ({
       label: floorName(b, u.floor),
       status: u.open ? 'Open' : `Opens in ${formatCountdown(u.opensInMs)}`,
@@ -55,25 +142,47 @@ export function weekModel(b: Building, w: WeekData, now: number, best: number | 
     unlockedFloors: unlockedFloorCount(b.unlockDay, now),
     best: best === null ? 'No dry runs yet' : formatMoney(best),
     hasBest: best !== null,
-    friends: withYou(w.friends, best).map(line),
-    global: w.global.slice(0, 10).map(line),
-    you: 'You: no shot taken yet',
-    ranked: open
-      ? { open: true, note: 'Sign-in opens soon' }
-      : { open: false, note: `Ranked window opens in ${formatCountdown(rankedIn)}` },
+    friends: (v.friends?.top ?? []).map(line),
+    friendsFoot: friendsFoot(v),
+    global: (v.global?.top ?? []).slice(0, 10).map(line),
+    you: v.info.online ? youLine(v) : '',
+    ranked: rankedLine(v, now),
   };
 }
 
-export type WeekActions = { dryRun(): void; rookie(): void; profile(): void; back(): void };
+export type WeekActions = {
+  dryRun(): void;
+  takeShot(): void;
+  resumeShot(): void;
+  debrief(): void;
+  rookie(): void;
+  profile(): void;
+  back(): void;
+};
 
-function board(title: string, rows: BoardLine[], foot?: string): HTMLElement {
+function board(title: string, rows: BoardLine[], empty: string, foot: string | null): HTMLElement {
   return h(
     'div',
     'board',
     h('h3', '', title),
-    h('ol', '', ...rows.map((r) => rowEl(r.you ? 'row you' : 'row', r.rank, r.name, r.score))),
-    foot === undefined ? null : h('p', 'board-foot', foot),
+    rows.length === 0
+      ? h('p', 'board-empty', empty)
+      : h('ol', '', ...rows.map((r) => rowEl(r.you ? 'row you' : 'row', r.rank, r.name, r.score))),
+    foot === null || foot === '' ? null : h('p', 'board-foot', foot),
   );
+}
+
+function shotArea(m: WeekModel, on: WeekActions): (HTMLElement | null)[] {
+  const r = m.ranked;
+  if (r.action === 'take') return [button('Take your shot', on.takeShot, { note: r.note })];
+  if (r.action === 'resume') {
+    return [button('Resume your shot', on.resumeShot, { primary: true, note: r.note })];
+  }
+  return [
+    r.taken === null ? null : h('p', 'shot-taken', r.taken),
+    h('p', 'ranked-note', r.note),
+    r.debrief ? button('Debrief', on.debrief) : null,
+  ];
 }
 
 export function renderWeek(root: HTMLElement, m: WeekModel, on: WeekActions): void {
@@ -103,17 +212,15 @@ export function renderWeek(root: HTMLElement, m: WeekModel, on: WeekActions): vo
         h(
           'nav',
           'menu',
-          button('Dry run', on.dryRun, { primary: true }),
-          m.ranked.open
-            ? button('Take your shot', () => {}, { disabled: true, note: m.ranked.note })
-            : h('p', 'ranked-note', m.ranked.note),
+          button('Dry run', on.dryRun, { primary: m.ranked.action !== 'resume' }),
+          ...shotArea(m, on),
           button('Rookie job', on.rookie),
           button('Profile', on.profile),
           button('Back', on.back),
         ),
       ),
-      board('Friends · practice', m.friends),
-      board('Global · top 10', m.global, m.you),
+      board('Friends · practice', m.friends, 'No practice scores yet', m.friendsFoot),
+      board('Global · top 10', m.global, 'No validated shots yet', m.you),
     ),
   );
 }

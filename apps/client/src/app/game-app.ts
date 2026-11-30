@@ -1,9 +1,11 @@
-// Plays one practice run (dry run or rookie job) in the canvas: wires the fixed loop, input, sim
-// session, renderers, the pause menu and (rookie) the coach. The client only sends inputs and draws
+// Plays one run in the canvas: wires the fixed loop, input, the runner's sim session, renderers,
+// the pause menu (practice only) and (rookie) the coach. The client only sends inputs and draws
 // getView(); canReach is read for the cursor colour. When the run ends it reports the result.
+// Ranked runs have no pause menu: the sim stops while the tab is hidden and resumes when visible.
 import * as THREE from 'three';
 import { Gadget, SUB, canReach, toTile, type Building, type SimEvent } from '@one-job/sim';
-import { createDryRun, isOver, tickDryRun, type DryRunOpts } from '../game/dry-run';
+import { isOver } from '../game/dry-run';
+import type { Runner } from '../game/runner';
 import { resultOf, type RunResult } from '../game/result';
 import { guideHint } from '../game/rookie-guide';
 import { createInput } from '../game/input';
@@ -28,7 +30,8 @@ export type GameElements = {
   fps: HTMLElement | null; // null hides the FPS meter (production builds)
 };
 
-export type AppOptions = DryRunOpts & {
+export type AppOptions = {
+  runner: Runner;
   maskId: string; // equipped mask item id
   cameraCones: CameraConeMode; // hint by default; full with Scout Cam
   revealCode: boolean; // dev aid: show the next dial number on the HUD
@@ -64,13 +67,14 @@ export function startRunApp(
   scene.scene.add(level.object, props.object, actors.object, fx.object, cursor.object);
   const hud = createHud(el.hud);
   const overlay = createOverlay(el.overlay);
-  el.hud.dataset.mode = opts.mode ?? 'dry';
+  const runner = opts.runner;
+  el.hud.dataset.mode = runner.mode;
   const layer = el.canvas.parentElement ?? document.body;
   const coach = opts.guide === true ? createCoach(layer) : null;
   const noise = new NoiseMeter();
   const fps = el.fps === null ? null : createFpsMeter(el.fps);
 
-  let run = createDryRun(b, opts);
+  let run = runner.run;
   let paused = false;
   let snap = true; // jump the camera to the player on the first frame of a run
   let events: SimEvent[] = [];
@@ -79,13 +83,15 @@ export function startRunApp(
   const focus = new THREE.Vector3();
 
   const setPaused = (on: boolean): void => {
-    paused = on;
-    menu.show(on);
+    paused = on && runner.canPause;
+    menu.show(paused);
   };
   const restart = (): void => {
+    if (!runner.canPause) return;
     if (endTimer !== null) clearTimeout(endTimer);
     endTimer = null;
-    run = createDryRun(b, opts);
+    runner.restart();
+    run = runner.run;
     guideIndex = 0;
     setPaused(false);
     snap = true;
@@ -109,9 +115,10 @@ export function startRunApp(
   });
 
   const loop = startLoop({
-    isPaused: () => paused,
+    // A ranked run cannot pause, but the sim does not run while the tab is hidden.
+    isPaused: () => paused || (!runner.canPause && document.hidden),
     tick() {
-      events.push(...tickDryRun(run, input.sample()));
+      events.push(...runner.tick(input.sample()));
     },
     render(alpha, dtMs) {
       const view = run.cur;
@@ -148,7 +155,7 @@ export function startRunApp(
       );
       overlay.update(view);
       if (coach !== null) {
-        const hint = guideHint(guideIndex, view, b, opts.entry);
+        const hint = guideHint(guideIndex, view, b, run.opts.entry);
         guideIndex = hint.index;
         coach.update(hint);
       }

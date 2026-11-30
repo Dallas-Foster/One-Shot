@@ -14,6 +14,7 @@ import { findUser } from '../auth/users';
 import type { AppContext } from '../context';
 import { HttpError, parseBody } from '../http';
 import { loadBoard } from '../runs/boards';
+import { phaseMedians } from '../runs/medians';
 import {
   countRuns,
   findUserWeekRun,
@@ -57,12 +58,24 @@ export function boardRoutes(app: FastifyInstance, ctx: AppContext): void {
     if (week === undefined || run === undefined) {
       throw new HttpError(404, 'not_found', 'no shot that week');
     }
+    const { claimedScore, claimedTicks } = run;
+    const [crews, medians, provisionalRank] = await Promise.all([
+      countRuns(ctx.db, weekId, 'not-voided'),
+      phaseMedians(ctx.db, weekId),
+      claimedScore === null || claimedTicks === null
+        ? null
+        : rankAmongValidated(ctx.db, weekId, claimedScore, claimedTicks),
+    ]);
     const base = {
       weekId,
       runId: run.id,
       status: run.status,
       final: week.status === 'ranked',
-      claimedScore: run.claimedScore,
+      claimedScore,
+      claimedTicks,
+      provisionalRank,
+      crews,
+      medians,
     };
     if (run.status !== 'validated' || run.score === null || run.ticks === null) {
       return { ...base, result: null, above: null, top: null };

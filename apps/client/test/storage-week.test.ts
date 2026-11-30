@@ -1,17 +1,15 @@
-// T13: device storage (first visit, settings, practice best) and the mocked week calendar.
+// T13: device storage (first visit, settings, practice best) and the week calendar.
 import { describe, expect, it } from 'vitest';
 import {
   DAY_MS,
   atWeekDay,
   floorUnlocks,
   formatCountdown,
-  mockWeek,
   rankedOpen,
   unlockedFloorCount,
   weekDay,
   weekStart,
-  withYou,
-} from '../src/app/mock-week';
+} from '../src/app/calendar';
 import {
   DEFAULT_SETTINGS,
   isFirstVisit,
@@ -78,6 +76,9 @@ describe('storage', () => {
       setItem: () => {
         throw new Error('QuotaExceededError');
       },
+      removeItem: () => {
+        throw new Error('SecurityError');
+      },
     };
     expect(() => markRookieDone(broken)).not.toThrow();
     expect(() => saveSettings(broken, DEFAULT_SETTINGS)).not.toThrow();
@@ -85,7 +86,7 @@ describe('storage', () => {
   });
 });
 
-describe('mocked week', () => {
+describe('week calendar', () => {
   // Wednesday 2026-11-25 15:30 UTC; its week starts Monday 2026-11-23.
   const WED = Date.UTC(2026, 10, 25, 15, 30);
   const MON = Date.UTC(2026, 10, 23);
@@ -123,20 +124,5 @@ describe('mocked week', () => {
     expect(formatCountdown(3 * 3_600_000 + 12 * 60_000)).toBe('3h 12m');
     expect(formatCountdown(12 * 60_000)).toBe('12m');
     expect(formatCountdown(5_000)).toBe('<1m');
-  });
-
-  it('slots your practice best into the friends board by score', () => {
-    const rows = mockWeek().friends;
-    expect(withYou(rows, null).some((r) => r.you)).toBe(false);
-    const ranked = withYou(rows, 2_500);
-    expect(ranked.map((r) => r.rank)).toEqual([1, 2, 3, 4]);
-    expect(ranked[1]).toMatchObject({ name: 'You', score: 2_500, you: true });
-    expect(withYou(rows, 0).at(-1)?.you).toBe(true);
-  });
-
-  it('has a global top 10 in score order', () => {
-    const g = mockWeek().global;
-    expect(g).toHaveLength(10);
-    expect(g.map((r) => r.score)).toEqual([...g.map((r) => r.score)].sort((a, b) => b - a));
   });
 });

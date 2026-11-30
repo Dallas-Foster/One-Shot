@@ -11,7 +11,7 @@ import {
   type RunView,
 } from '@one-job/sim';
 import { createDryRun } from '../src/game/dry-run';
-import { phaseTicks, resultOf } from '../src/game/result';
+import { resultOf } from '../src/game/result';
 import { codeText, guideHint, reachedStep } from '../src/game/rookie-guide';
 import { rookieBuilding } from './helpers';
 
@@ -66,41 +66,7 @@ describe('rookie guide', () => {
 });
 
 describe('run result', () => {
-  it('splits a run into infiltrate, crack, loot and getaway', () => {
-    expect(
-      phaseTicks({
-        vaultReached: 300,
-        vaultOpen: 420,
-        lastLoot: 500,
-        end: 900,
-        leftInVault: 0,
-        lossReason: null,
-      }),
-    ).toEqual({ infiltrate: 300, crack: 120, loot: 80, getaway: 400 });
-    // Never reached the vault: only the end is known.
-    expect(
-      phaseTicks({
-        vaultReached: null,
-        vaultOpen: null,
-        lastLoot: 200,
-        end: 600,
-        leftInVault: 0,
-        lossReason: 'caught',
-      }),
-    ).toEqual({ infiltrate: null, crack: null, loot: null, getaway: null });
-    // Loot picked up before the vault opened does not count as the loot phase.
-    expect(
-      phaseTicks({
-        vaultReached: 100,
-        vaultOpen: 200,
-        lastLoot: 50,
-        end: 400,
-        leftInVault: 0,
-        lossReason: null,
-      }),
-    ).toEqual({ infiltrate: 100, crack: 100, loot: 0, getaway: 200 });
-  });
-
+  // phaseTicks moved to packages/shared (tested in packages/shared/test/phases-friends.test.ts).
   it('is null while running, then reads score and status from the sim state', () => {
     const r = createDryRun(b, { seed: 1, entry: 0, unlockedFloors: 1, mode: 'rookie' });
     expect(r.opts.mode).toBe('rookie');

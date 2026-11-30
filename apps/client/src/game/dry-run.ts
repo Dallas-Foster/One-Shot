@@ -1,6 +1,6 @@
-// A practice run in the browser (dry run or rookie job): the sim state, every input sent (for
-// replays and practice scores later) and the last two views for interpolation. The client only
-// feeds inputs and reads views.
+// One run's sim session in the browser (rookie job, dry run, or a ranked shot via runner.ts): the
+// sim state, every input sent (dry-run submissions and ranked uploads) and the last two views for
+// interpolation. The client only feeds inputs and reads views.
 import {
   createRun,
   getView,
@@ -23,14 +23,14 @@ export type DryRun = {
   cur: RunView;
 };
 
-/** Practice modes the client runs locally. Ranked runs go through the server runner (T17). */
+/** Practice modes: played locally, nothing at stake. */
 export type PracticeMode = Exclude<RunMode, 'ranked'>;
 
 export type DryRunOpts = {
   seed: number;
   entry: number;
   unlockedFloors: number;
-  mode?: PracticeMode; // default 'dry'
+  mode?: RunMode; // default 'dry'
 };
 
 export function createDryRun(b: Building, o: DryRunOpts): DryRun {

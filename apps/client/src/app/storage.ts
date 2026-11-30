@@ -1,11 +1,13 @@
-// What the client keeps on this device before accounts exist (T14/T17): whether the rookie job
-// has been played, settings, and the practice best per building. Values are parsed defensively:
-// storage can be edited by hand or blocked entirely (private windows).
+// What the client keeps on this device: whether the rookie job has been played, settings, the
+// practice best per building (session.ts keeps the session token, pending.ts an unsent ranked
+// finish). Values are parsed defensively: storage can be edited by hand or blocked entirely
+// (private windows).
 import type { RunResult } from '../game/result';
 
 export type KeyValueStore = {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
+  removeItem(key: string): void;
 };
 
 export type Settings = {
@@ -41,14 +43,25 @@ export function memoryStore(): KeyValueStore {
     setItem: (k, v) => {
       m.set(k, v);
     },
+    removeItem: (k) => {
+      m.delete(k);
+    },
   };
 }
 
-function safeSet(store: KeyValueStore, key: string, value: string): void {
+export function safeSet(store: KeyValueStore, key: string, value: string): void {
   try {
     store.setItem(key, value);
   } catch {
     // Quota or blocked storage: the game still runs, it just forgets.
+  }
+}
+
+export function safeRemove(store: KeyValueStore, key: string): void {
+  try {
+    store.removeItem(key);
+  } catch {
+    // Blocked storage: nothing to remove.
   }
 }
 

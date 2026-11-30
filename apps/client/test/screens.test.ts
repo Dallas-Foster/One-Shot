@@ -1,13 +1,15 @@
 // T13: what each screen shows, from its pure model function (the DOM renderers just lay it out).
 import { describe, expect, it } from 'vitest';
-import { DAY_MS, mockWeek, weekStart } from '../src/app/mock-week';
+import type { BoardEntry, BoardResponse } from '@one-job/shared';
+import { DAY_MS, weekStart } from '../src/app/calendar';
+import { offlineWeek, type WeekInfo } from '../src/app/week-data';
 import type { RunResult } from '../src/game/result';
 import { debriefModel, debriefTip } from '../src/ui/screens/debrief';
 import { entryModel } from '../src/ui/screens/entry';
 import { resultsModel, splitLines } from '../src/ui/screens/results';
 import { settingsModel } from '../src/ui/screens/settings';
 import { titleModel } from '../src/ui/screens/title';
-import { weekModel } from '../src/ui/screens/week';
+import { weekModel, type WeekView } from '../src/ui/screens/week';
 import { building1 } from './helpers';
 
 const base: RunResult = {
@@ -25,41 +27,115 @@ const base: RunResult = {
   leftInVault: 0,
   vaultOpened: true,
 };
-const W = mockWeek();
+const INFO: WeekInfo = {
+  online: true,
+  number: 12,
+  buildingId: 'building-001',
+  crews: 18_402,
+  topTake: 6_020,
+  note: null,
+};
 const MON = weekStart(Date.UTC(2026, 10, 25));
+
+const entry = (rank: number, name: string, score: number, me = false): BoardEntry => ({
+  rank,
+  displayName: name,
+  score,
+  ticks: 3000,
+  isFounder: false,
+  mask: null,
+  me,
+});
+const boardOf = (top: BoardEntry[], extra: Partial<BoardResponse> = {}): BoardResponse => ({
+  weekId: 12,
+  scope: 'global',
+  board: 'ranked',
+  total: top.length,
+  top,
+  around: [],
+  me: top.find((e) => e.me) ?? null,
+  ...extra,
+});
+const GLOBAL = boardOf(
+  Array.from({ length: 12 }, (_, i) => entry(i + 1, `crew${i}`, 6_020 - i * 100)),
+);
+const view = (over: Partial<WeekView> = {}): WeekView => ({
+  info: INFO,
+  global: GLOBAL,
+  friends: boardOf([entry(1, 'quietcarl', 3_480), entry(2, 'Me', 2_500, true)], {
+    scope: 'friends',
+    board: 'practice',
+  }),
+  shot: null,
+  signedIn: true,
+  ...over,
+});
 
 describe('title', () => {
   it("shows this week's #1 take and the crew count", () => {
-    expect(titleModel(W)).toEqual({
+    expect(titleModel(INFO)).toEqual({
       top: "This week's #1: $6.02M",
       crews: '18,402 crews have gone in',
     });
+    expect(titleModel({ ...INFO, topTake: null, crews: 1 })).toEqual({
+      top: 'No take yet this week',
+      crews: '1 crew has gone in',
+    });
+  });
+
+  it('says why when offline, and nothing while loading', () => {
+    expect(titleModel(offlineWeek())).toEqual({ top: 'Offline: practice only', crews: '' });
+    expect(titleModel(null)).toEqual({ top: '', crews: '' });
   });
 });
 
 describe('week', () => {
   it('shows floors with countdowns and no ranked shot before Friday', () => {
-    const m = weekModel(building1(), W, MON + DAY_MS + 3_600_000, null); // Tue 01:00
+    const m = weekModel(building1(), view(), MON + DAY_MS + 3_600_000, null); // Tue 01:00
     expect(m.name).toBe('Copperline Savings Bank');
-    expect(m.week).toBe('Week 1 · Tue');
+    expect(m.week).toBe('Week 12 · Tue');
     expect(m.floors.map((f) => f.status)).toEqual(['Open', 'Open', 'Opens in 23h 0m']);
     expect(m.unlockedFloors).toBe(2);
     expect(m.best).toBe('No dry runs yet');
-    expect(m.ranked).toEqual({ open: false, note: 'Ranked window opens in 2d 23h' });
+    expect(m.ranked).toMatchObject({ action: null, note: 'Ranked window opens in 2d 23h' });
     expect(m.global).toHaveLength(10);
-    expect(m.friends.some((r) => r.you)).toBe(false);
+    expect(m.global[0]).toEqual({ rank: '#1', name: 'crew0', score: '$6.02M', you: false });
+    expect(m.you).toBe('You: no shot taken yet');
   });
 
-  it('offers the shot Friday to Sunday and puts your best on the friends board', () => {
-    const m = weekModel(building1(), W, MON + 5 * DAY_MS, 2_500);
-    expect(m.ranked.open).toBe(true);
+  it('shows the friends practice board with you on it', () => {
+    const m = weekModel(building1(), view(), MON + 5 * DAY_MS, 2_500);
     expect(m.best).toBe('$2.50M');
-    expect(m.friends.find((r) => r.you)).toEqual({
-      rank: '#2',
-      name: 'You',
-      score: '$2.50M',
-      you: true,
+    expect(m.friends).toEqual([
+      { rank: '#1', name: 'quietcarl', score: '$3.48M', you: false },
+      { rank: '#2', name: 'You', score: '$2.50M', you: true },
+    ]);
+    expect(m.friendsFoot).toBeNull();
+    const alone = view({ friends: boardOf([entry(1, 'Me', 900, true)], { scope: 'friends' }) });
+    expect(weekModel(building1(), alone, MON, null).friendsFoot).toBe(
+      'Add friends by code in Profile',
+    );
+  });
+
+  it('offers the shot Friday to Sunday, asking guests to sign in', () => {
+    const fri = MON + 4 * DAY_MS + 60_000;
+    expect(weekModel(building1(), view(), fri, null).ranked).toMatchObject({
+      action: 'take',
+      note: 'One shot. No retries.',
     });
+    expect(weekModel(building1(), view({ signedIn: false }), fri, null).ranked).toMatchObject({
+      action: 'take',
+      note: 'Sign in to take it',
+    });
+  });
+
+  it('plays offline with the local calendar and no boards', () => {
+    const v = view({ info: offlineWeek(), global: null, friends: null });
+    const m = weekModel(building1(), v, MON + 5 * DAY_MS, null);
+    expect(m.week).toBe('Practice · Sat');
+    expect(m.ranked).toMatchObject({ action: null, note: 'Offline: practice only' });
+    expect(m.global).toEqual([]);
+    expect(m.you).toBe('');
   });
 });
 
@@ -133,10 +209,11 @@ describe('debrief', () => {
     expect(debriefTip(base)).toContain('faster');
   });
 
-  it('lists each phase with your time and placeholders for the boards', () => {
+  it('lists each phase with your time; rivals only come with a ranked shot', () => {
     const m = debriefModel({ ...base, leftInVault: 1_250 });
     expect(m.phases[0]).toEqual({ label: 'Infiltrate', you: '0:40', above: '—', top: '—' });
     expect(m.left).toBe('$1.25M');
+    expect(m.foot).toContain('after your ranked shot');
   });
 });
 

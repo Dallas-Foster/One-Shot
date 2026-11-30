@@ -3,10 +3,16 @@
 //
 //   Boot → (first visit) Rookie job → Results (practice) → Week
 //   Boot → Title → Week → Entry select → Dry run → Dry results → Week (or Debrief → Week)
-//   Title | Week → Profile (settings) → back
-// Ranked screens (sign-in gate, walk-in, ranked results, share card) arrive with T17.
+//   Week (Fri–Sun) → Sign-in gate → Walk-in → Ranked run → Ranked results → Debrief → Week
+//   Boot (a shot still running on the server) → Resume → Ranked run
+//   Title | Week → Profile (settings, friends) → back; Profile → Sign-in gate → Profile
+import type { RankedRunInfo } from '@one-job/shared';
 import type { PracticeMode } from '../game/dry-run';
 import type { RunResult } from '../game/result';
+import type { StoredInputs } from '../game/runner';
+
+/** A ranked shot to play: fresh (no stored inputs) or resumed from the server's inputs. */
+export type Shot = { info: RankedRunInfo; stored: StoredInputs | null };
 
 export type Screen =
   | { name: 'boot' }
@@ -16,10 +22,18 @@ export type Screen =
   | { name: 'run'; mode: PracticeMode; entry: number }
   | { name: 'results'; result: RunResult }
   | { name: 'debrief'; result: RunResult }
-  | { name: 'settings'; back: MenuScreen };
+  | { name: 'settings'; back: MenuScreen }
+  | { name: 'signIn'; back: SignInBack; then: 'walkIn' | 'back' }
+  | { name: 'walkIn' }
+  | { name: 'resume'; shot: Shot }
+  | { name: 'ranked'; shot: Shot }
+  | { name: 'rankedResults'; result: RunResult; info: RankedRunInfo }
+  | { name: 'rankedDebrief'; weekId: number; back: RankedDebriefBack };
 
 /** Screens that settings can be opened from and return to. */
 export type MenuScreen = Extract<Screen, { name: 'title' | 'week' }>;
+export type SignInBack = Extract<Screen, { name: 'week' | 'settings' }>;
+export type RankedDebriefBack = Extract<Screen, { name: 'week' | 'rankedResults' }>;
 
 export type Action =
   | { type: 'booted'; firstVisit: boolean }
@@ -28,16 +42,23 @@ export type Action =
   | { type: 'dryRun' } // week → entry select
   | { type: 'pickEntry'; entry: number }
   | { type: 'runEnded'; result: RunResult }
-  | { type: 'quitRun' } // pause menu
+  | { type: 'quitRun' } // pause menu (practice only)
   | { type: 'retry' } // results → the same run again
   | { type: 'debrief' }
   | { type: 'continue' } // results → week
   | { type: 'settings' }
-  | { type: 'back' }; // Esc or a back button
+  | { type: 'back' } // Esc or a back button
+  | { type: 'takeShot'; signedIn: boolean } // week, Fri–Sun
+  | { type: 'signIn' } // profile → sign-in gate
+  | { type: 'signedIn' }
+  | { type: 'shotStarted'; shot: Shot } // walk-in hold confirmed and the server spent the shot
+  | { type: 'shotFound'; shot: Shot } // a started shot is waiting on the server
+  | { type: 'shotDebrief'; weekId: number }; // week → this week's ranked debrief
 
 export const BOOT: Screen = { name: 'boot' };
 const TITLE: Screen = { name: 'title' };
 const WEEK: Screen = { name: 'week' };
+const WALK_IN: Screen = { name: 'walkIn' };
 export const ROOKIE_RUN: Screen = { name: 'run', mode: 'rookie', entry: 0 };
 
 export function transition(s: Screen, a: Action): Screen {
@@ -48,12 +69,19 @@ export function transition(s: Screen, a: Action): Screen {
       if (a.type === 'play') return WEEK;
       if (a.type === 'rookie') return ROOKIE_RUN;
       if (a.type === 'settings') return { name: 'settings', back: { name: 'title' } };
+      if (a.type === 'shotFound') return { name: 'resume', shot: a.shot };
       return s;
     case 'week':
       if (a.type === 'dryRun') return { name: 'entry' };
       if (a.type === 'rookie') return ROOKIE_RUN;
       if (a.type === 'settings') return { name: 'settings', back: { name: 'week' } };
       if (a.type === 'back') return TITLE;
+      if (a.type === 'takeShot') {
+        return a.signedIn ? WALK_IN : { name: 'signIn', back: { name: 'week' }, then: 'walkIn' };
+      }
+      if (a.type === 'shotFound') return { name: 'resume', shot: a.shot };
+      if (a.type === 'shotDebrief')
+        return { name: 'rankedDebrief', weekId: a.weekId, back: { name: 'week' } };
       return s;
     case 'entry':
       if (a.type === 'pickEntry') return { name: 'run', mode: 'dry', entry: a.entry };
@@ -64,7 +92,9 @@ export function transition(s: Screen, a: Action): Screen {
       if (a.type === 'quitRun') return WEEK;
       return s;
     case 'results':
-      if (a.type === 'retry') return { name: 'run', mode: s.result.mode, entry: s.result.entry };
+      if (a.type === 'retry' && s.result.mode !== 'ranked') {
+        return { name: 'run', mode: s.result.mode, entry: s.result.entry };
+      }
       if (a.type === 'debrief' && s.result.mode === 'dry') {
         return { name: 'debrief', result: s.result };
       }
@@ -75,6 +105,29 @@ export function transition(s: Screen, a: Action): Screen {
       if (a.type === 'back') return { name: 'results', result: s.result };
       return s;
     case 'settings':
+      if (a.type === 'signIn') return { name: 'signIn', back: s, then: 'back' };
+      return a.type === 'back' ? s.back : s;
+    case 'signIn':
+      if (a.type === 'signedIn') return s.then === 'walkIn' ? WALK_IN : s.back;
+      return a.type === 'back' ? s.back : s;
+    case 'walkIn':
+      if (a.type === 'shotStarted') return { name: 'ranked', shot: a.shot };
+      return a.type === 'back' ? WEEK : s;
+    case 'resume':
+      // The shot is spent: the only way is on.
+      return a.type === 'shotStarted' ? { name: 'ranked', shot: a.shot } : s;
+    case 'ranked':
+      // No pause menu and no quitting; the result goes to the ranked results screen.
+      if (a.type === 'runEnded') {
+        return { name: 'rankedResults', result: a.result, info: s.shot.info };
+      }
+      return s;
+    case 'rankedResults':
+      if (a.type === 'debrief') return { name: 'rankedDebrief', weekId: s.info.weekId, back: s };
+      if (a.type === 'continue' || a.type === 'back') return WEEK;
+      return s;
+    case 'rankedDebrief':
+      if (a.type === 'continue') return WEEK;
       return a.type === 'back' ? s.back : s;
   }
 }

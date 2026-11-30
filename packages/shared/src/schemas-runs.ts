@@ -208,6 +208,18 @@ export const Rival = z.object({
 });
 export type Rival = z.infer<typeof Rival>;
 
+/**
+ * The week's median ticks per phase over validated runs that reached it (phases.ts phaseTicks);
+ * null while no validated run has. The share card colours each phase against these.
+ */
+export const PhaseMedians = z.object({
+  infiltrate: tick.nullable(),
+  crack: tick.nullable(),
+  loot: tick.nullable(),
+  getaway: tick.nullable(),
+});
+export type PhaseMedians = z.infer<typeof PhaseMedians>;
+
 /** GET /results/:weekId/me. 404 when the caller took no shot that week. */
 export const ResultsResponse = z.object({
   weekId,
@@ -216,6 +228,13 @@ export const ResultsResponse = z.object({
   /** The week is ranked: ranks will not change any more. */
   final: z.boolean(),
   claimedScore: nat.nullable(),
+  /** Claimed ticks (null before the run finished). */
+  claimedTicks: tick.nullable(),
+  /** Where the claim sits among validated runs: shown while the run awaits validation. */
+  provisionalRank: int.positive().nullable(),
+  /** Ranked shots this week, voided runs excluded ("#312 of 18,402"). */
+  crews: nat,
+  medians: PhaseMedians,
   /** Set once the run is validated. */
   result: z
     .object({

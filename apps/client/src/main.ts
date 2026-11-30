@@ -5,9 +5,12 @@
 // ?first=1 (replay the first-visit flow), ?screen=title|week|entry|settings (dev builds: open that
 // screen as a returning player), ?mask=<item id> (equipped mask until profiles exist),
 // ?cams=hint|full|off (camera cones; full previews the Scout Cam reward), ?zoom=0|1|2.
+// ?magic=<token> is the sign-in link from the email; it is removed from the address bar at once.
+// The API lives at VITE_API_URL (default http://127.0.0.1:8787 in dev, same origin /api otherwise).
 import './style.css';
 import './ui/styles.css';
 import './ui/screens/screens.css';
+import './ui/screens/ranked.css';
 import { DEV_STARTS, startApp, type DevStart } from './app/app';
 import { browserStore } from './app/storage';
 import type { CameraConeMode } from './render/fx';
@@ -34,6 +37,22 @@ function byId<T extends HTMLElement>(id: string, type: { new (): T }): T {
   return el;
 }
 
+/** Read ?magic= and drop it from the address bar, so a reload or a shared URL never reuses it. */
+function takeMagicToken(params: URLSearchParams): string | null {
+  const token = params.get('magic');
+  if (token === null) return null;
+  const url = new URL(window.location.href);
+  url.searchParams.delete('magic');
+  window.history.replaceState(null, '', url);
+  return token;
+}
+
+function apiUrl(): string {
+  const configured = import.meta.env.VITE_API_URL;
+  if (configured !== undefined && configured !== '') return configured;
+  return import.meta.env.DEV ? 'http://127.0.0.1:8787' : '/api';
+}
+
 function boot(): void {
   const params = new URLSearchParams(window.location.search);
   const day = intParam(params, 'day');
@@ -47,6 +66,8 @@ function boot(): void {
       fps: import.meta.env.DEV ? byId('fps', HTMLElement) : null,
     },
     {
+      apiUrl: apiUrl(),
+      magicToken: takeMagicToken(params),
       seed: intParam(params, 'seed') ?? 1,
       maskId: params.get('mask') ?? DEFAULT_MASK,
       cameraCones: cameraConeMode(params.get('cams')),

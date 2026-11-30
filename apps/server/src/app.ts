@@ -14,6 +14,7 @@ import { installErrorHandler } from './http';
 import { createValidator } from './jobs/validate';
 import { boardRoutes } from './routes/boards';
 import { dryRoutes } from './routes/dry';
+import { friendRoutes } from './routes/friends';
 import { rankedRoutes } from './routes/ranked';
 import { createBuildingCache } from './weeks/building-cache';
 import { authRoutes } from './routes/auth';
@@ -93,5 +94,6 @@ export async function buildAppWithContext(
   rankedRoutes(app, ctx);
   dryRoutes(app, ctx);
   boardRoutes(app, ctx);
+  friendRoutes(app, ctx);
   return { app, ctx };
 }

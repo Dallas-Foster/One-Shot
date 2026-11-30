@@ -1,7 +1,14 @@
 // T13: the screen flow state machine (docs/spec-client.md, Screens and flow).
 import { describe, expect, it } from 'vitest';
 import { DEV_STARTS } from '../src/app/app';
-import { BOOT, ROOKIE_RUN, transition, type Action, type Screen } from '../src/app/state';
+import {
+  BOOT,
+  ROOKIE_RUN,
+  transition,
+  type Action,
+  type Screen,
+  type Shot,
+} from '../src/app/state';
 import type { RunResult } from '../src/game/result';
 
 const result = (mode: 'rookie' | 'dry', entry = 1): RunResult => ({
@@ -98,5 +105,78 @@ describe('screen flow', () => {
       const s = play(BOOT, { type: 'booted', firstVisit: false }, ...actions);
       expect(s.name).toBe(name);
     }
+  });
+});
+
+const shot: Shot = {
+  info: {
+    runId: '6f1c2a4e-8b7d-4c3a-9e2f-1a2b3c4d5e6f',
+    weekId: 12,
+    entry: 1,
+    seed: 9,
+    unlockedFloors: 3,
+    buildingId: 'building-001',
+    buildingVersion: 1,
+  },
+  stored: null,
+};
+
+describe('ranked flow (T17)', () => {
+  it('goes week → sign-in gate → walk-in → shot → ranked results → debrief → week', () => {
+    const gate = transition({ name: 'week' }, { type: 'takeShot', signedIn: false });
+    expect(gate).toEqual({ name: 'signIn', back: { name: 'week' }, then: 'walkIn' });
+    const walkIn = transition(gate, { type: 'signedIn' });
+    expect(walkIn).toEqual({ name: 'walkIn' });
+    const run = transition(walkIn, { type: 'shotStarted', shot });
+    expect(run).toEqual({ name: 'ranked', shot });
+    const r = { ...result('dry'), mode: 'ranked' as const };
+    const res = transition(run, { type: 'runEnded', result: r });
+    expect(res).toEqual({ name: 'rankedResults', result: r, info: shot.info });
+    const debrief = transition(res, { type: 'debrief' });
+    expect(debrief).toEqual({ name: 'rankedDebrief', weekId: 12, back: res });
+    expect(transition(debrief, { type: 'back' })).toBe(res);
+    expect(transition(debrief, { type: 'continue' })).toEqual({ name: 'week' });
+    expect(transition(res, { type: 'retry' })).toBe(res); // one shot
+  });
+
+  it('skips the gate when signed in, and walks back out before the hold', () => {
+    expect(transition({ name: 'week' }, { type: 'takeShot', signedIn: true })).toEqual({
+      name: 'walkIn',
+    });
+    expect(transition({ name: 'walkIn' }, { type: 'back' })).toEqual({ name: 'week' });
+  });
+
+  it('has no way out of a ranked run but the end', () => {
+    const run: Screen = { name: 'ranked', shot };
+    for (const a of [{ type: 'back' }, { type: 'quitRun' }, { type: 'retry' }] as Action[]) {
+      expect(transition(run, a)).toBe(run);
+    }
+  });
+
+  it('offers a started shot for resume from the title or week, and only resumes', () => {
+    const resume = transition({ name: 'title' }, { type: 'shotFound', shot });
+    expect(resume).toEqual({ name: 'resume', shot });
+    expect(transition({ name: 'week' }, { type: 'shotFound', shot })).toEqual(resume);
+    expect(transition(resume, { type: 'back' })).toBe(resume);
+    expect(transition(resume, { type: 'shotStarted', shot })).toEqual({ name: 'ranked', shot });
+    // Never in the middle of a practice run.
+    const dry: Screen = { name: 'run', mode: 'dry', entry: 0 };
+    expect(transition(dry, { type: 'shotFound', shot })).toBe(dry);
+  });
+
+  it('signs in from the profile and returns there', () => {
+    const profile = transition({ name: 'title' }, { type: 'settings' });
+    const gate = transition(profile, { type: 'signIn' });
+    expect(gate).toEqual({ name: 'signIn', back: profile, then: 'back' });
+    expect(transition(gate, { type: 'signedIn' })).toBe(profile);
+    expect(transition(gate, { type: 'back' })).toBe(profile);
+  });
+
+  it("opens this week's ranked debrief from the week screen", () => {
+    expect(transition({ name: 'week' }, { type: 'shotDebrief', weekId: 12 })).toEqual({
+      name: 'rankedDebrief',
+      weekId: 12,
+      back: { name: 'week' },
+    });
   });
 });

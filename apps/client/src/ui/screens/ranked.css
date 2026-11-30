@@ -1,0 +1,125 @@
+/* T17 screens: sign-in gate, walk-in (hold to confirm), ranked results' share card, profile
+   friends, and small shared bits (text inputs, form status, empty boards). Imported after
+   screens.css. */
+
+/* ── Forms ────────────────────────────────────────────────────────────────── */
+.text-input {
+  min-width: 0;
+  padding: calc(var(--px) * 3) calc(var(--px) * 5);
+  font: calc(var(--px) * 10) / 1.2 var(--body);
+  color: var(--cream);
+  background: rgb(4 5 8 / 85%);
+  border: calc(var(--px) * 2) solid #8d96a4;
+  box-shadow: 0 0 0 var(--px) var(--ink);
+  -webkit-font-smoothing: none;
+}
+.text-input:focus-visible {
+  outline: calc(var(--px) * 2) solid var(--sodium);
+  outline-offset: var(--px);
+}
+.sign-in-form,
+.friend-form {
+  display: flex;
+  gap: calc(var(--px) * 4);
+  align-items: stretch;
+}
+.sign-in-form .text-input {
+  width: calc(var(--px) * 180);
+}
+.form-status {
+  max-width: calc(var(--px) * 280);
+  color: #b9b2a3;
+}
+.form-status.error {
+  color: #ff6a5a;
+}
+.board-empty {
+  padding: calc(var(--px) * 3);
+  color: #9c968a;
+  background: var(--panel);
+}
+.shot-taken {
+  font-family: var(--display);
+  color: var(--sodium);
+  text-align: center;
+}
+
+/* ── Walk-in ──────────────────────────────────────────────────────────────── */
+.screen-walk-in .entries .btn {
+  min-width: calc(var(--px) * 100);
+}
+.entry-pick.picked {
+  outline: calc(var(--px) * 2) solid var(--teal);
+  outline-offset: calc(var(--px) * 2);
+}
+.chrome.one-shot {
+  font-size: calc(var(--px) * 28);
+}
+.hold {
+  --hold: 0;
+  position: relative;
+  overflow: hidden;
+  min-width: calc(var(--px) * 180);
+  padding: calc(var(--px) * 8) calc(var(--px) * 16);
+  touch-action: none;
+  user-select: none;
+}
+.hold-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  transform: scaleX(var(--hold));
+  background: linear-gradient(180deg, #ff8a7a 0%, var(--alarm) 60%, #8a1414 100%);
+}
+.hold-label {
+  position: relative;
+}
+.live-counter {
+  color: var(--cream);
+}
+
+/* ── Share card ───────────────────────────────────────────────────────────── */
+.share-card {
+  margin: 0;
+  padding: calc(var(--px) * 4) calc(var(--px) * 8);
+  font: calc(var(--px) * 10) / 1.4 var(--body);
+  color: var(--cream);
+  text-align: left;
+  white-space: pre;
+  background: rgb(4 5 8 / 85%);
+  border-left: calc(var(--px) * 2) solid var(--sodium);
+  user-select: all;
+}
+
+/* ── Profile: friends ─────────────────────────────────────────────────────── */
+.friends {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--px) * 4);
+  width: calc(var(--px) * 220);
+}
+.friend-code b {
+  font-family: var(--display);
+  letter-spacing: calc(var(--px) * 2);
+  color: var(--sodium);
+  user-select: all;
+}
+.friend-form .text-input {
+  flex: 1;
+  text-transform: uppercase;
+  letter-spacing: calc(var(--px) * 2);
+}
+.friend-form .btn {
+  padding: calc(var(--px) * 3) calc(var(--px) * 8);
+  font-size: calc(var(--px) * 12);
+}
+.friend-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: calc(var(--px) * 90);
+  overflow-y: auto;
+}
+.friend-list .row {
+  grid-template-columns: 1fr;
+}

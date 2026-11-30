@@ -3,10 +3,11 @@ import { RunStatus, TICK_HZ, scoreFor, type RunView } from '@one-job/sim';
 
 export const GADGET_NAMES: readonly string[] = ['none', 'Decoy', 'EMP', 'Smoke', 'Cutter'];
 
-/** 850 → "$850K", 4180 → "$4.18M". */
+/** 850 → "$850K", 4180 → "$4.18M", 1045 → "$1.05M" (half up, in integers: no float drift). */
 export function formatMoney(thousands: number): string {
-  if (thousands >= 1000) return `$${(thousands / 1000).toFixed(2)}M`;
-  return `$${thousands}K`;
+  if (thousands < 1000) return `$${thousands}K`;
+  const tenK = Math.round(thousands / 10); // $10K steps = hundredths of a million
+  return `$${Math.trunc(tenK / 100)}.${String(tenK % 100).padStart(2, '0')}M`;
 }
 
 /** Ticks as m:ss, rounding up so 0:00 means time is up. */

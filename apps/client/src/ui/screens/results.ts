@@ -1,5 +1,5 @@
 // Results after a practice run (dry run or rookie job): big dollar figure, escaped / caught, Clean
-// badge, practice best, split times. Ranked results (provisional rank, share) arrive with T17.
+// badge, practice best and practice rank, split times. Ranked results: ranked-results.ts.
 import { CAUGHT_KEEP_PCT, CLEAN_ESCAPE_PCT } from '@one-job/sim';
 import { PHASES, type PhaseName, type RunResult } from '../../game/result';
 import { formatClock, formatMoney } from '../format';
@@ -21,6 +21,8 @@ export type ResultsModel = {
   clean: boolean;
   detail: string;
   best: string;
+  /** Practice board line once POST /runs/dry answers ('' when not submitted). */
+  rank: string;
   splits: Split[];
   rookie: boolean;
 };
@@ -41,8 +43,11 @@ function detailOf(r: RunResult): string {
   return `${bags} out · spotted, so no Clean bonus`;
 }
 
-/** prevBest is the practice best before this run (null if this was the first). */
-export function resultsModel(r: RunResult, prevBest: number | null): ResultsModel {
+/**
+ * prevBest is the practice best before this run (null if this was the first); rank is the line
+ * about the practice board, once the server has answered.
+ */
+export function resultsModel(r: RunResult, prevBest: number | null, rank = ''): ResultsModel {
   const rookie = r.mode === 'rookie';
   let best: string;
   if (rookie) best = 'Instant practice score';
@@ -56,6 +61,7 @@ export function resultsModel(r: RunResult, prevBest: number | null): ResultsMode
     clean: r.escaped && r.clean && r.carried > 0,
     detail: detailOf(r),
     best,
+    rank,
     splits: splitLines(r),
     rookie,
   };
@@ -80,6 +86,7 @@ export function renderResults(root: HTMLElement, m: ResultsModel, on: ResultsAct
     m.clean ? h('p', 'badge-clean', 'CLEAN') : null,
     h('p', 'detail', m.detail),
     h('p', 'best', m.best),
+    m.rank === '' ? null : h('p', 'form-status', m.rank),
     h('ul', 'splits', ...m.splits.map((s) => rowEl('row', s.label, s.time))),
     h('nav', 'menu menu-row', ...buttons),
   );
