@@ -54,7 +54,7 @@ Title → Shop | Profile (masks, friend code, settings)
 | Rookie job | 60-second scripted mini-building teaching move, sneak, a door, one guard, the vault lock, one bag, the exit. Ends with an instant practice score |
 | Walk-in | Entry point, equipped mask, "ONE SHOT. Ready?" with a 3-second hold-to-confirm, live counter ("18,402 crews have gone in this week. #1: $6.02M") |
 | HUD | Heat bar, police clock (appears when started), bags and carried value, gadget slots with charges, noise indicator, floor name. At the vault door: the lock (`ui/lock-ring.ts`, an SVG of three rings and the marker; the active ring is drawn between the last two views, solved rings glow green) and the keys to press |
-| Results | Big dollar figure, escaped / caught, Clean badge, provisional rank, split times; buttons: share, debrief, back |
+| Results | Big score in whole dollars, with its working underneath ("$864,000 kept × 70% for 3:00"), escaped / caught, Clean badge, provisional rank, split times; buttons: share, debrief, back. The phase times always add up to the run: a run that skips the vault is infiltrate (to the last bag) then getaway; time at a lock that never opened is crack |
 | Debrief | Per phase: your time vs the player above you vs #1; money left in the vault; the free tip first ("Practise the vault lock in dry runs"), then any relevant cosmetic, never a power item |
 | Shop | Masks grid: price or Loot cost, owned/equipped state, preview on a rotating character; Founder Pack banner |
 | Sign-in gate | Portal: CrazyGames login prompt. Site: email magic link. Explains why: "One shot per person. Sign in to lock yours in." |
@@ -64,7 +64,7 @@ Title → Shop | Profile (masks, friend code, settings)
 Text only, copied to the clipboard, pastes anywhere:
 
 ```text
-ONE JOB #12 · $4.18M · Clean getaway
+ONE JOB #12 · $4,180,000 · Clean getaway
 🟩🟩🟨🟥  #312 of 18,402
 one-job.gg/12
 ```

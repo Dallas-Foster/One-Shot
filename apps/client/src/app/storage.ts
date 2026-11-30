@@ -22,7 +22,8 @@ export const DEFAULT_SETTINGS: Settings = { volume: 80, bloom: true, keys: DEFAU
 const KEY = {
   rookie: 'onejob.rookieDone',
   settings: 'onejob.settings',
-  best: (buildingId: string) => `onejob.best.${buildingId}`,
+  // v2: scores became whole dollars × time (the old key held thousands and is ignored).
+  best: (buildingId: string) => `onejob.best2.${buildingId}`,
 } as const;
 
 /** localStorage when it works, otherwise an in-memory map for this page load. */
@@ -104,7 +105,7 @@ export function saveSettings(store: KeyValueStore, s: Settings): void {
   safeSet(store, KEY.settings, JSON.stringify(data));
 }
 
-/** Best practice score (thousands of dollars) for a building, or null if none yet. */
+/** Best practice score (whole dollars) for a building, or null if none yet. */
 export function practiceBest(store: KeyValueStore, buildingId: string): number | null {
   const raw = store.getItem(KEY.best(buildingId));
   const n = raw === null ? NaN : Number(raw);

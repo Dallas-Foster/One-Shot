@@ -13,7 +13,7 @@ import {
   weekStart,
 } from '../../app/calendar';
 import type { WeekInfo } from '../../app/week-data';
-import { formatMoney } from '../format';
+import { formatScore } from '../format';
 import { floorName } from '../hud-model';
 import { button, chrome, h, mount, rowEl } from './dom';
 import { lootBonusLabel, type LootBonus } from './shop';
@@ -56,7 +56,7 @@ export type WeekView = {
 const line = (e: BoardEntry): BoardLine => ({
   rank: `#${e.rank}`,
   name: e.me ? 'You' : e.displayName,
-  score: formatMoney(e.score),
+  score: formatScore(e.score),
   you: e.me,
 });
 
@@ -74,7 +74,7 @@ export function rankedLine(v: WeekView, now: number): RankedLine {
         return { action: 'resume', note: 'Your shot is still on', ...none };
       case 'finished': {
         const rank = shot.provisionalRank === null ? '' : `, rank #${shot.provisionalRank}`;
-        const money = formatMoney(shot.claimedScore ?? 0);
+        const money = formatScore(shot.claimedScore ?? 0);
         return {
           action: null,
           note: 'Checking your run',
@@ -85,7 +85,7 @@ export function rankedLine(v: WeekView, now: number): RankedLine {
       case 'validated': {
         const r = shot.result;
         const text =
-          r === null ? 'Shot taken' : `Shot taken: ${formatMoney(r.score)}, rank #${r.rank}`;
+          r === null ? 'Shot taken' : `Shot taken: ${formatScore(r.score)}, rank #${r.rank}`;
         return {
           action: null,
           note: shot.final ? 'Final result' : 'Results final on Monday',
@@ -125,7 +125,7 @@ function friendsFoot(v: WeekView): string | null {
 
 function youLine(v: WeekView): string {
   const me = v.global?.me;
-  if (me !== undefined && me !== null) return `You: #${me.rank} · ${formatMoney(me.score)}`;
+  if (me !== undefined && me !== null) return `You: #${me.rank} · ${formatScore(me.score)}`;
   if (v.shot?.status === 'finished') return 'You: checking your run';
   return 'You: no shot taken yet';
 }
@@ -159,7 +159,7 @@ export function weekModel(b: Building, v: WeekView, now: number, best: number | 
     name: b.name,
     week: `${week} · ${DAYS[weekDay(now)] ?? ''}`,
     job: jobLines(b),
-    best: best === null ? 'No dry runs yet' : formatMoney(best),
+    best: best === null ? 'No dry runs yet' : formatScore(best),
     hasBest: best !== null,
     friends: (v.friends?.top ?? []).map(line),
     friendsFoot: friendsFoot(v),

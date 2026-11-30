@@ -29,8 +29,10 @@ const SPLITS: SplitsJson[] = [
   split(1000, 1300, 1700, 2500),
   split(900, 1400, 1350, 2000), // loot only before the vault opened: loot phase 0
   split(1200, 1500, 1900, 3100),
-  split(800, null, 500, 1600), // never opened the vault
-  split(null, null, null, 700), // caught early
+  split(800, null, 500, 1600), // caught at the lock: crack runs to the end
+  split(null, null, null, 700), // caught early: all infiltrate
+  split(null, null, 400, 1100), // skipped the vault: infiltrate to the last bag, then getaway
+  split(600, null, 900, 1500), // gave up on the lock, bagged loot elsewhere and left
 ];
 
 /** Median as percentile_cont does it: the middle value, or the mean of the middle two. */
@@ -74,7 +76,7 @@ describe('phase medians', () => {
       ]),
     );
     expect(await phaseMedians(t.db, 1)).toEqual(expected);
-    expect(expected).toEqual({ infiltrate: 950, crack: 300, loot: 400, getaway: 800 });
+    expect(expected).toEqual({ infiltrate: 800, crack: 300, loot: 400, getaway: 700 });
   });
 
   it('come with crews and a provisional rank on /results while a run awaits validation', async () => {

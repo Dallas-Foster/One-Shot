@@ -36,7 +36,7 @@ const local: RunResult = {
   entry: 0,
   escaped: true,
   clean: true,
-  score: 4_180,
+  score: 4_180_000,
   carried: 3_483,
   bags: 4,
   ticks: 2_850,
@@ -50,7 +50,7 @@ const results = (over: Partial<ResultsResponse> = {}): ResultsResponse => ({
   runId: '6f1c2a4e-8b7d-4c3a-9e2f-1a2b3c4d5e6f',
   status: 'finished',
   final: false,
-  claimedScore: 4_180,
+  claimedScore: 4_180_000,
   claimedTicks: 2_850,
   provisionalRank: 312,
   crews: 18_402,
@@ -62,18 +62,26 @@ const results = (over: Partial<ResultsResponse> = {}): ResultsResponse => ({
 });
 const validated = results({
   status: 'validated',
-  result: { score: 4_180, ticks: 2_850, clean: true, caught: false, splits, rank: 311, of: 9_000 },
+  result: {
+    score: 4_180_000,
+    ticks: 2_850,
+    clean: true,
+    caught: false,
+    splits,
+    rank: 311,
+    of: 9_000,
+  },
   above: {
     displayName: 'velvet',
     rank: 310,
-    score: 4_200,
+    score: 4_200_000,
     ticks: 2_700,
     splits: { ...splits, end: 2_700 },
   },
   top: {
     displayName: 'ace',
     rank: 1,
-    score: 6_020,
+    score: 6_020_000,
     ticks: 2_400,
     splits: { ...splits, vaultReached: 900 },
   },
@@ -104,10 +112,10 @@ describe('walk-in', () => {
       number: 12,
       buildingId: 'b',
       crews: 18_402,
-      topTake: 6_020,
+      topTake: 6_020_000,
       note: null,
     };
-    expect(counterText(w)).toBe('18,402 crews have gone in this week. #1: $6.02M');
+    expect(counterText(w)).toBe('18,402 crews have gone in this week. #1: $6,020,000');
     expect(counterText({ ...w, crews: 0, topTake: null })).toBe('0 crews have gone in this week.');
   });
 
@@ -133,7 +141,7 @@ describe('sign-in gate', () => {
 describe('ranked results', () => {
   it('locks in, then shows the provisional rank and the share card', () => {
     expect(rankedResultsModel(local, 12, null, null)).toMatchObject({
-      money: '$4.18M',
+      money: '$4,180,000',
       heading: 'Escaped',
       clean: true,
       rank: '',
@@ -145,7 +153,7 @@ describe('ranked results', () => {
     expect(m.status).toBe('Checking your run…');
     expect(m.share).toBe(
       // loot 540 and getaway 750 are within 20% of the medians 500 and 700: yellow
-      'ONE JOB #12 · $4.18M · Clean getaway\n🟩🟩🟨🟨  #312 of 18,402\none-job.gg/12',
+      'ONE JOB #12 · $4,180,000 · Clean getaway\n🟩🟩🟨🟨  #312 of 18,402\none-job.gg/12',
     );
   });
 
@@ -183,7 +191,9 @@ describe('ranked debrief', () => {
   });
 
   it('builds the share card from the server results too', () => {
-    expect(shotShare(validated, null)?.split('\n')[0]).toBe('ONE JOB #12 · $4.18M · Clean getaway');
+    expect(shotShare(validated, null)?.split('\n')[0]).toBe(
+      'ONE JOB #12 · $4,180,000 · Clean getaway',
+    );
     expect(shotShare(results(), null)).toBeNull(); // nothing to show before validation
     expect(shotShare(results({ provisionalRank: null }), local)).toBeNull();
   });
@@ -204,11 +214,11 @@ describe('week shot line', () => {
     expect(rankedLine(view(results({ status: 'started' })), sat).action).toBe('resume');
     expect(rankedLine(view(results()), sat)).toMatchObject({
       action: null,
-      taken: 'Shot taken: $4.18M, rank #312 (provisional)',
+      taken: 'Shot taken: $4,180,000, rank #312 (provisional)',
       debrief: true,
     });
     expect(rankedLine(view({ ...validated, final: true }), sat).taken).toBe(
-      'Shot taken: $4.18M, rank #311',
+      'Shot taken: $4,180,000, rank #311',
     );
   });
 });

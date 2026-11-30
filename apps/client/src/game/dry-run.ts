@@ -59,7 +59,7 @@ export function tickDryRun(r: DryRun, input: number): SimEvent[] {
   return events;
 }
 
-/** Score in thousands of dollars (0 while running). */
+/** Score in whole dollars (0 while running). */
 export function dryRunScore(r: DryRun): number {
   return runScore(r.state);
 }

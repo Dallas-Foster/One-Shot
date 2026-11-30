@@ -81,7 +81,7 @@ describe('run result', () => {
       mode: 'rookie',
       buildingId: 'rookie',
       escaped: false,
-      score: 100, // caught keeps 25%
+      score: 72_222, // caught keeps 25% of $400K, × 13,000 of 18,000 ticks left
       carried: 400,
       bags: 1,
       ticks: 5000,

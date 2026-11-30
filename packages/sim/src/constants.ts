@@ -118,3 +118,5 @@ export const EXITS_UNLOCK_DAY = 0; // 0 = Mon: getaway routes open for dry runs 
 export const LOOT_VALUE = { cash: 250, bonds: 400, gold: 600 } as const;
 export const CLEAN_ESCAPE_PCT = 120; // escaped and clean
 export const CAUGHT_KEEP_PCT = 25; // caught or tick cap
+// Score = money kept, in dollars, × ticks left of MAX_TICKS ÷ MAX_TICKS: faster runs keep more.
+export const MONEY_UNIT_DOLLARS = 1000; // loot, carried and left-in-vault values are in $1,000s

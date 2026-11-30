@@ -132,7 +132,7 @@ export const WeekCurrentResponse = z.object({
   serverTime: z.iso.datetime(),
   /** Ranked shots taken this week (voided runs excluded). */
   crews: z.number().int().nonnegative(),
-  /** The best validated score this week, thousands of dollars; null before any. */
+  /** The best validated score this week, whole dollars; null before any. */
   topTake: z.number().int().nonnegative().nullable(),
 });
 export type WeekCurrentResponse = z.infer<typeof WeekCurrentResponse>;

@@ -21,7 +21,7 @@ const base: RunResult = {
   entry: 0,
   escaped: true,
   clean: true,
-  score: 2_400,
+  score: 2_020_000, // $2.4M kept × 84.1% for 1:35
   carried: 2_000,
   bags: 3,
   ticks: 30 * 95,
@@ -34,7 +34,7 @@ const INFO: WeekInfo = {
   number: 12,
   buildingId: 'building-001',
   crews: 18_402,
-  topTake: 6_020,
+  topTake: 6_020_000,
   note: null,
 };
 const MON = weekStart(Date.UTC(2026, 10, 25));
@@ -59,12 +59,12 @@ const boardOf = (top: BoardEntry[], extra: Partial<BoardResponse> = {}): BoardRe
   ...extra,
 });
 const GLOBAL = boardOf(
-  Array.from({ length: 12 }, (_, i) => entry(i + 1, `crew${i}`, 6_020 - i * 100)),
+  Array.from({ length: 12 }, (_, i) => entry(i + 1, `crew${i}`, 6_020_000 - i * 100_000)),
 );
 const view = (over: Partial<WeekView> = {}): WeekView => ({
   info: INFO,
   global: GLOBAL,
-  friends: boardOf([entry(1, 'quietcarl', 3_480), entry(2, 'Me', 2_500, true)], {
+  friends: boardOf([entry(1, 'quietcarl', 3_480_000), entry(2, 'Me', 2_500_000, true)], {
     scope: 'friends',
     board: 'practice',
   }),
@@ -76,7 +76,7 @@ const view = (over: Partial<WeekView> = {}): WeekView => ({
 describe('title', () => {
   it("shows this week's #1 take and the crew count", () => {
     expect(titleModel(INFO)).toEqual({
-      top: "This week's #1: $6.02M",
+      top: "This week's #1: $6,020,000",
       crews: '18,402 crews have gone in',
     });
     expect(titleModel({ ...INFO, topTake: null, crews: 1 })).toEqual({
@@ -105,19 +105,19 @@ describe('week', () => {
     expect(m.best).toBe('No dry runs yet');
     expect(m.ranked).toMatchObject({ action: null, note: 'Ranked window opens in 2d 23h' });
     expect(m.global).toHaveLength(10);
-    expect(m.global[0]).toEqual({ rank: '#1', name: 'crew0', score: '$6.02M', you: false });
+    expect(m.global[0]).toEqual({ rank: '#1', name: 'crew0', score: '$6,020,000', you: false });
     expect(m.you).toBe('You: no shot taken yet');
   });
 
   it('shows the friends practice board with you on it', () => {
-    const m = weekModel(building1(), view(), MON + 5 * DAY_MS, 2_500);
-    expect(m.best).toBe('$2.50M');
+    const m = weekModel(building1(), view(), MON + 5 * DAY_MS, 2_500_000);
+    expect(m.best).toBe('$2,500,000');
     expect(m.friends).toEqual([
-      { rank: '#1', name: 'quietcarl', score: '$3.48M', you: false },
-      { rank: '#2', name: 'You', score: '$2.50M', you: true },
+      { rank: '#1', name: 'quietcarl', score: '$3,480,000', you: false },
+      { rank: '#2', name: 'You', score: '$2,500,000', you: true },
     ]);
     expect(m.friendsFoot).toBeNull();
-    const alone = view({ friends: boardOf([entry(1, 'Me', 900, true)], { scope: 'friends' }) });
+    const alone = view({ friends: boardOf([entry(1, 'Me', 900_000, true)], { scope: 'friends' }) });
     expect(weekModel(building1(), alone, MON, null).friendsFoot).toBe(
       'Add friends by code in Profile',
     );
@@ -160,13 +160,14 @@ describe('entry select', () => {
 
 describe('results', () => {
   it('shows a clean escape with the bonus, splits and a new practice best', () => {
-    const m = resultsModel(base, 1_800);
+    const m = resultsModel(base, 1_800_000);
     expect(m).toMatchObject({
       heading: 'Escaped',
-      money: '$2.40M',
+      money: '$2,020,000',
+      breakdown: '$2,400,000 kept × 84.1% for 1:35',
       clean: true,
       detail: '3 bags out, never spotted: +20% Clean bonus',
-      best: 'New practice best! (was $1.80M)',
+      best: 'New practice best! (was $1,800,000)',
       rookie: false,
     });
     expect(splitLines(base)).toEqual([
@@ -178,11 +179,24 @@ describe('results', () => {
     ]);
   });
 
+  it('rounds phase times so they add up to the total', () => {
+    // Caught at the lock 2.1 s in: 0.5 s to the door, 1.6 s at it.
+    const r = {
+      ...base,
+      ticks: 63,
+      phases: { infiltrate: 15, crack: 48, loot: null, getaway: null },
+    };
+    expect(splitLines(r).map((s) => s.time)).toEqual(['0:01', '0:02', '—', '—', '0:03']);
+  });
+
   it('shows a catch and the 25% kept', () => {
-    const m = resultsModel({ ...base, escaped: false, clean: false, score: 500 }, 3_000);
-    expect(m).toMatchObject({ heading: 'Caught', money: '$500K', clean: false });
+    const caught = { ...base, escaped: false, clean: false, score: 420_833 };
+    const m = resultsModel(caught, 3_000_000);
+    expect(m).toMatchObject({ heading: 'Caught', money: '$420,833', clean: false });
+    expect(m.breakdown).toBe('$500,000 kept × 84.1% for 1:35');
     expect(m.detail).toBe('Caught with $2.00M: you keep 25%');
-    expect(m.best).toBe('Practice best: $3.00M');
+    expect(m.best).toBe('Practice best: $3,000,000');
+    expect(resultsModel({ ...caught, carried: 0, score: 0 }, null).breakdown).toBe('');
   });
 
   it('labels the rookie job as an instant practice score', () => {

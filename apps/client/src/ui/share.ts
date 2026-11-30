@@ -8,7 +8,7 @@
 // One square per phase (infiltrate, crack, loot, getaway): green = faster than the week's median,
 // yellow = within 20%, red = slower, or the phase where money was lost.
 import { PHASES, type PhaseMedians, type PhaseName, type PhaseTicks } from '@one-job/shared';
-import { formatMoney } from './format';
+import { formatScore } from './format';
 
 /** Placeholder until the name is cleared. */
 export const SHARE_DOMAIN = 'one-job.gg';
@@ -18,7 +18,7 @@ export const SQUARE_EMOJI: Record<Square, string> = { green: '馃煩', yellow: '馃
 
 export type ShareInput = {
   week: number;
-  score: number; // thousands of dollars
+  score: number; // whole dollars
   escaped: boolean;
   clean: boolean;
   phases: PhaseTicks;
@@ -57,7 +57,7 @@ export function shareCard(i: ShareInput): string {
     .join('');
   const of = Math.max(i.of, i.rank).toLocaleString('en-US');
   return [
-    `ONE JOB #${i.week} 路 ${formatMoney(i.score)} 路 ${outcomeLabel(i)}`,
+    `ONE JOB #${i.week} 路 ${formatScore(i.score)} 路 ${outcomeLabel(i)}`,
     `${squares}  #${i.rank.toLocaleString('en-US')} of ${of}`,
     `${SHARE_DOMAIN}/${i.week}`,
   ].join('\n');

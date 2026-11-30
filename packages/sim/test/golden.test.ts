@@ -32,10 +32,10 @@ describe('golden runs', () => {
 
   it('cover a clean escape, the lock, the drill, the police and a catch', () => {
     const [clean, dial, drill] = runs.map((r) => r.expected);
-    expect(clean).toMatchObject({ score: 300, clean: true, caught: false }); // cash 250 × 1.2
-    expect(dial).toMatchObject({ score: 720, clean: true, caught: false }); // gold 600 × 1.2
+    expect(clean).toMatchObject({ score: 293_450, clean: true, caught: false }); // $250K × 1.2 × time left
+    expect(dial).toMatchObject({ score: 694_720, clean: true, caught: false }); // $600K × 1.2 × time left
     expect(dial?.splits.vaultOpen).not.toBeNull();
-    expect(drill).toMatchObject({ score: 150, clean: false, caught: true }); // 25% of 600
+    expect(drill).toMatchObject({ score: 131_233, clean: false, caught: true }); // 25% of $600K × time left
     expect(drill?.splits.lossReason).toBe('caught');
   });
 });

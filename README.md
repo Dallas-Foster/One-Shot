@@ -1,6 +1,6 @@
 # ONE JOB
 
-A weekly browser heist. Practise the building all week with unlimited dry runs; you get **one ranked shot** per week. Your score is the money you get out with. Desktop browser only.
+A weekly browser heist. Practise the building all week with unlimited dry runs; you get **one ranked shot** per week. Your score is the money you get out with, scaled by how fast you did it. Desktop browser only.
 
 Read [CLAUDE.md](CLAUDE.md) and [docs/brief.md](docs/brief.md) first.
 

@@ -4,7 +4,7 @@
 import type { FinishResponse, ResultsResponse } from '@one-job/shared';
 import type { RunResult } from '../../game/result';
 import type { Delivery } from '../../game/uploader';
-import { formatMoney } from '../format';
+import { formatScore } from '../format';
 import { shareCard } from '../share';
 import { button, chrome, h, mount, rowEl } from './dom';
 import { resultsModel, type Split } from './results';
@@ -13,6 +13,7 @@ export type RankedResultsModel = {
   eyebrow: string;
   heading: string;
   money: string;
+  breakdown: string;
   clean: boolean;
   detail: string;
   rank: string;
@@ -73,7 +74,8 @@ export function rankedResultsModel(
   return {
     eyebrow: `Ranked · ${r.buildingName} · Week ${week}`,
     heading: base.heading,
-    money: formatMoney(res?.result?.score ?? r.score),
+    money: formatScore(res?.result?.score ?? r.score),
+    breakdown: base.breakdown,
     clean: base.clean,
     detail: base.detail,
     rank: sent === null ? '' : rankLine(sent, res),
@@ -98,6 +100,7 @@ export function renderRankedResults(
     h('p', 'eyebrow', m.eyebrow),
     chrome('h2', m.heading, m.heading === 'Caught' ? 'caught' : 'escaped'),
     h('p', 'huge-money', m.money),
+    m.breakdown === '' ? null : h('p', 'detail', m.breakdown),
     m.clean ? h('p', 'badge-clean', 'CLEAN') : null,
     h('p', 'detail', m.detail),
     m.rank === '' ? null : h('p', 'best', m.rank),

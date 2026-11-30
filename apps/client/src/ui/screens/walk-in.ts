@@ -3,7 +3,7 @@
 // this week. #1: $6.02M"). Holding to the end spends the shot (POST /runs/ranked/start).
 import type { Building } from '@one-job/sim';
 import type { WeekInfo } from '../../app/week-data';
-import { formatMoney } from '../format';
+import { formatScore } from '../format';
 import { floorName } from '../hud-model';
 import { button, chrome, h, mount } from './dom';
 
@@ -37,7 +37,7 @@ export function walkInModel(b: Building, maskId: string): WalkInModel {
 export function counterText(w: WeekInfo): string {
   const crews = w.crews ?? 0;
   const gone = `${crews.toLocaleString('en-US')} ${crews === 1 ? 'crew has' : 'crews have'} gone in this week.`;
-  return w.topTake === null ? gone : `${gone} #1: ${formatMoney(w.topTake)}`;
+  return w.topTake === null ? gone : `${gone} #1: ${formatScore(w.topTake)}`;
 }
 
 export type WalkInActions = { confirm(entry: number): void; back(): void };

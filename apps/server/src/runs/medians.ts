@@ -18,10 +18,17 @@ export async function phaseMedians(db: DbOrTx, weekId: number): Promise<PhaseMed
       WHERE week_id = ${weekId} AND status = 'validated' AND splits IS NOT NULL
     ),
     p AS (
-      SELECT reached AS infiltrate,
-             opened - reached AS crack,
+      SELECT CASE WHEN opened IS NOT NULL THEN reached
+                  ELSE COALESCE(reached, last_loot, ended) END AS infiltrate,
+             CASE WHEN opened IS NOT NULL THEN opened - reached
+                  WHEN reached IS NOT NULL
+                    THEN (CASE WHEN last_loot > reached THEN last_loot ELSE ended END) - reached
+             END AS crack,
              CASE WHEN opened IS NOT NULL THEN GREATEST(last_loot, opened) - opened END AS loot,
-             ended - CASE WHEN opened IS NOT NULL THEN GREATEST(last_loot, opened) END AS getaway
+             CASE WHEN opened IS NOT NULL THEN ended - GREATEST(last_loot, opened)
+                  WHEN last_loot IS NOT NULL AND (reached IS NULL OR last_loot > reached)
+                    THEN ended - last_loot
+             END AS getaway
       FROM s
     )
     SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY infiltrate) AS infiltrate,

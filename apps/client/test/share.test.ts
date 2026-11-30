@@ -12,7 +12,7 @@ import {
 
 const card: ShareInput = {
   week: 12,
-  score: 4_180,
+  score: 4_180_000,
   escaped: true,
   clean: true,
   // vs medians: faster, faster, within 20%, more than 20% slower
@@ -26,7 +26,7 @@ const card: ShareInput = {
 describe('share card', () => {
   it('matches the spec example exactly', () => {
     expect(shareCard(card)).toBe(
-      'ONE JOB #12 · $4.18M · Clean getaway\n🟩🟩🟨🟥  #312 of 18,402\none-job.gg/12',
+      'ONE JOB #12 · $4,180,000 · Clean getaway\n🟩🟩🟨🟥  #312 of 18,402\none-job.gg/12',
     );
     expect(SHARE_DOMAIN).toBe('one-job.gg');
   });
@@ -43,9 +43,9 @@ describe('share card', () => {
 
   it('marks red where money was lost: left in the vault, or caught', () => {
     expect(phaseSquares({ ...card, leftInVault: 500 })[2]).toBe('red');
-    const caught = { ...card, escaped: false, clean: false, score: 1_050 };
+    const caught = { ...card, escaped: false, clean: false, score: 1_050_000 };
     expect(phaseSquares(caught)[3]).toBe('red');
-    expect(shareCard(caught).split('\n')[0]).toBe('ONE JOB #12 · $1.05M · Caught');
+    expect(shareCard(caught).split('\n')[0]).toBe('ONE JOB #12 · $1,050,000 · Caught');
     const early = {
       ...caught,
       phases: { infiltrate: null, crack: null, loot: null, getaway: null },

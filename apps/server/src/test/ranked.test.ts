@@ -68,12 +68,12 @@ describe('a ranked shot, end to end', () => {
 
     const board = BoardResponse.parse((await p.get('/boards/1?scope=global&around=me')).json());
     expect(board).toMatchObject({ scope: 'global', board: 'ranked', total: 1 });
-    expect(board.top).toEqual([expect.objectContaining({ rank: 1, score: 720, me: true })]);
+    expect(board.top).toEqual([expect.objectContaining({ rank: 1, score: 694_720, me: true })]);
     expect(board.me?.rank).toBe(1);
 
     const results = ResultsResponse.parse((await p.get('/results/1/me')).json());
-    expect(results).toMatchObject({ status: 'validated', final: false, claimedScore: 720 });
-    expect(results.result).toMatchObject({ score: 720, rank: 1, of: 1, clean: true });
+    expect(results).toMatchObject({ status: 'validated', final: false, claimedScore: 694_720 });
+    expect(results.result).toMatchObject({ score: 694_720, rank: 1, of: 1, clean: true });
     expect(results.result?.splits).toEqual(run.expected.splits);
     expect(results.above).toBeNull();
     expect(results.top).toBeNull();

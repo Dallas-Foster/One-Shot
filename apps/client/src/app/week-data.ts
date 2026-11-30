@@ -21,7 +21,7 @@ export type WeekInfo = {
   buildingId: string;
   /** Ranked shots taken this week; null offline. */
   crews: number | null;
-  /** This week's best validated take, thousands of dollars. */
+  /** This week's best validated score, whole dollars. */
   topTake: number | null;
   /** Why the week is offline, for the screens. */
   note: string | null;

@@ -1,24 +1,49 @@
 // Run end, score and splits (docs/spec-sim.md, Escape, Caught, Score and Splits).
-// - Escape banks everything carried; × CLEAN_ESCAPE_PCT / 100 if the run stayed clean.
-// - Caught (by a guard, by police or by the tick cap) keeps CAUGHT_KEEP_PCT of the carried value.
-// - Money is in thousands of dollars and divisions truncate. Ties rank the run with fewer ticks first.
+// - Money kept: escape banks everything carried, × CLEAN_ESCAPE_PCT / 100 if the run stayed clean;
+//   caught (by a guard, by police or by the tick cap) keeps CAUGHT_KEEP_PCT of the carried value.
+// - Score = money kept in dollars × (MAX_TICKS − ticks) / MAX_TICKS, so every tick saved counts:
+//   a 3:00 run keeps 70%, a 5:00 run 50%, and the tick cap scores 0.
+// - Money is in thousands of dollars (MONEY_UNIT_DOLLARS), the score in whole dollars; divisions
+//   truncate. Equal scores rank the run with fewer ticks first.
 // - Splits: vaultReached and vaultOpen are set by vault.ts, lastLoot by interact.ts; ending a run
 //   sets end, leftInVault and lossReason ('caught', 'clean-missed' for a non-clean escape, else null).
-import { CAUGHT_KEEP_PCT, CLEAN_ESCAPE_PCT, LOOT_VALUE } from './constants';
+import {
+  CAUGHT_KEEP_PCT,
+  CLEAN_ESCAPE_PCT,
+  LOOT_VALUE,
+  MAX_TICKS,
+  MONEY_UNIT_DOLLARS,
+} from './constants';
 import { RunStatus, type RunState, type RunStatusCode, type SimEvent } from './types';
 
-/** Score for a carried value and how the run ended. A run still going scores 0. */
-export function scoreFor(carriedValue: number, status: RunStatusCode, clean: boolean): number {
+/** Dollars kept for a carried value (thousands) and how the run ended. A run still going keeps 0. */
+export function moneyKept(carriedValue: number, status: RunStatusCode, clean: boolean): number {
+  const dollars = carriedValue * MONEY_UNIT_DOLLARS;
   if (status === RunStatus.Escaped) {
-    return clean ? Math.trunc((carriedValue * CLEAN_ESCAPE_PCT) / 100) : carriedValue;
+    return clean ? Math.trunc((dollars * CLEAN_ESCAPE_PCT) / 100) : dollars;
   }
-  if (status === RunStatus.Caught) return Math.trunc((carriedValue * CAUGHT_KEEP_PCT) / 100);
+  if (status === RunStatus.Caught) return Math.trunc((dollars * CAUGHT_KEEP_PCT) / 100);
   return 0;
 }
 
-/** The run's score in thousands of dollars (0 until it ends). */
+/** Share of the money a run of `ticks` keeps, in parts per MAX_TICKS (ticks left). */
+export function timeLeft(ticks: number): number {
+  return Math.max(0, MAX_TICKS - ticks);
+}
+
+/** Score in dollars: money kept × ticks left ÷ MAX_TICKS. A run still going scores 0. */
+export function scoreFor(
+  carriedValue: number,
+  status: RunStatusCode,
+  clean: boolean,
+  ticks: number,
+): number {
+  return Math.trunc((moneyKept(carriedValue, status, clean) * timeLeft(ticks)) / MAX_TICKS);
+}
+
+/** The run's score in dollars (0 until it ends). */
 export function runScore(s: RunState): number {
-  return scoreFor(s.player.carriedValue, s.status, s.clean);
+  return scoreFor(s.player.carriedValue, s.status, s.clean, s.splits.end ?? s.tick);
 }
 
 /** A finished run as it is ranked. */

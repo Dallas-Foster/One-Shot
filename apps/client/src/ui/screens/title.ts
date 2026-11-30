@@ -1,6 +1,6 @@
 // Title screen: logo, Play, Shop, Profile; this week's #1 take and how many crews have gone in.
 import type { WeekInfo } from '../../app/week-data';
-import { formatMoney } from '../format';
+import { formatScore } from '../format';
 import { button, chrome, h, mount } from './dom';
 
 export type TitleModel = { top: string; crews: string };
@@ -11,7 +11,7 @@ export function titleModel(w: WeekInfo | null): TitleModel {
   if (!w.online) return { top: w.note ?? '', crews: '' };
   const crews = w.crews ?? 0;
   return {
-    top: w.topTake === null ? 'No take yet this week' : `This week's #1: ${formatMoney(w.topTake)}`,
+    top: w.topTake === null ? 'No take yet this week' : `This week's #1: ${formatScore(w.topTake)}`,
     crews: `${crews.toLocaleString('en-US')} ${crews === 1 ? 'crew has' : 'crews have'} gone in`,
   };
 }

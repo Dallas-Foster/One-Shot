@@ -98,7 +98,12 @@ describe('Loot from runs', () => {
     const earned: number[] = [];
     // The first run sets a practice best; the rest are lower and taken on trust.
     for (let i = 0; i < 12; i++) {
-      const res = await postAs(t, g.token, '/runs/dry', dry(i === 0 ? 300 : 100));
+      const res = await postAs(
+        t,
+        g.token,
+        '/runs/dry',
+        dry(i === 0 ? GOLDEN.clean.expected.score : 100),
+      );
       expect(res.statusCode, res.body).toBe(200);
       earned.push((res.json() as { lootEarned: number }).lootEarned);
     }

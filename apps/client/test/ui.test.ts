@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { RunStatus, createRun, getView, type RunView } from '@one-job/sim';
 import { lerpAngleDeg, lerpPose } from '../src/game/interp';
-import { formatClock, formatMoney, resultLines } from '../src/ui/format';
+import {
+  formatClock,
+  formatMoney,
+  formatScore,
+  resultLines,
+  scoreBreakdown,
+  timeShare,
+} from '../src/ui/format';
 import { fpsOf } from '../src/ui/fps';
 import { overlayText } from '../src/ui/overlay';
 import { building1 } from './helpers';
@@ -33,6 +40,15 @@ describe('formatting', () => {
     expect(formatMoney(850)).toBe('$850K');
     expect(formatMoney(4180)).toBe('$4.18M');
     expect(formatMoney(1045)).toBe('$1.05M'); // toFixed would say $1.04M
+  });
+
+  it('formats scores in whole dollars with how they were made', () => {
+    expect(formatScore(504_000)).toBe('$504,000');
+    expect(formatScore(0)).toBe('$0');
+    expect(timeShare(5400)).toBe('70%');
+    expect(timeShare(630)).toBe('96.5%');
+    expect(scoreBreakdown(600, RunStatus.Escaped, true, 5400)).toBe('$720,000 kept × 70% for 3:00');
+    expect(scoreBreakdown(0, RunStatus.Escaped, true, 5400)).toBe('');
     expect(formatMoney(1000)).toBe('$1.00M');
     expect(formatMoney(12_999)).toBe('$13.00M');
     expect(formatClock(0)).toBe('0:00');
@@ -47,9 +63,11 @@ describe('formatting', () => {
       ...v,
       status: RunStatus.Escaped,
       clean: false,
+      tick: 900,
       player: { ...v.player, carriedValue: 2000 },
     };
-    expect(resultLines(won)).toEqual({ title: 'ESCAPED', detail: '$2.00M in 0:00' });
+    // $2M kept × 95% for 0:30.
+    expect(resultLines(won)).toEqual({ title: 'ESCAPED', detail: '$1,900,000 in 0:30' });
     expect(resultLines({ ...v, status: RunStatus.Caught })?.title).toBe('CAUGHT');
   });
 

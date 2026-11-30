@@ -6,7 +6,7 @@ The simulation is a pure function of (building, seed, entry point, inputs). The 
 
 ## Determinism rules (non-negotiable)
 
-1. All state is integers. Positions are in sub-tile units: **1 tile = 1,000 units**. Money is stored in **thousands of dollars** (cash bag = 250).
+1. All state is integers. Positions are in sub-tile units: **1 tile = 1,000 units**. Money is stored in **thousands of dollars** (cash bag = 250); the score is in whole dollars.
 2. Division uses `Math.trunc(a / b)`. Never `Math.sin`, `cos`, `sqrt`, `atan2`, `pow` or `random` at runtime. Use the committed integer tables in `fixed.ts` (cos/sin × 1000 for 0–359°) and an integer `isqrt`.
 3. No `Date`, no `performance.now()`, no reading anything outside the arguments. Randomness only from `rng.ts` (xorshift32 seeded with the run seed).
 4. Iterate guards, cameras and loot in array order. Pathfinding visits neighbours in a fixed order: N, E, S, W, NE, SE, SW, NW.
@@ -64,7 +64,7 @@ Stairs connect the same (x, y) on adjacent floors. Locked floors (by day) are wa
 | **Police clock** | Starts when the vault opens (or at Heat ≥ 75). Length = 2,700 − 9 × Heat ticks (90 s at Heat 0, 60 s at 100). At zero, spawn 1 + Heat ÷ 25 units at the police spawns nearest the player; they chase with BFS | Police speed 130; catch radius 600 |
 | **Escape** | Player centre on an exit tile = escape; banks everything carried | Exits open from Monday |
 | **Caught** | ALERT guard or police within catch radius, or the tick cap = run ends; keep 25% of carried value | — |
-| **Score** | Carried value; × 120 / 100 if escaped and `clean`; caught = × 25 / 100; stored in $1,000 units (rounding is automatic). Tie-break: fewer ticks | Cash 250, bonds 400, gold 600 (thousands) |
+| **Score** | Money kept = carried value in dollars; × 120 / 100 if escaped and `clean`; caught = × 25 / 100. Score = money kept × (18,000 − ticks) / 18,000 in whole dollars (truncated), so time counts: a 3:00 run keeps 70%, a 5:00 run 50%, the tick cap 0. Tie-break: fewer ticks | Cash 250, bonds 400, gold 600 (thousands) |
 | **Splits** | Record the tick of: vault reached, vault open, last loot pickup, end. Plus money left in the vault, and the reason for any loss (caught, Clean bonus missed) | Used by the debrief |
 
 **Tick order in** **`step.ts`:** apply input → movement → interactions and gadgets → vault → noise → cameras → guards → police → heat → catch/escape check → emit events → tick + 1.
