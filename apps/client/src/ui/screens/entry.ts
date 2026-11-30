@@ -1,14 +1,51 @@
 // Entry select before a dry run: the building's entry points; any on a locked floor are disabled.
+// On the CrazyGames build it also offers Scout Cam (the scout_cam rewarded ad: every camera cone
+// shows for this one dry run). The ad director decides whether the offer appears.
 import type { Building } from '@one-job/sim';
 import { floorName } from '../hud-model';
 import { button, chrome, h, mount } from './dom';
 
 export type EntryLine = { index: number; name: string; floor: string; locked: boolean };
-export type EntryModel = { building: string; entries: EntryLine[] };
+/**
+ * offer: show the button; watching: the ad is up; ready: earned, waiting for this run;
+ * failed: no ad came (button hidden, never left clickable with no effect); none: not offered.
+ */
+export type ScoutCam = 'offer' | 'watching' | 'ready' | 'failed' | 'none';
+export type EntryModel = {
+  building: string;
+  entries: EntryLine[];
+  scoutCam: { button: boolean; busy: boolean; status: string } | null;
+};
 
-export function entryModel(b: Building, unlockedFloors: number): EntryModel {
+export const SCOUT_CAM_LABEL = 'Watch an ad: see camera cones this run';
+
+export function scoutCamLine(s: ScoutCam): EntryModel['scoutCam'] {
+  switch (s) {
+    case 'offer':
+      return { button: true, busy: false, status: '' };
+    case 'watching':
+      return { button: true, busy: true, status: '' };
+    case 'ready':
+      return {
+        button: false,
+        busy: false,
+        status: 'Scout Cam on: every camera cone shows this run',
+      };
+    case 'failed':
+      return { button: false, busy: false, status: 'No ad right now. Scout Cam is not on.' };
+    case 'none':
+      return null;
+  }
+}
+
+export function entryModel(
+  b: Building,
+  unlockedFloors: number,
+  scout: ScoutCam = 'none',
+): EntryModel {
   return {
     building: b.name,
+    scoutCam: scoutCamLine(scout),
     entries: b.entries.map((e, index) => ({
       index,
       name: e.name,
@@ -18,7 +55,7 @@ export function entryModel(b: Building, unlockedFloors: number): EntryModel {
   };
 }
 
-export type EntryActions = { pick(entry: number): void; back(): void };
+export type EntryActions = { pick(entry: number): void; scoutCam(): void; back(): void };
 
 export function renderEntry(root: HTMLElement, m: EntryModel, on: EntryActions): void {
   mount(
@@ -38,5 +75,18 @@ export function renderEntry(root: HTMLElement, m: EntryModel, on: EntryActions):
       ),
       button('Back', on.back),
     ),
+    scoutCamArea(m.scoutCam, on),
+  );
+}
+
+function scoutCamArea(s: EntryModel['scoutCam'], on: EntryActions): HTMLElement | null {
+  if (s === null) return null;
+  return h(
+    'div',
+    'scout-cam',
+    s.button
+      ? button(SCOUT_CAM_LABEL, on.scoutCam, { disabled: s.busy, note: 'Scout Cam · this dry run' })
+      : null,
+    s.status === '' ? null : h('p', 'form-status', s.status),
   );
 }

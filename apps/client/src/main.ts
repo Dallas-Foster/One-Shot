@@ -7,12 +7,15 @@
 // ?cams=hint|full|off (camera cones; full previews the Scout Cam reward), ?zoom=0|1|2.
 // ?magic=<token> is the sign-in link from the email; it is removed from the address bar at once.
 // The API lives at VITE_API_URL (default http://127.0.0.1:8787 in dev, same origin /api otherwise).
+// The build is the Vite mode: site (default) or crazygames (`pnpm dev:crazygames`), which loads
+// the CrazyGames SDK and turns on its ads and sign-in (platform/).
 import './style.css';
 import './ui/styles.css';
 import './ui/screens/screens.css';
 import './ui/screens/ranked.css';
 import { DEV_STARTS, startApp, type DevStart } from './app/app';
 import { browserStore } from './app/storage';
+import { platformName } from './platform/index';
 import type { CameraConeMode } from './render/fx';
 import { DEFAULT_MASK } from './render/masks';
 
@@ -66,6 +69,7 @@ function boot(): void {
       fps: import.meta.env.DEV ? byId('fps', HTMLElement) : null,
     },
     {
+      platform: platformName(import.meta.env.MODE),
       apiUrl: apiUrl(),
       magicToken: takeMagicToken(params),
       seed: intParam(params, 'seed') ?? 1,

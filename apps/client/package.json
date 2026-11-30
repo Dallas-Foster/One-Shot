@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:crazygames": "vite --mode crazygames",
     "build": "tsc -p tsconfig.json && vite build",
+    "build:crazygames": "tsc -p tsconfig.json && vite build --mode crazygames",
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json"

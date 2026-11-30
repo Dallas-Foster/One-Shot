@@ -2,6 +2,7 @@
 // the pause menu (practice only) and (rookie) the coach. The client only sends inputs and draws
 // getView(); canReach is read for the cursor colour. When the run ends it reports the result.
 // Ranked runs have no pause menu: the sim stops while the tab is hidden and resumes when visible.
+// The sim also stops while an ad is on screen (belt and braces: placements never allow one).
 import * as THREE from 'three';
 import { Gadget, SUB, canReach, toTile, type Building, type SimEvent } from '@one-job/sim';
 import { isOver } from '../game/dry-run';
@@ -40,6 +41,10 @@ export type AppOptions = {
   quitLabel?: string; // pause menu quit button (default "Quit")
   onEnd?(result: RunResult): void; // called END_DELAY_MS after the run ends
   onQuit?(): void; // pause menu quit
+  /** True while an ad is on screen: the sim does not advance (none should ever play mid-run). */
+  adPaused?(): boolean;
+  /** The pause menu opened or closed (the platform's gameplay events follow it). */
+  onPauseChange?(paused: boolean): void;
 };
 
 /** How long the end-of-run moment stays on screen before the Results screen. */
@@ -83,8 +88,10 @@ export function startRunApp(
   const focus = new THREE.Vector3();
 
   const setPaused = (on: boolean): void => {
+    const was = paused;
     paused = on && runner.canPause;
     menu.show(paused);
+    if (paused !== was) opts.onPauseChange?.(paused);
   };
   const restart = (): void => {
     if (!runner.canPause) return;
@@ -116,7 +123,7 @@ export function startRunApp(
 
   const loop = startLoop({
     // A ranked run cannot pause, but the sim does not run while the tab is hidden.
-    isPaused: () => paused || (!runner.canPause && document.hidden),
+    isPaused: () => paused || opts.adPaused?.() === true || (!runner.canPause && document.hidden),
     tick() {
       events.push(...runner.tick(input.sample()));
     },

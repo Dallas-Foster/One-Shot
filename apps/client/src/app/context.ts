@@ -5,6 +5,8 @@ import type { RunResult } from '../game/result';
 import type { RankedRunner, Runner, Timers } from '../game/runner';
 import type { UploadDeps } from '../game/uploader';
 import type { GameAssets } from '../render/assets';
+import type { Ads } from '../platform/ads';
+import type { Platform, PlatformName } from '../platform/index';
 import type { CameraConeMode } from '../render/fx';
 import { button, h, mount } from '../ui/screens/dom';
 import type { Api } from './api';
@@ -17,6 +19,7 @@ import type { WeekBundle } from './week-data';
 export type AppDom = GameElements & { stage: HTMLElement; screen: HTMLElement };
 
 export type AppOptions = {
+  platform: PlatformName; // the Vite mode: site or crazygames
   apiUrl: string;
   seed: number;
   maskId: string; // fallback mask until the profile says otherwise (?mask= in dev)
@@ -48,6 +51,9 @@ export type AppCtx = {
   readonly store: KeyValueStore;
   readonly api: Api;
   readonly session: Session;
+  readonly platform: Platform;
+  /** Every ad goes through here (placements.ts rules), never straight to the platform. */
+  readonly ads: Ads;
   readonly uploadDeps: UploadDeps;
   readonly timers: Timers;
   dispatch(a: Action): void;
@@ -73,6 +79,17 @@ export type AppCtx = {
   practice: { runner: Runner; week: WeekBundle | null } | null;
   ranked: RankedRunner | null;
 };
+
+/** What every run passes to startRunApp: ads pause the sim; the pause menu stops gameplay. */
+export function runHooks(ctx: AppCtx): {
+  adPaused(): boolean;
+  onPauseChange(paused: boolean): void;
+} {
+  return {
+    adPaused: () => ctx.ads.playing(),
+    onPauseChange: (paused) => ctx.ads.gameplay(!paused),
+  };
+}
 
 /** The loading panel, and the error panel with Try again (re-enter) and Back. */
 export function loadingPanel(root: HTMLElement): void {

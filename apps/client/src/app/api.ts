@@ -21,6 +21,7 @@ import {
   type ApiErrorCode,
   type BoardQuery,
   type ChunkRequest,
+  type CrazyGamesAuthRequest,
   type DryRunRequest,
   type FinishRequest,
 } from '@one-job/shared';
@@ -117,6 +118,9 @@ export function createApi(o: ApiOptions) {
     magicStart: (email: string) => call(OkResponse, 'POST', '/auth/magic/start', { email }),
     /** Send the guest session (the default token) so its practice data merges. */
     magicVerify: (token: string) => call(SessionResponse, 'POST', '/auth/magic/verify', { token }),
+    /** A CrazyGames user token (SDK getUserToken); the guest session is sent so it merges. */
+    crazyGames: (token: string) =>
+      call(SessionResponse, 'POST', '/auth/crazygames', { token } satisfies CrazyGamesAuthRequest),
     me: (token?: string) => call(MeResponse, 'GET', '/me', undefined, token ?? o.token()),
     weekCurrent: () => call(WeekCurrentResponse, 'GET', '/week/current'),
     building: (weekId: number) => call(BuildingResponse, 'GET', `/building/${weekId}`),

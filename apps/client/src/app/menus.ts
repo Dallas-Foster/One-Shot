@@ -1,9 +1,9 @@
-// Menu screens: title, week, entry select, profile (friends + settings), the sign-in gate and the
-// practice results and debrief. Each enter function renders from server data (week-data.ts) and
+// Menu screens: title, week, entry select, profile (friends + settings) and the practice results
+// and debrief (the sign-in gate is in sign-in-flow.ts). Each enter function renders from server data (week-data.ts) and
 // re-renders itself when an answer arrives, if the player is still there.
 import type { Friend, MeResponse } from '@one-job/shared';
 import { debriefModel, renderDebrief } from '../ui/screens/debrief';
-import { entryModel, renderEntry } from '../ui/screens/entry';
+import { entryModel, renderEntry, type ScoutCam } from '../ui/screens/entry';
 import {
   addFriendError,
   friendsModel,
@@ -12,13 +12,6 @@ import {
 } from '../ui/screens/friends';
 import { renderResults, resultsModel } from '../ui/screens/results';
 import { renderSettings, settingsModel } from '../ui/screens/settings';
-import {
-  renderSignIn,
-  signInError,
-  signInModel,
-  type SignInPurpose,
-  type SignInState,
-} from '../ui/screens/sign-in';
 import { renderTitle, titleModel } from '../ui/screens/title';
 import { renderWeek, weekModel } from '../ui/screens/week';
 import { asApiError } from './api';
@@ -41,6 +34,8 @@ export function enterTitle(ctx: AppCtx, id: number): void {
 }
 
 export function enterWeek(ctx: AppCtx, id: number): void {
+  // The menu banner is put up by the ad director. T19 adds the +100 Loot button (loot_bonus),
+  // shown only when ctx.ads.offer('loot_bonus') allows it; it needs POST /rewards/claim.
   ctx.later(id, ctx.week(true), (wb) => {
     const shot = withPending(wb.shot, loadPending(ctx.store));
     const view = {
@@ -65,12 +60,27 @@ export function enterWeek(ctx: AppCtx, id: number): void {
 }
 
 export function enterEntry(ctx: AppCtx, id: number): void {
-  ctx.later(id, ctx.week(), (wb) =>
-    renderEntry(ctx.dom.screen, entryModel(wb.building, dryFloors(ctx, wb)), {
-      pick: (entry) => ctx.dispatch({ type: 'pickEntry', entry }),
-      back: () => ctx.dispatch({ type: 'back' }),
-    }),
-  );
+  ctx.later(id, ctx.week(), (wb) => {
+    let scout: ScoutCam = 'none';
+    if (ctx.ads.scoutCamReady()) scout = 'ready';
+    else if (ctx.ads.offer('scout_cam')) scout = 'offer';
+    const render = (): void => {
+      if (!ctx.isCurrent(id)) return;
+      renderEntry(ctx.dom.screen, entryModel(wb.building, dryFloors(ctx, wb), scout), {
+        pick: (entry) => ctx.dispatch({ type: 'pickEntry', entry }),
+        scoutCam: () => {
+          scout = 'watching';
+          render();
+          void ctx.ads.watch('scout_cam').then((done) => {
+            scout = done ? 'ready' : 'failed';
+            render();
+          });
+        },
+        back: () => ctx.dispatch({ type: 'back' }),
+      });
+    };
+    render();
+  });
 }
 
 /** Profile waits for the session (it may still be starting) so it knows the friend code. */
@@ -143,34 +153,6 @@ function showProfile(ctx: AppCtx, id: number, me: MeResponse | null): void {
 function mergeFriend(list: Friend[] | null, f: Friend): Friend[] {
   const rest = (list ?? []).filter((x) => x.friendCode !== f.friendCode);
   return [...rest, f].sort((a, b) => a.displayName.localeCompare(b.displayName));
-}
-
-export function enterSignIn(ctx: AppCtx, s: Extract<Screen, { name: 'signIn' }>, id: number): void {
-  const purpose: SignInPurpose = s.then === 'walkIn' ? 'shot' : 'friends';
-  let state: SignInState = { kind: 'idle' };
-  let email = '';
-  const render = (): void => {
-    if (!ctx.isCurrent(id)) return;
-    renderSignIn(ctx.dom.screen, signInModel(purpose, state), email, {
-      send: (value) => {
-        email = value;
-        state = { kind: 'sending' };
-        render();
-        ctx.session.startMagic(value).then(
-          () => {
-            state = { kind: 'sent', email: value };
-            render();
-          },
-          (err: unknown) => {
-            state = { kind: 'error', message: signInError(asApiError(err).code) };
-            render();
-          },
-        );
-      },
-      back: () => ctx.dispatch({ type: 'back' }),
-    });
-  };
-  render();
 }
 
 export function enterResults(ctx: AppCtx, s: Extract<Screen, { name: 'results' }>): void {

@@ -8,7 +8,7 @@ import { createRankedRunner } from '../game/runner';
 import { renderResume, resumeModel } from '../ui/screens/resume';
 import { counterText, renderWalkIn, walkInModel } from '../ui/screens/walk-in';
 import { asApiError, type ApiError } from './api';
-import type { AppCtx, Cleanup } from './context';
+import { runHooks, type AppCtx, type Cleanup } from './context';
 import { startRunApp } from './game-app';
 import type { Shot } from './state';
 import { weekInfo } from './week-data';
@@ -117,6 +117,7 @@ export function enterRankedRun(ctx: AppCtx, shot: Shot, id: number): void {
     }
     ctx.showRun(() =>
       startRunApp(ctx.dom, b, a, {
+        ...runHooks(ctx),
         runner,
         maskId: ctx.maskId(),
         cameraCones: ctx.opts.cameraCones,

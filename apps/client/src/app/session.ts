@@ -1,5 +1,6 @@
 // The player's session: a guest token on the first visit (no sign-up until the ranked shot), the
-// profile from GET /me, and email magic-link sign-in, which merges the guest's practice data.
+// profile from GET /me, and sign-in (email magic link, or a token from the platform's sign-in such
+// as CrazyGames), which merges the guest's practice data.
 // The token lives in device storage, so other tabs share it: a link opened in a new tab signs
 // this tab in too (app.ts forwards the storage event to adopt()).
 import type { MeResponse } from '@one-job/shared';
@@ -86,6 +87,13 @@ export function createSession(api: SessionApi, store: KeyValueStore) {
       const s = await api.magicVerify(linkToken);
       save(s.token, s.user);
       return s.user;
+    },
+
+    /** Use a session token issued elsewhere (the platform's sign-in, e.g. /auth/crazygames). */
+    async useToken(next: string): Promise<MeResponse> {
+      const user = await api.me(next);
+      save(next, user);
+      return user;
     },
 
     /** Another tab changed the stored token (signed in, or a new guest). */

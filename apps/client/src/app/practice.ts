@@ -9,7 +9,7 @@ import type { RunResult } from '../game/result';
 import { createPracticeRunner, type Runner } from '../game/runner';
 import { asApiError } from './api';
 import { unlockedFloorCount } from './calendar';
-import type { AppCtx } from './context';
+import { runHooks, type AppCtx } from './context';
 import { startRunApp } from './game-app';
 import type { WeekBundle } from './week-data';
 
@@ -35,11 +35,14 @@ export function enterPracticeRun(ctx: AppCtx, mode: PracticeMode, entry: number,
       mode,
     });
     ctx.practice = { runner, week: wb };
+    // Scout Cam (a rewarded ad on entry select) shows every camera cone for this one dry run.
+    const scoutCam = ctx.ads.takeScoutCam(mode);
     ctx.showRun(() =>
       startRunApp(ctx.dom, b, a, {
+        ...runHooks(ctx),
         runner,
         maskId: ctx.maskId(),
-        cameraCones: ctx.opts.cameraCones,
+        cameraCones: scoutCam ? 'full' : ctx.opts.cameraCones,
         revealCode: mode === 'rookie' || ctx.opts.revealCode,
         zoom: ctx.opts.zoom,
         guide: mode === 'rookie',

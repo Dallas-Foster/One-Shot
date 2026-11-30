@@ -216,3 +216,16 @@
     --px: 3px;
   }
 }
+
+/* ── Entry select: Scout Cam offer (CrazyGames build) ─────────────────────── */
+.scout-cam {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--px) * 3);
+  margin-top: calc(var(--px) * 4);
+}
+.scout-cam .btn {
+  padding: calc(var(--px) * 3) calc(var(--px) * 6);
+  font-size: calc(var(--px) * 8);
+}

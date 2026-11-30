@@ -72,6 +72,14 @@ export interface Platform {
 
 Screens with a rewarded button never also trigger a midgame ad on entry or exit. Audio mutes and the sim stays paused for the whole ad.
 
+**How the code applies this (T18).** The rules live in `apps/client/src/platform/placements.ts` (pure) and `platform/ads.ts` (the ad director every screen change goes through); screens never call ad methods directly.
+
+- A *scene* is one visit to a screen, and it gets at most one ad kind. `after_dry_run` plays when the player leaves a dry run's results or debrief for **Run again** or the **Week** screen (results ↔ debrief stays in the same scene). A Week visit that began with that midgame offers no rewarded button, so the `+100 Loot` button is hidden for that visit. A scene that offered a rewarded button is never left with a midgame.
+- Ad-free screens: runs, walk-in, resume, ranked results, ranked debrief and the sign-in gate.
+- `Platform` has one extra flag, `hasAds` (false on the site build). It hides the rewarded buttons and the banner slot there. The site's `signIn()` resolves null, because the site signs in with the email form on the gate screen. The CrazyGames gate offers the portal prompt, with the email link as a fallback (for example when an adblocker stops the SDK).
+- `menu_banner` is a 728×90 container outside the screen layer. The director waits out CrazyGames' 20-second refresh cooldown before showing it again.
+- Builds: `pnpm --filter @one-job/client dev:crazygames` / `build:crazygames` (`vite --mode crazygames`). Only that mode adds the SDK `<script>`, and it builds to `dist-crazygames/`.
+
 ### Loot (soft currency)
 
 | Earn | Amount | Spend |

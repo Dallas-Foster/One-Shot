@@ -1,8 +1,12 @@
-// The app shell: owns the current Screen (state.ts), the API client and the session, and performs
-// the side effects of entering and leaving screens (menus.ts, practice.ts, ranked-flow.ts,
-// ranked-after.ts). All flow decisions live in transition().
+// The app shell: owns the current Screen (state.ts), the API client, the session and the platform,
+// and performs the side effects of entering and leaving screens (menus.ts, sign-in-flow.ts,
+// practice.ts, ranked-flow.ts, ranked-after.ts). All flow decisions live in transition(); every
+// screen change also goes through the ad director (platform/ads.ts), which may play the
+// after_dry_run midgame before the next screen is entered.
 import type { Building } from '@one-job/sim';
 import { ROOKIE_BUILDING, loadBuilding } from '../game/buildings';
+import { createBrowserAds } from '../platform/browser-ads';
+import { createPlatform } from '../platform/index';
 import { emptyAssets, loadGameAssets, vaultFileFor, type GameAssets } from '../render/assets';
 import { createApi } from './api';
 import { atWeekDay } from './calendar';
@@ -20,7 +24,6 @@ import {
   enterEntry,
   enterProfile,
   enterResults,
-  enterSignIn,
   enterTitle,
   enterWeek,
 } from './menus';
@@ -28,6 +31,7 @@ import { enterPracticeRun, submitDryRun } from './practice';
 import { enterRankedDebrief, enterRankedResults, recoverShot } from './ranked-after';
 import { enterRankedRun, enterResume, enterWalkIn } from './ranked-flow';
 import { SESSION_KEY, createSession, type Session } from './session';
+import { enterSignIn, platformSignIn } from './sign-in-flow';
 import { BOOT, transition, type Action, type Screen } from './state';
 import {
   isFirstVisit,
@@ -48,6 +52,15 @@ export function startApp(dom: AppDom, opts: AppOptions, store: KeyValueStore): v
   let session: Session | null = null;
   const api = createApi({ baseUrl: opts.apiUrl, token: () => session?.token() ?? null });
   session = createSession(api, store);
+  const platform = createPlatform(opts.platform, {
+    async crazyGamesSession(token) {
+      await ctx.session.ready(); // a guest first, so its practice data merges
+      return (await api.crazyGames(token)).token;
+    },
+  });
+  void platform.init();
+  const ads = createBrowserAds(platform);
+  ads.loading(true); // until the first screen is up
 
   const buildings = new Map<string, Promise<Building>>();
   const localBuilding = (id: string): Promise<Building> => {
@@ -93,6 +106,8 @@ export function startApp(dom: AppDom, opts: AppOptions, store: KeyValueStore): v
     store,
     api,
     session,
+    platform,
+    ads,
     uploadDeps: {
       api,
       now: Date.now,
@@ -107,11 +122,14 @@ export function startApp(dom: AppDom, opts: AppOptions, store: KeyValueStore): v
     isCurrent: (id) => id === visit,
     later(id, work, then) {
       loadingPanel(dom.screen);
+      ads.loading(true);
       work.then(
         (v) => {
+          ads.loading(false);
           if (id === visit) then(v);
         },
         (err: unknown) => {
+          ads.loading(false);
           if (id !== visit) return;
           console.error(err);
           errorPanel(dom.screen, err, refresh, () => dispatch({ type: 'back' }));
@@ -132,7 +150,12 @@ export function startApp(dom: AppDom, opts: AppOptions, store: KeyValueStore): v
       dom.screen.hidden = true;
       dom.screen.replaceChildren();
       dom.stage.hidden = false;
-      const stop = start();
+      const stopRun = start();
+      ads.gameplay(true);
+      const stop = (): void => {
+        stopRun();
+        ads.gameplay(false);
+      };
       cleanup = stop;
       return stop;
     },
@@ -143,6 +166,7 @@ export function startApp(dom: AppDom, opts: AppOptions, store: KeyValueStore): v
   };
 
   function dispatch(a: Action): void {
+    if (ads.blocking()) return; // an ad is up: nothing moves until it is over
     if (a.type === 'runEnded' && a.result.mode !== 'ranked') endPractice(a);
     if (a.type === 'quitRun' && screen.name === 'run' && screen.mode === 'rookie') {
       markRookieDone(store);
@@ -150,9 +174,18 @@ export function startApp(dom: AppDom, opts: AppOptions, store: KeyValueStore): v
     const next = transition(screen, a);
     if (next === screen) return;
     leave();
+    const from = screen;
     screen = next;
-    visit++;
-    enter(next, visit);
+    const id = ++visit;
+    const midgame = ads.change(from, next);
+    if (midgame === null) return show(next, id);
+    dom.screen.replaceChildren(); // nothing to click while the ad plays
+    void midgame.then(() => id === visit && show(next, id));
+  }
+
+  function show(s: Screen, id: number): void {
+    enter(s, id);
+    ads.entered(s);
   }
 
   function endPractice(a: Extract<Action, { type: 'runEnded' }>): void {
@@ -240,6 +273,7 @@ export function startApp(dom: AppDom, opts: AppOptions, store: KeyValueStore): v
   void assets(first ? ROOKIE_BUILDING : 'building-001');
   dispatch({ type: 'booted', firstVisit: first });
   if (opts.startAt !== null) DEV_STARTS[opts.startAt].forEach(dispatch);
+  ads.loading(false);
 
   void boot();
 
@@ -249,6 +283,12 @@ export function startApp(dom: AppDom, opts: AppOptions, store: KeyValueStore): v
     if (opts.magicToken !== null) {
       await ctx.session.verifyMagic(opts.magicToken).catch((err: unknown) => {
         console.warn('sign-in link did not work:', err);
+      });
+    }
+    // Already signed in to the portal: sign in here too, without a prompt.
+    if (!ctx.session.isMember()) {
+      await platformSignIn(ctx, false).catch((err: unknown) => {
+        console.warn('portal sign-in did not work:', err);
       });
     }
     await recoverShot(ctx, () => {

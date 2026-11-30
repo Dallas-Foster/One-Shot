@@ -1,6 +1,7 @@
 // Sign-in gate (docs/spec-client.md): explains why, then signs in. On the site that is an email
-// magic link; the CrazyGames login prompt joins with the platform layer (T18). The link opens in
-// a new tab, which shares the session, so this screen moves on by itself once it lands.
+// magic link: the link opens in a new tab, which shares the session, so this screen moves on by
+// itself once it lands. On CrazyGames it is the portal's login prompt (with email as a fallback,
+// e.g. when an adblocker stops the SDK).
 import { button, chrome, h, mount } from './dom';
 
 export type SignInPurpose = 'shot' | 'friends';
@@ -83,4 +84,56 @@ export function renderSignIn(
     h('nav', 'menu', button('Back', on.back)),
   );
   if (!m.sent && !m.busy) input.focus({ preventScroll: true });
+}
+
+export type PortalSignInState =
+  | { kind: 'idle' }
+  | { kind: 'waiting' }
+  | { kind: 'cancelled' }
+  | { kind: 'error'; message: string };
+
+export type PortalSignInModel = { reason: string; status: string; busy: boolean; error: boolean };
+
+export function portalSignInModel(purpose: SignInPurpose, s: PortalSignInState): PortalSignInModel {
+  const base = { reason: SIGN_IN_REASONS[purpose], busy: false, error: false };
+  switch (s.kind) {
+    case 'idle':
+      return { ...base, status: 'Use your CrazyGames account.' };
+    case 'waiting':
+      return { ...base, busy: true, status: 'Signing in…' };
+    case 'cancelled':
+      return { ...base, status: 'Not signed in. Try again, or use an email link.' };
+    case 'error':
+      return { ...base, error: true, status: s.message };
+  }
+}
+
+/** Plain-language message for a failed POST /auth/crazygames. */
+export function portalSignInError(code: string): string {
+  if (code === 'too_many_accounts') return 'Too many new accounts from here today.';
+  if (code === 'network') return 'Cannot reach the server. Check your connection.';
+  return 'Could not sign you in. Try again, or use an email link.';
+}
+
+export type PortalSignInActions = { signIn(): void; useEmail(): void; back(): void };
+
+export function renderPortalSignIn(
+  root: HTMLElement,
+  m: PortalSignInModel,
+  on: PortalSignInActions,
+): void {
+  mount(
+    root,
+    'sign-in',
+    chrome('h2', 'Sign in'),
+    h('p', 'detail', m.reason),
+    h('p', m.error ? 'form-status error' : 'form-status', m.status),
+    h(
+      'nav',
+      'menu',
+      button('Sign in with CrazyGames', on.signIn, { primary: true, disabled: m.busy }),
+      button('Use email instead', on.useEmail, { disabled: m.busy }),
+      button('Back', on.back),
+    ),
+  );
 }

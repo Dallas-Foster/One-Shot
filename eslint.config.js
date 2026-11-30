@@ -12,7 +12,14 @@ const bannedMath = ['random', 'sin', 'cos', 'sqrt', 'atan2', 'pow'].map((propert
 
 export default tseslint.config(
   {
-    ignores: ['**/node_modules/**', '**/dist/**', '**/build/**', '**/coverage/**', '**/.vite/**'],
+    ignores: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/dist-*/**',
+      '**/build/**',
+      '**/coverage/**',
+      '**/.vite/**',
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

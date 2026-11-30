@@ -228,3 +228,23 @@ describe('settings', () => {
     expect(settingsModel({ volume: 140, bloom: false }).volume).toBe(100);
   });
 });
+
+describe('entry select: Scout Cam (T18)', () => {
+  it('has no Scout Cam line unless the ad director offers it', () => {
+    expect(entryModel(building1(), 1).scoutCam).toBeNull();
+  });
+
+  it('offers the button, disables it while the ad is up, then shows the result', () => {
+    expect(entryModel(building1(), 1, 'offer').scoutCam).toEqual({
+      button: true,
+      busy: false,
+      status: '',
+    });
+    expect(entryModel(building1(), 1, 'watching').scoutCam?.busy).toBe(true);
+    const ready = entryModel(building1(), 1, 'ready').scoutCam;
+    expect(ready?.button).toBe(false);
+    expect(ready?.status).toMatch(/camera cone/);
+    // No ad came: the button goes rather than staying clickable with no effect.
+    expect(entryModel(building1(), 1, 'failed').scoutCam?.button).toBe(false);
+  });
+});

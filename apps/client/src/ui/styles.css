@@ -221,3 +221,21 @@
   letter-spacing: var(--px);
   animation: hud-blink 0.8s steps(1) infinite;
 }
+
+/* ── Banner slot (CrazyGames build, platform/ads.ts) ──────────────────────── */
+/* Outside #screen so re-renders keep the banner; the size is the 728×90 the SDK is asked for. */
+.banner-slot {
+  position: fixed;
+  left: 50%;
+  bottom: 8px;
+  z-index: 11;
+  width: 728px;
+  height: 90px;
+  transform: translateX(-50%);
+}
+.banner-slot[hidden] {
+  display: none;
+}
+body.has-banner #screen {
+  padding-bottom: calc(90px + 16px);
+}
