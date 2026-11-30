@@ -122,7 +122,10 @@ function showProfile(ctx: AppCtx, id: number, me: MeResponse | null): void {
       ctx.dom.screen,
       settingsModel(loadSettings(ctx.store)),
       {
-        change: (next) => saveSettings(ctx.store, next),
+        change: (next) => {
+          saveSettings(ctx.store, next);
+          ctx.audio.setVolume(next.volume);
+        },
         back: () => ctx.dispatch({ type: 'back' }),
       },
       friends,

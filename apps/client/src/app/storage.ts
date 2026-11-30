@@ -11,8 +11,8 @@ export type KeyValueStore = {
 };
 
 export type Settings = {
-  volume: number; // 0–100, master volume (audio arrives in T20)
-  bloom: boolean; // low-res bloom in the PS2 pass (T20); on by default
+  volume: number; // 0–100, master volume (audio/audio.ts; applies at once)
+  bloom: boolean; // low-res bloom in the PS2 pass (render/bloom.ts; next run); on by default
 };
 
 export const DEFAULT_SETTINGS: Settings = { volume: 80, bloom: true };

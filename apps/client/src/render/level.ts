@@ -1,8 +1,10 @@
 // Level geometry (docs/spec-client.md, Rendering → Level): one InstancedMesh per tile type for the
 // player's floor, plus the floor below at 30% opacity. Walls between the camera and the player
-// drop to knee height. World space: 1 tile = 1 unit, sim x → +x, sim y → +z, floor f at y = f × STOREY.
+// drop to knee height. Each instance carries its tile's baked room light (room-light.ts).
+// World space: 1 tile = 1 unit, sim x → +x, sim y → +z, floor f at y = f × STOREY.
 import * as THREE from 'three';
 import { Tile, type Building, type RunView } from '@one-job/sim';
+import { bakeFloorLight } from './room-light';
 
 export const STOREY = 3;
 export const SLAB_H = 0.1;
@@ -97,6 +99,7 @@ export function isCutaway(tx: number, ty: number, px: number, py: number): boole
 
 const box = new THREE.BoxGeometry(1, 1, 1).translate(0.5, 0.5, 0.5); // base on y = 0
 const tmp = new THREE.Matrix4();
+const tint = new THREE.Color();
 
 type Batch = { code: number; mesh: THREE.InstancedMesh; cells: number[] };
 
@@ -112,7 +115,14 @@ class Layer {
     private readonly opts: LevelOptions,
   ) {}
 
-  build(tiles: readonly number[], width: number, baseY: number, floor: number): void {
+  /** light: baked r, g, b per tile (room-light.ts), or null for flat light. */
+  build(
+    tiles: readonly number[],
+    width: number,
+    baseY: number,
+    floor: number,
+    light: Float32Array | null,
+  ): void {
     this.clear();
     this.width = width;
     this.baseY = baseY;
@@ -134,6 +144,12 @@ class Layer {
         depthWrite: alpha >= 1,
       });
       const mesh = new THREE.InstancedMesh(box, material, cells.length);
+      if (light !== null) {
+        cells.forEach((cell, j) => {
+          const k = cell * 3;
+          mesh.setColorAt(j, tint.setRGB(light[k] ?? 1, light[k + 1] ?? 1, light[k + 2] ?? 1));
+        });
+      }
       this.batches.push({ code, mesh, cells });
       this.group.add(mesh);
     }
@@ -181,6 +197,17 @@ export function createLevel(b: Building, opts: LevelOptions = {}): LevelRenderer
   object.add(current.group, below.group);
   let builtKey = '';
   let cutKey = '';
+  const lights = new Map<number, Float32Array>();
+  const lightOf = (floor: number): Float32Array | null => {
+    const f = b.floors[floor];
+    if (f === undefined) return null;
+    let l = lights.get(floor);
+    if (l === undefined) {
+      const v = b.vault.floor === floor ? { x: b.vault.doorX, y: b.vault.doorY } : null;
+      lights.set(floor, (l = bakeFloorLight(f, v)));
+    }
+    return l;
+  };
 
   return {
     object,
@@ -196,6 +223,7 @@ export function createLevel(b: Building, opts: LevelOptions = {}): LevelRenderer
           f?.width ?? 1,
           floorY(floor),
           floor,
+          lightOf(floor),
         );
         const g = b.floors[floor - 1];
         if (g === undefined) below.clear();
@@ -205,6 +233,7 @@ export function createLevel(b: Building, opts: LevelOptions = {}): LevelRenderer
             g.width,
             floorY(floor - 1),
             floor - 1,
+            lightOf(floor - 1),
           );
       }
       const ck = `${playerTile.x},${playerTile.y}`;

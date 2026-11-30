@@ -1,9 +1,12 @@
 // Three.js scene, renderer and camera (docs/spec-client.md, Rendering).
-// The world renders into an 854×480 target, which is drawn to the canvas with nearest filtering
-// and letterboxed to the render aspect. The camera is orthographic and isometric, following a
-// target point with smoothing, with three fixed zoom levels.
+// The world renders into an 854×480 target (colour + depth). Optional low-res bloom is added onto
+// it, then the PS2 pass (ps2.ts: fog, dither, 5-6-5) draws it to the canvas with nearest
+// filtering, letterboxed to the render aspect. The camera is orthographic and isometric,
+// following a target point with smoothing, with three fixed zoom levels.
 import * as THREE from 'three';
 import type { SceneLights } from './alarm';
+import { createBloom, type Bloom } from './bloom';
+import { createPs2Pass, fogRange } from './ps2';
 import {
   RENDER_ASPECT,
   RENDER_H,
@@ -23,6 +26,17 @@ const CAMERA_PITCH_DEG = 35;
 const CAMERA_DISTANCE = 60;
 const FOLLOW_RATE = 8; // per second
 
+/** Room light comes from the level's baked colours; these two keep characters two-tone too. */
+export const AMBIENT_COLOR = 0xbcd6dc; // cool teal fill
+export const SUN_COLOR = 0xffdcb0; // warm sodium key
+
+export type SceneOptions = {
+  /** Low-res bloom in the PS2 pass (settings; on by default). */
+  bloom?: boolean;
+  /** Keep the shimmer still (prefers-reduced-motion). */
+  reducedMotion?: boolean;
+};
+
 export type GameScene = {
   readonly scene: THREE.Scene;
   readonly camera: THREE.OrthographicCamera;
@@ -36,12 +50,12 @@ export type GameScene = {
   /** Ground point under a client pixel on the plane y = planeY, or null. */
   pick(clientX: number, clientY: number, planeY: number): { x: number; z: number } | null;
   render(): void;
-  /** Draw calls in the last render (world + upscale). */
+  /** Draw calls in the last render (world + bloom + PS2 pass). */
   drawCalls(): number;
   dispose(): void;
 };
 
-export function createScene(canvas: HTMLCanvasElement): GameScene {
+export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}): GameScene {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
   renderer.setPixelRatio(1);
   renderer.info.autoReset = false;
@@ -50,13 +64,14 @@ export function createScene(canvas: HTMLCanvasElement): GameScene {
     minFilter: THREE.NearestFilter,
     magFilter: THREE.NearestFilter,
     generateMipmaps: false,
+    depthTexture: new THREE.DepthTexture(RENDER_W, RENDER_H),
   });
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0b0d12);
-  const ambient = new THREE.AmbientLight(0xffffff, 1.1);
+  const ambient = new THREE.AmbientLight(AMBIENT_COLOR, 1.1);
   scene.add(ambient);
-  const sun = new THREE.DirectionalLight(0xfff1dd, 2.0);
+  const sun = new THREE.DirectionalLight(SUN_COLOR, 2.0);
   sun.position.set(-4, 10, 2); // light direction is position → origin
   scene.add(sun);
 
@@ -65,6 +80,21 @@ export function createScene(canvas: HTMLCanvasElement): GameScene {
   const focus = new THREE.Vector3();
   let zoomIndex = DEFAULT_ZOOM;
 
+  // The PS2 pass replaces a plain upscale: one full-screen quad reading the low-res target.
+  const ps2 = createPs2Pass({
+    color: target.texture,
+    depth: target.depthTexture as THREE.DepthTexture,
+    camera,
+    reducedMotion: opts.reducedMotion === true,
+  });
+  const bloom: Bloom | null = opts.bloom === false ? null : createBloom();
+  const blitScene = new THREE.Scene();
+  const blitCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const blitGeometry = new THREE.PlaneGeometry(2, 2);
+  const blit = new THREE.Mesh(blitGeometry, ps2.material);
+  blit.frustumCulled = false;
+  blitScene.add(blit);
+
   const applyZoom = (): void => {
     const halfH = (ZOOM_LEVELS[zoomIndex] ?? 14) / 2;
     camera.top = halfH;
@@ -72,6 +102,8 @@ export function createScene(canvas: HTMLCanvasElement): GameScene {
     camera.left = -halfH * RENDER_ASPECT;
     camera.right = halfH * RENDER_ASPECT;
     camera.updateProjectionMatrix();
+    const fog = fogRange(CAMERA_DISTANCE, halfH, CAMERA_PITCH_DEG);
+    ps2.setFog(fog.near, fog.far);
   };
   const placeCamera = (): void => {
     camera.position.copy(focus).add(offset);
@@ -80,17 +112,6 @@ export function createScene(canvas: HTMLCanvasElement): GameScene {
   };
   applyZoom();
   placeCamera();
-
-  // Full-screen quad that upscales the low-res target. T20's PS2 pass replaces this material.
-  const blitScene = new THREE.Scene();
-  const blitCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const blitMaterial = new THREE.MeshBasicMaterial({
-    map: target.texture,
-    depthTest: false,
-    depthWrite: false,
-  });
-  const blitGeometry = new THREE.PlaneGeometry(2, 2);
-  blitScene.add(new THREE.Mesh(blitGeometry, blitMaterial));
 
   const resize = (): void => {
     const { width, height } = fitLetterbox(window.innerWidth, window.innerHeight);
@@ -122,7 +143,9 @@ export function createScene(canvas: HTMLCanvasElement): GameScene {
       renderer.info.reset();
       renderer.setRenderTarget(target);
       renderer.render(scene, camera);
+      bloom?.apply(renderer, target);
       renderer.setRenderTarget(null);
+      ps2.nextFrame();
       renderer.render(blitScene, blitCamera);
     },
     drawCalls() {
@@ -130,8 +153,10 @@ export function createScene(canvas: HTMLCanvasElement): GameScene {
     },
     dispose() {
       window.removeEventListener('resize', resize);
+      target.depthTexture?.dispose();
       target.dispose();
-      blitMaterial.dispose();
+      bloom?.dispose();
+      ps2.dispose();
       blitGeometry.dispose();
       renderer.dispose();
     },

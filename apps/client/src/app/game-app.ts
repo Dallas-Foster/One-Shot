@@ -5,6 +5,8 @@
 // The sim also stops while an ad is on screen (belt and braces: placements never allow one).
 import * as THREE from 'three';
 import { Gadget, SUB, canReach, toTile, type Building, type SimEvent } from '@one-job/sim';
+import type { AudioEngine } from '../audio/audio';
+import { createRunSound } from '../audio/run-sound';
 import { isOver } from '../game/dry-run';
 import type { Runner } from '../game/runner';
 import { resultOf, type RunResult } from '../game/result';
@@ -45,6 +47,10 @@ export type AppOptions = {
   adPaused?(): boolean;
   /** The pause menu opened or closed (the platform's gameplay events follow it). */
   onPauseChange?(paused: boolean): void;
+  /** Low-res bloom in the PS2 pass (the settings toggle; default on). */
+  bloom?: boolean;
+  /** Sound for the run's events, loops and getaway music (none in tests). */
+  audio?: AudioEngine;
 };
 
 /** How long the end-of-run moment stays on screen before the Results screen. */
@@ -62,7 +68,10 @@ export function startRunApp(
   assets: GameAssets,
   opts: AppOptions,
 ): () => void {
-  const scene = createScene(el.canvas);
+  const scene = createScene(el.canvas, {
+    bloom: opts.bloom !== false,
+    reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  });
   scene.zoom((opts.zoom ?? 1) - 1);
   const props = createProps(b, assets);
   const level = createLevel(b, { textures: assets.textures, hidden: props.hiddenTiles });
@@ -78,12 +87,14 @@ export function startRunApp(
   const coach = opts.guide === true ? createCoach(layer) : null;
   const noise = new NoiseMeter();
   const fps = el.fps === null ? null : createFpsMeter(el.fps);
+  const sound = opts.audio === undefined ? null : createRunSound(opts.audio, b);
 
   let run = runner.run;
   let paused = false;
   let snap = true; // jump the camera to the player on the first frame of a run
   let events: SimEvent[] = [];
   let guideIndex = 0;
+  let gadget: number | null = null; // last selected gadget, for the select blip
   let endTimer: ReturnType<typeof setTimeout> | null = null;
   const focus = new THREE.Vector3();
 
@@ -91,6 +102,7 @@ export function startRunApp(
     const was = paused;
     paused = on && runner.canPause;
     menu.show(paused);
+    sound?.setPaused(paused);
     if (paused !== was) opts.onPauseChange?.(paused);
   };
   const restart = (): void => {
@@ -132,7 +144,12 @@ export function startRunApp(
       const floor = view.player.floor;
       fx.onEvents(events, view);
       noise.onEvents(events, view);
+      sound?.frame(events, view);
       events = [];
+      if (input.gadget !== gadget) {
+        if (gadget !== null) opts.audio?.play({ name: 'gadget-select', gain: 0.5, pan: 0 });
+        gadget = input.gadget;
+      }
       noise.tick(dtMs);
 
       const playerTile = { x: toTile(view.player.x), y: toTile(view.player.y) };
@@ -190,6 +207,7 @@ export function startRunApp(
   return () => {
     if (endTimer !== null) clearTimeout(endTimer);
     loop.stop();
+    sound?.stop();
     menu.dispose();
     coach?.dispose();
     document.removeEventListener('visibilitychange', onVisibility);

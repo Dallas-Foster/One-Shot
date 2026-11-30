@@ -2,8 +2,11 @@
 // and performs the side effects of entering and leaving screens (menus.ts, sign-in-flow.ts,
 // practice.ts, ranked-flow.ts, ranked-after.ts). All flow decisions live in transition(); every
 // screen change also goes through the ad director (platform/ads.ts), which may play the
-// after_dry_run midgame before the next screen is entered.
+// after_dry_run midgame before the next screen is entered. It also owns the audio engine: the
+// music follows the screen group, and sound mutes while an ad plays or the tab is hidden.
 import type { Building } from '@one-job/sim';
+import { startAppAudio } from '../audio/browser-audio';
+import { musicForScreen } from '../audio/music';
 import { ROOKIE_BUILDING, loadBuilding } from '../game/buildings';
 import { createBrowserAds } from '../platform/browser-ads';
 import { createPlatform } from '../platform/index';
@@ -36,6 +39,7 @@ import { enterSignIn, platformSignIn } from './sign-in-flow';
 import { BOOT, transition, type Action, type Screen } from './state';
 import {
   isFirstVisit,
+  loadSettings,
   markRookieDone,
   practiceBest,
   recordPractice,
@@ -64,6 +68,7 @@ export function startApp(dom: AppDom, opts: AppOptions, store: KeyValueStore): v
   void platform.init();
   const ads = createBrowserAds(platform);
   ads.loading(true); // until the first screen is up
+  const audio = startAppAudio(dom.screen, loadSettings(store).volume, ads);
 
   const buildings = new Map<string, Promise<Building>>();
   const localBuilding = (id: string): Promise<Building> => {
@@ -111,6 +116,7 @@ export function startApp(dom: AppDom, opts: AppOptions, store: KeyValueStore): v
     session,
     platform,
     ads,
+    audio,
     uploadDeps: {
       api,
       now: Date.now,
@@ -187,6 +193,7 @@ export function startApp(dom: AppDom, opts: AppOptions, store: KeyValueStore): v
   }
 
   function show(s: Screen, id: number): void {
+    audio.music(musicForScreen(s.name));
     enter(s, id);
     ads.entered(s);
   }

@@ -4,6 +4,7 @@ import type { Building } from '@one-job/sim';
 import type { RunResult } from '../game/result';
 import type { RankedRunner, Runner, Timers } from '../game/runner';
 import type { UploadDeps } from '../game/uploader';
+import type { AudioEngine } from '../audio/audio';
 import type { GameAssets } from '../render/assets';
 import type { Ads } from '../platform/ads';
 import type { Platform, PlatformName } from '../platform/index';
@@ -13,7 +14,7 @@ import type { Api } from './api';
 import type { GameElements } from './game-app';
 import type { Session } from './session';
 import type { Action, CheckoutReturn, Screen } from './state';
-import type { KeyValueStore } from './storage';
+import { loadSettings, type KeyValueStore } from './storage';
 import type { WeekBundle } from './week-data';
 
 export type AppDom = GameElements & { stage: HTMLElement; screen: HTMLElement };
@@ -56,6 +57,8 @@ export type AppCtx = {
   readonly platform: Platform;
   /** Every ad goes through here (placements.ts rules), never straight to the platform. */
   readonly ads: Ads;
+  /** Music and sound effects (audio/audio.ts); muted while an ad plays. */
+  readonly audio: AudioEngine;
   readonly uploadDeps: UploadDeps;
   readonly timers: Timers;
   dispatch(a: Action): void;
@@ -86,10 +89,14 @@ export type AppCtx = {
 export function runHooks(ctx: AppCtx): {
   adPaused(): boolean;
   onPauseChange(paused: boolean): void;
+  bloom: boolean;
+  audio: AudioEngine;
 } {
   return {
+    audio: ctx.audio,
     adPaused: () => ctx.ads.playing(),
     onPauseChange: (paused) => ctx.ads.gameplay(!paused),
+    bloom: loadSettings(ctx.store).bloom,
   };
 }
 
