@@ -1,0 +1,23 @@
+# Local Postgres for development and server tests: `docker compose up -d db`.
+# Host port 5433 so it never clashes with a Postgres already installed on 5432.
+# The init script creates two databases: one_job (dev) and one_job_test (wiped by every test run).
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: one_job
+      POSTGRES_PASSWORD: one_job
+      POSTGRES_DB: one_job
+    ports:
+      - '5433:5432'
+    volumes:
+      - db-data:/var/lib/postgresql
+      - ./tools/docker/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U one_job -d one_job']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db-data:

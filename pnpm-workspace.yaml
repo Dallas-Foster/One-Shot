@@ -6,9 +6,15 @@ packages:
 # One version of each shared tool and library for the whole repo. Packages use "catalog:".
 catalog:
   '@eslint/js': 10.0.1
+  '@fastify/cors': 11.4.3
+  '@fastify/rate-limit': 11.3.0
   '@types/node': 22.20.7
   '@types/three': 0.187.0
+  drizzle-kit: 0.31.11
+  drizzle-orm: 0.45.4
   eslint: 10.16.0
+  fastify: 5.12.8
+  postgres: 4.2.0
   prettier: 3.10.1
   three: 0.187.0
   # typescript-eslint 8.x supports TypeScript < 6.1, so stay on 6.0 for now.
@@ -16,3 +22,12 @@ catalog:
   typescript-eslint: 8.74.0
   vite: 8.4.0
   vitest: 5.1.2
+  zod: 4.6.7
+
+minimumReleaseAgeExclude:
+  - postgres@4.2.0
+
+# drizzle-kit pulls in esbuild; its postinstall only re-checks the platform binary, which the
+# optional @esbuild/* package already provides. Keep install scripts off.
+allowBuilds:
+  esbuild: false

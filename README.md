@@ -25,6 +25,14 @@ Node 22, pnpm, Git, Docker (local Postgres) and [Tiled](https://www.mapeditor.or
 ## Commands
 
 Added by ticket T01 (stubs at first): `pnpm dev`, `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm build:content`, `pnpm db:migrate`, `pnpm db:seed`.
+
+### Local server and database (T14)
+
+1. `docker compose up -d --wait db` starts Postgres 18 on host port **5433** with two databases: `one_job` (dev) and `one_job_test` (wiped and re-migrated by every `pnpm test` run).
+2. `cp apps/server/.env.example apps/server/.env`, then `pnpm db:migrate`.
+3. `pnpm dev` runs the client (5173) and the server (8787). With `RESEND_API_KEY` empty, magic-link emails are printed to the server console.
+
+After editing `apps/server/src/db/schema.ts`, run `pnpm --filter @one-job/server db:generate` to write the next SQL migration into `apps/server/drizzle/`. The server tests need the database running; they fail with a hint if it is not.
 Added by T12: `pnpm build:assets` regenerates every model, texture, font, sound and brand image in `apps/client/public/assets` from `tools/assets` (deterministic; commit the output).
 
 ## MVP scope

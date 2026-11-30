@@ -72,3 +72,14 @@ Indexes: `ranked_runs (week_id, status, score desc, ticks asc)` for boards; `pra
 ## Environment variables
 
 `DATABASE_URL`, `JWT_SECRET`, `RESEND_API_KEY`, `MAIL_FROM`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `CRAZYGAMES_PUBLIC_KEY_URL`, `CLIENT_ORIGINS` (comma-separated for CORS: your site, CrazyGames domains), `SENTRY_DSN`, `POSTHOG_KEY`.
+
+Added in T14 (validated in `apps/server/src/env.ts`; see `apps/server/.env.example`):
+
+- `CRAZYGAMES_GAME_ID`: the game id from the CrazyGames Developer Portal. CrazyGames' docs require checking the token's `gameId`, otherwise a token issued for another game could sign in here. Required in production.
+- `APP_URL`: the client URL that magic links point to (`APP_URL/?magic=<token>`).
+- `PORT`, `HOST`: where the server listens (defaults 8787, 127.0.0.1).
+- `TRUST_PROXY`: `true` behind a reverse proxy so per-IP rate limits see the client's address.
+- `NODE_ENV=production` also requires `RESEND_API_KEY`, `MAIL_FROM` and `CLIENT_ORIGINS`; otherwise magic links go to the console mailer.
+- `CLIENT_ORIGINS` entries may use a subdomain wildcard, e.g. `https://*.crazygames.com`.
+
+T14 implementation notes: the `weeks` table also stores `building_version` (validation replays the exact version), and `magic_links.email` is always set (`user_id` only when the account already exists). The "3 new accounts per IP per day" limit applies to email and CrazyGames accounts and is kept in memory; guests have a per-IP rate limit (10 per hour) instead.

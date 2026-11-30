@@ -1,0 +1,73 @@
+// Builds the Fastify app: CORS, rate limits, error bodies, routes. main.ts listens; tests inject.
+import cors from '@fastify/cors';
+import rateLimit from '@fastify/rate-limit';
+import Fastify, { type FastifyInstance } from 'fastify';
+import { createAccountLimiter } from './auth/account-limit';
+import { createCrazyGamesVerifier } from './auth/crazygames';
+import { mailerFromEnv } from './auth/mailer';
+import type { AppContext } from './context';
+import { originMatcher } from './cors';
+import type { Db } from './db/client';
+import type { Env } from './env';
+import { installErrorHandler } from './http';
+import { authRoutes } from './routes/auth';
+import { meRoutes } from './routes/me';
+
+export const GLOBAL_RATE_LIMIT = { max: 120, timeWindow: '1 minute' } as const;
+
+export interface BuildOptions {
+  env: Env;
+  db: Db;
+  /** Overrides for tests; everything else is built from env. */
+  overrides?: Partial<Omit<AppContext, 'env' | 'db'>> & { fetch?: typeof fetch };
+  logger?: boolean;
+}
+
+export async function buildApp(options: BuildOptions): Promise<FastifyInstance> {
+  const { env, db, overrides = {} } = options;
+  const app = Fastify({
+    logger: options.logger ?? env.NODE_ENV !== 'test',
+    trustProxy: env.TRUST_PROXY,
+    bodyLimit: 1024 * 1024,
+  });
+  const fetchFn = overrides.fetch ?? fetch;
+  const now = overrides.now ?? Date.now;
+  const ctx: AppContext = {
+    env,
+    db,
+    now,
+    mailer: overrides.mailer ?? mailerFromEnv(env, fetchFn, (line) => app.log.info(line)),
+    accountLimiter: overrides.accountLimiter ?? createAccountLimiter(),
+    crazyGames:
+      overrides.crazyGames ??
+      createCrazyGamesVerifier({
+        keyUrl: env.CRAZYGAMES_PUBLIC_KEY_URL,
+        gameId: env.CRAZYGAMES_GAME_ID,
+        fetch: fetchFn,
+        now,
+      }),
+  };
+
+  const allowed = originMatcher(env.CLIENT_ORIGINS);
+  await app.register(cors, {
+    origin: (origin, cb) => cb(null, origin !== undefined && allowed(origin)),
+    methods: ['GET', 'POST'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    maxAge: 600,
+  });
+  await app.register(rateLimit, {
+    global: true,
+    ...GLOBAL_RATE_LIMIT,
+    // Thrown by the plugin; installErrorHandler turns it into { error: 'rate_limited' }.
+    errorResponseBuilder: (_req, context) =>
+      Object.assign(new Error(`Too many requests; retry in ${context.after}`), {
+        statusCode: context.statusCode,
+      }),
+  });
+  installErrorHandler(app);
+
+  app.get('/health', () => ({ ok: true }));
+  authRoutes(app, ctx);
+  meRoutes(app, ctx);
+  return app;
+}

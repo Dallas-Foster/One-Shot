@@ -7,7 +7,7 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "dev": "pnpm --filter @one-job/client dev",
+    "dev": "pnpm --parallel --filter @one-job/client --filter @one-job/server dev",
     "test": "pnpm -r --workspace-concurrency=1 test",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint . && prettier --check .",
