@@ -31,6 +31,8 @@ const EnvSchema = z
     TRUST_PROXY: bool,
     RESEND_API_KEY: optional,
     MAIL_FROM: optional,
+    /** Where operational alerts go (e.g. the schedule is running out of new buildings). */
+    ALERT_EMAIL: optional.pipe(z.email().optional()),
     CRAZYGAMES_PUBLIC_KEY_URL: z.url().default('https://sdk.crazygames.com/publicKey.json'),
     CRAZYGAMES_GAME_ID: optional,
     STRIPE_SECRET_KEY: optional,

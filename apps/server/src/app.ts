@@ -12,6 +12,7 @@ import type { Env } from './env';
 import { installErrorHandler } from './http';
 import { authRoutes } from './routes/auth';
 import { meRoutes } from './routes/me';
+import { weekRoutes } from './routes/weeks';
 
 export const GLOBAL_RATE_LIMIT = { max: 120, timeWindow: '1 minute' } as const;
 
@@ -24,6 +25,13 @@ export interface BuildOptions {
 }
 
 export async function buildApp(options: BuildOptions): Promise<FastifyInstance> {
+  return (await buildAppWithContext(options)).app;
+}
+
+/** The app plus the context its routes use (main.ts hands the mailer and clock to jobs). */
+export async function buildAppWithContext(
+  options: BuildOptions,
+): Promise<{ app: FastifyInstance; ctx: AppContext }> {
   const { env, db, overrides = {} } = options;
   const app = Fastify({
     logger: options.logger ?? env.NODE_ENV !== 'test',
@@ -69,5 +77,6 @@ export async function buildApp(options: BuildOptions): Promise<FastifyInstance> 
   app.get('/health', () => ({ ok: true }));
   authRoutes(app, ctx);
   meRoutes(app, ctx);
-  return app;
+  weekRoutes(app, ctx);
+  return { app, ctx };
 }

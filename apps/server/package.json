@@ -15,6 +15,7 @@
     "@fastify/cors": "catalog:",
     "@fastify/rate-limit": "catalog:",
     "@one-job/shared": "workspace:*",
+    "@one-job/sim": "workspace:*",
     "drizzle-orm": "catalog:",
     "fastify": "catalog:",
     "postgres": "catalog:",

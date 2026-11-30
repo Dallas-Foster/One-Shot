@@ -1,6 +1,7 @@
 // Every API request and response shape (CLAUDE.md rule 7, docs/spec-server.md "API endpoints").
 // Each schema and its inferred type share a name: `MeResponse` is both the zod value and the type.
 import { z } from 'zod';
+import { BuildingJson } from './building';
 
 export const UserKind = z.enum(['guest', 'email', 'crazygames']);
 export type UserKind = z.infer<typeof UserKind>;
@@ -80,3 +81,60 @@ export const ErrorResponse = z.object({
   message: z.string().optional(),
 });
 export type ErrorResponse = z.infer<typeof ErrorResponse>;
+
+// --- Weeks and buildings (T15) -----------------------------------------------------------
+
+export const WeekStatus = z.enum(['scheduled', 'open', 'closed', 'ranked']);
+export type WeekStatus = z.infer<typeof WeekStatus>;
+
+/**
+ * GET /week/current: the week whose Monday-to-Monday span contains the server time.
+ * Times are ISO 8601 UTC; the `*Open` flags and `unlockedFloors` are computed from the server
+ * clock (`status` is the rotation job's view and may trail it by up to a minute).
+ */
+export const WeekCurrentResponse = z.object({
+  /** Week number: what share cards show as "ONE JOB #12". */
+  week: z.number().int().positive(),
+  buildingId: z.string(),
+  buildingVersion: z.number().int().positive(),
+  buildingName: z.string(),
+  status: WeekStatus,
+  startsAt: z.iso.datetime(),
+  rankedOpensAt: z.iso.datetime(),
+  rankedClosesAt: z.iso.datetime(),
+  /** When the next week starts. */
+  endsAt: z.iso.datetime(),
+  /** When each floor opens, by index (0 = ground). */
+  floorOpensAt: z.array(z.iso.datetime()),
+  /** Floors open now, counted from the ground up. */
+  unlockedFloors: z.number().int().nonnegative(),
+  getawayOpensAt: z.iso.datetime(),
+  getawayOpen: z.boolean(),
+  rankedOpen: z.boolean(),
+  serverTime: z.iso.datetime(),
+  /** Ranked shots taken this week (voided runs excluded). */
+  crews: z.number().int().nonnegative(),
+  /** The best validated score this week, thousands of dollars; null before any. */
+  topTake: z.number().int().nonnegative().nullable(),
+});
+export type WeekCurrentResponse = z.infer<typeof WeekCurrentResponse>;
+
+/** Route parameter for /building/:weekId (and later /boards/:weekId, /results/:weekId). */
+export const WeekIdParams = z.object({
+  weekId: z.coerce.number().int().positive().max(2_147_483_647),
+});
+export type WeekIdParams = z.infer<typeof WeekIdParams>;
+
+/**
+ * GET /building/:weekId. `building` keeps every floor slot so it stays a valid sim Building,
+ * but floors at index ≥ unlockedFloors are sealed: all wall apart from the stairs landings,
+ * with nothing on them (no guards, loot, entries or vault code). Exits are empty until the
+ * getaway opens on Thursday. Run it with createRun(building, { unlockedFloors, ... }).
+ */
+export const BuildingResponse = z.object({
+  weekId: z.number().int().positive(),
+  unlockedFloors: z.number().int().positive(),
+  getawayOpen: z.boolean(),
+  building: BuildingJson,
+});
+export type BuildingResponse = z.infer<typeof BuildingResponse>;

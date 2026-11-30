@@ -1,18 +1,36 @@
 // Entry point: `pnpm --filter @one-job/server dev` (reads apps/server/.env).
-import { buildApp } from './app';
+import { buildAppWithContext } from './app';
 import { connectDb } from './db/client';
 import { loadEnv } from './env';
+import { createRotation } from './jobs/rotate';
+import { every } from './jobs/scheduler';
+
+const MINUTE_MS = 60_000;
 
 const env = loadEnv();
 const { db, close } = connectDb(env.DATABASE_URL);
-const app = await buildApp({ env, db });
+const { app, ctx } = await buildAppWithContext({ env, db });
+
+const rotation = createRotation({
+  db,
+  now: ctx.now,
+  mailer: ctx.mailer,
+  alertEmail: env.ALERT_EMAIL,
+  log: app.log,
+});
+
+await app.listen({ port: env.PORT, host: env.HOST });
+const rotating = every(
+  MINUTE_MS,
+  () => rotation.run(),
+  (err) => app.log.error({ err }, 'rotation job failed'),
+);
 
 const shutdown = async () => {
+  await rotating.stop();
   await app.close();
   await close();
   process.exit(0);
 };
 process.on('SIGINT', () => void shutdown());
 process.on('SIGTERM', () => void shutdown());
-
-await app.listen({ port: env.PORT, host: env.HOST });

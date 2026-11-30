@@ -257,6 +257,9 @@ importers:
 
   apps/client:
     dependencies:
+      '@one-job/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@one-job/sim':
         specifier: workspace:*
         version: link:../../packages/sim
@@ -288,6 +291,9 @@ importers:
       '@one-job/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@one-job/sim':
+        specifier: workspace:*
+        version: link:../../packages/sim
       drizzle-orm:
         specifier: 'catalog:'
         version: 0.45.4(postgres@4.2.0)

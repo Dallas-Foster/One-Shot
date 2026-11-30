@@ -1,14 +1,23 @@
-// Mocked week data for the week and title screens until the server serves /week/current (T15)
-// and the boards (T17). The calendar maths is real (UTC, Monday start) so floor countdowns and
-// the ranked window behave; T15 moves it into packages/shared/src/week.ts.
+// Mocked week data for the week and title screens until the client calls GET /week/current and
+// the boards (T17). The calendar maths comes from packages/shared/src/week.ts, the same code
+// the server uses, so floor countdowns and the ranked window behave.
 // Dev URL option ?day=0–6 pins the weekday (0 = Mon) to preview unlocks and the ranked window.
+import {
+  DAY_MS,
+  RANKED_OPENS_DAY,
+  floorOpensAt,
+  rankedWindowOpen,
+  unlockedFloorCount as openFloors,
+  weekDay,
+  weekStart,
+} from '@one-job/shared/week';
 import { DEFAULT_BUILDING } from '../game/buildings';
 
-export const DAY_MS = 86_400_000;
+export { DAY_MS, weekDay, weekStart };
 const HOUR_MS = 3_600_000;
 const MIN_MS = 60_000;
-/** Ranked window opens Friday 00:00 UTC (day 4) and closes Sunday 23:59. */
-export const RANKED_FROM_DAY = 4;
+/** Ranked window opens Friday 00:00 UTC (day 4) and closes Sunday 23:59:59. */
+export const RANKED_FROM_DAY = RANKED_OPENS_DAY;
 
 export type BoardRow = { rank: number; name: string; score: number; you: boolean };
 
@@ -21,19 +30,6 @@ export type WeekData = {
   global: BoardRow[]; // top 10
 };
 
-/** Monday 00:00 UTC of the week containing t. */
-export function weekStart(t: number): number {
-  const d = new Date(t);
-  const midnight = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
-  const sinceMonday = (d.getUTCDay() + 6) % 7;
-  return midnight - sinceMonday * DAY_MS;
-}
-
-/** 0 = Monday … 6 = Sunday, in UTC. */
-export function weekDay(t: number): number {
-  return Math.floor((t - weekStart(t)) / DAY_MS);
-}
-
 /** The same time of day moved to weekday `day` of t's week (for ?day=). */
 export function atWeekDay(t: number, day: number): number {
   return t + (day - weekDay(t)) * DAY_MS;
@@ -42,22 +38,19 @@ export function atWeekDay(t: number, day: number): number {
 export type FloorUnlock = { floor: number; open: boolean; opensInMs: number };
 
 export function floorUnlocks(unlockDay: readonly number[], t: number): FloorUnlock[] {
-  const start = weekStart(t);
-  return unlockDay.map((day, floor) => {
-    const opensInMs = Math.max(0, start + day * DAY_MS - t);
+  return floorOpensAt(unlockDay, weekStart(t)).map((at, floor) => {
+    const opensInMs = Math.max(0, at - t);
     return { floor, open: opensInMs === 0, opensInMs };
   });
 }
 
 /** Floors a dry run may use: open floors counted from the ground up, never fewer than one. */
 export function unlockedFloorCount(unlockDay: readonly number[], t: number): number {
-  const unlocks = floorUnlocks(unlockDay, t);
-  const firstLocked = unlocks.findIndex((u) => !u.open);
-  return Math.max(1, firstLocked < 0 ? unlocks.length : firstLocked);
+  return Math.max(1, openFloors(unlockDay, weekStart(t), t));
 }
 
 export function rankedOpen(t: number): boolean {
-  return weekDay(t) >= RANKED_FROM_DAY;
+  return rankedWindowOpen(weekStart(t), t);
 }
 
 /** 1d 4h · 3h 12m · 12m · <1m */
