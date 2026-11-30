@@ -69,7 +69,7 @@ Angles: 0 = east (+x), 90 = south (down the screen), 180 = west, 270 = north. A 
 
 1. **Format**: layer names, required properties and their types, tile codes, one vault object with a three-number code.
 2. **Sim structure** (`validateBuilding` in `packages/sim/src/building.ts`): sizes, `unlockDay` per floor, every coordinate on its floor, entries/guard waypoints/keycards/loot/exits/police on walkable tiles, stairs paired, angles 0–359, `period` ≥ 1.
-3. **Counts**: exactly **2 entries**, a **vault**, at least **2 exits**. The vault door must be a vault wall tile.
+3. **Counts**: exactly **2 entries**, a **vault**, at least **2 exits**. The vault door must be a vault wall tile. The rookie job (`rookie.tmj`) is the one exception: it needs at least 1 entry and 1 exit (see below).
 4. **Reachability**, a breadth-first search from **each** entry over all floors (every floor unlocked), stepping north, east, south and west only (the player can't squeeze through a diagonal gap):
    - The player passes floor, stairs and plain doors, red and blue doors once a keycard of that colour has been reached, and the vault door only once the vault is open. Glass is never a route.
    - A tile next to the vault door (N, E, S or W) must be reachable.
@@ -86,3 +86,15 @@ The tile and object counts of each building's brief (for building 1: 3 floors of
 - **Floor 0, ground (Mon).** A lobby with pillars and a lobby guard. Teller windows (glass) look into the teller area. A back corridor runs past the break and counting rooms under a camera to the stairwell (NW). A service hall on the east side holds the Service door and the van.
 - **Floor 1, offices (Tue).** Corridor camera; records (bonds), manager's office (cash) and the security office with the **red keycard**. An open-plan office with desks and a patrolling guard leads to the stairwell up (SE).
 - **Floor 2, strongroom and roof (Wed).** The stairwell opens onto the roof terrace (helipad, vents, roof guard), then a hall with a guard. The **red door** leads into the strongroom wing, where a camera covers the approach to the vault door. The vault holds 2 gold, 2 bonds and 2 cash.
+
+## Rookie job
+
+`content/tiled/rookie.tmj`, one floor of 21×16: the 60-second tutorial a first-time visitor plays straight away (docs/spec-client.md, Rookie job). Its id `rookie` relaxes the count rule to at least 1 entry and 1 exit; every other rule applies.
+
+- **Back alley** entry in a small start room; one plain **door** into the hall.
+- One guard (`g1`) walks the hall north–south on a long beat (rows 1–14), so a player who waits for the guard's back can sneak across row 3 into the far room.
+- The vault sits in the far room's lower corner, out of the guard's sight. Its door faces north, its code is `15-5-20`, and it holds one cash bag (`inVault`).
+- The van exit is in the far room's top-right corner, off the path to the vault so nobody leaves by accident before the dial.
+
+`tools/test/rookie.test.ts` plays a scripted run (door, sneak, dial, bag, van) and requires a clean escape in under 60 seconds.
+

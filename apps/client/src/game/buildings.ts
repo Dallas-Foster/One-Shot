@@ -5,9 +5,12 @@ import type { Building } from '@one-job/sim';
 
 const LOADERS: Readonly<Record<string, () => Promise<{ default: unknown }>>> = {
   'building-001': () => import('../../../../content/buildings/building-001.json'),
+  rookie: () => import('../../../../content/buildings/rookie.json'),
 };
 
 export const DEFAULT_BUILDING = 'building-001';
+/** The rookie job's tutorial building (content/tiled/rookie.tmj). */
+export const ROOKIE_BUILDING = 'rookie';
 
 export async function loadBuilding(id: string): Promise<Building> {
   const load = LOADERS[id];

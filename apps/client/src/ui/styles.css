@@ -1,0 +1,223 @@
+/* Shared screen styles for src/ui/screens (per-screen layout is in screens/screens.css). Pixel
+   fonts stay crisp at whole multiples of their 8 px design size, so sizes are written as
+   var(--px) × 8n. Chrome lettering = a silver gradient clipped to the glyphs (::after, from
+   data-text) over the dark stroked element. */
+
+#screen {
+  --px: 2px;
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: calc(var(--px) * 12);
+  box-sizing: border-box;
+  background:
+    repeating-linear-gradient(0deg, rgb(0 0 0 / 18%) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at 18% 10%, rgb(232 116 44 / 22%), transparent 55%),
+    radial-gradient(ellipse at 85% 95%, rgb(27 155 143 / 20%), transparent 55%), rgb(8 9 14 / 90%);
+  font: calc(var(--px) * 8) / 1.35 var(--body);
+  -webkit-font-smoothing: none;
+}
+#screen[hidden] {
+  display: none;
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--px) * 6);
+  width: min(100%, calc(var(--px) * 440));
+  text-align: center;
+}
+
+/* ── Chrome lettering ─────────────────────────────────────────────────────── */
+/* The element draws the dark stroked outline and drop shadow; ::after lays the silver gradient
+   over the glyphs (an isolated element paints its own background under negative-z children, so
+   the outline has to be the element and the chrome the overlay). */
+.chrome {
+  position: relative;
+  margin: 0;
+  font: calc(var(--px) * 24) / 1.1 var(--display);
+  letter-spacing: var(--px);
+  text-transform: uppercase;
+  color: var(--ink);
+  -webkit-text-stroke: calc(var(--px) * 3) var(--ink);
+  paint-order: stroke fill;
+  text-shadow:
+    0 calc(var(--px) * 3) 0 var(--sodium),
+    0 calc(var(--px) * 5) 0 var(--ink);
+}
+.chrome::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  background: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    #dfe5ee 30%,
+    #8d96a4 48%,
+    #4b525e 52%,
+    #c9d1dc 70%,
+    #ffffff 100%
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  pointer-events: none;
+}
+.chrome.logo {
+  font-size: calc(var(--px) * 56);
+  letter-spacing: calc(var(--px) * 2);
+}
+.chrome.caught {
+  text-shadow:
+    0 calc(var(--px) * 3) 0 var(--alarm),
+    0 calc(var(--px) * 5) 0 var(--ink);
+}
+.chrome.escaped {
+  text-shadow:
+    0 calc(var(--px) * 3) 0 var(--teal),
+    0 calc(var(--px) * 5) 0 var(--ink);
+}
+
+.screen h3 {
+  margin: 0;
+  font: calc(var(--px) * 8) / 1.2 var(--display);
+  letter-spacing: var(--px);
+  text-transform: uppercase;
+  color: var(--sodium);
+}
+.screen p {
+  margin: 0;
+}
+.eyebrow {
+  color: var(--teal);
+  font-family: var(--display);
+  text-transform: uppercase;
+  letter-spacing: var(--px);
+}
+.tagline {
+  color: #b9b2a3;
+}
+.ticker b {
+  color: var(--sodium);
+  font-weight: normal;
+}
+
+/* ── Buttons: chunky bevelled steel; primary is sodium orange ────────────── */
+.menu {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: calc(var(--px) * 4);
+  min-width: calc(var(--px) * 150);
+}
+.menu-row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.btn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: calc(var(--px) * 2) calc(var(--px) * 4);
+  white-space: nowrap;
+  padding: calc(var(--px) * 4) calc(var(--px) * 10);
+  font: calc(var(--px) * 16) / 1 var(--display);
+  letter-spacing: var(--px);
+  text-transform: uppercase;
+  color: var(--ink);
+  background: linear-gradient(180deg, #f4f6f9 0%, #c3cad4 45%, #8f98a5 55%, #b9c0ca 100%);
+  border: calc(var(--px) * 2) solid;
+  border-color: #ffffff #4b525e #2b3038 #e1e6ec;
+  box-shadow:
+    0 0 0 var(--px) var(--ink),
+    0 calc(var(--px) * 3) 0 var(--px) var(--ink);
+  cursor: pointer;
+  -webkit-font-smoothing: none;
+}
+.btn-primary {
+  background: linear-gradient(180deg, #ffc27a 0%, #f08a3c 45%, #c25a1c 55%, #e8742c 100%);
+  border-color: #ffe0b8 #7a3410 #4a1f08 #ffcf96;
+}
+.btn:hover:not(:disabled),
+.btn:focus-visible {
+  outline: calc(var(--px) * 2) solid var(--cream);
+  outline-offset: calc(var(--px) * 2);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(calc(var(--px) * 2));
+  box-shadow:
+    0 0 0 var(--px) var(--ink),
+    0 var(--px) 0 var(--px) var(--ink);
+}
+.btn:disabled {
+  cursor: not-allowed;
+  filter: grayscale(1) brightness(0.6);
+}
+.btn-note {
+  flex-basis: 100%;
+  font: calc(var(--px) * 8) / 1 var(--body);
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: 0.8;
+}
+
+/* ── Lists: floors, boards, splits ────────────────────────────────────────── */
+.floors,
+.board ol,
+.splits {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  width: 100%;
+}
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: calc(var(--px) * 4);
+  padding: var(--px) calc(var(--px) * 3);
+  background: var(--panel);
+  border-bottom: var(--px) solid #23262e;
+}
+.row > span {
+  text-align: right;
+}
+.row > span:first-child,
+.board .row > span:nth-child(2) {
+  text-align: left;
+}
+.board .row {
+  grid-template-columns: calc(var(--px) * 22) 1fr auto;
+}
+.row.locked {
+  color: #7d7a72;
+}
+.row.open span:last-child {
+  color: var(--teal);
+}
+.row.you {
+  background: rgb(232 116 44 / 30%);
+  color: #fff;
+}
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--px) * 4);
+}
+.board-foot {
+  color: #9c968a;
+}
+
+.loading {
+  font-family: var(--display);
+  letter-spacing: var(--px);
+  animation: hud-blink 0.8s steps(1) infinite;
+}

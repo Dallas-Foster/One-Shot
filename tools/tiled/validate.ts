@@ -7,6 +7,8 @@ import { explore, isReached, vaultDoorReached, type Spot } from './reach';
 
 export const REQUIRED_ENTRIES = 2;
 export const MIN_EXITS = 2;
+/** The rookie job (docs/tiled.md, Rookie job) is a tutorial with one way in and one way out. */
+export const ROOKIE_ID = 'rookie';
 
 const at = (s: Spot): string => `(${s.x}, ${s.y}) on floor ${s.floor}`;
 
@@ -15,11 +17,16 @@ export function checkBuilding(b: Building): string[] {
   const errors = validateBuilding(b);
   if (errors.length > 0) return errors; // the checks below assume coordinates are in range
 
-  if (b.entries.length !== REQUIRED_ENTRIES) {
-    errors.push(`needs exactly ${REQUIRED_ENTRIES} entries, has ${b.entries.length}`);
+  if (b.id === ROOKIE_ID) {
+    if (b.entries.length < 1) errors.push('needs at least 1 entry, has 0');
+    if (b.exits.length < 1) errors.push('needs at least 1 exit, has 0');
+  } else {
+    if (b.entries.length !== REQUIRED_ENTRIES) {
+      errors.push(`needs exactly ${REQUIRED_ENTRIES} entries, has ${b.entries.length}`);
+    }
+    if (b.exits.length < MIN_EXITS)
+      errors.push(`needs at least ${MIN_EXITS} exits, has ${b.exits.length}`);
   }
-  if (b.exits.length < MIN_EXITS)
-    errors.push(`needs at least ${MIN_EXITS} exits, has ${b.exits.length}`);
 
   const v = b.vault;
   const door = { floor: v.floor, x: v.doorX, y: v.doorY };

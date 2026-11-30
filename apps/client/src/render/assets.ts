@@ -35,8 +35,12 @@ export const TEXTURE_NAMES = [
 
 const base = (): string => `${import.meta.env.BASE_URL ?? '/'}assets/`;
 
-/** Vault set piece for a building id: building-003 → vault-003 (four exist, one per building). */
+/**
+ * Vault set piece for a building id: building-003 → vault-003 (four exist, one per building).
+ * The rookie job borrows building 1's vault.
+ */
 export function vaultFileFor(buildingId: string): string | null {
+  if (buildingId === 'rookie') return 'vault-001';
   const m = /(\d+)$/.exec(buildingId);
   const n = m === null ? NaN : Number(m[1]);
   if (!Number.isInteger(n) || n < 1 || n > 4) return null;

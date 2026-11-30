@@ -1,0 +1,102 @@
+// What the client keeps on this device before accounts exist (T14/T17): whether the rookie job
+// has been played, settings, and the practice best per building. Values are parsed defensively:
+// storage can be edited by hand or blocked entirely (private windows).
+import type { RunResult } from '../game/result';
+
+export type KeyValueStore = {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+};
+
+export type Settings = {
+  volume: number; // 0–100, master volume (audio arrives in T20)
+  bloom: boolean; // low-res bloom in the PS2 pass (T20); on by default
+};
+
+export const DEFAULT_SETTINGS: Settings = { volume: 80, bloom: true };
+
+const KEY = {
+  rookie: 'onejob.rookieDone',
+  settings: 'onejob.settings',
+  best: (buildingId: string) => `onejob.best.${buildingId}`,
+} as const;
+
+/** localStorage when it works, otherwise an in-memory map for this page load. */
+export function browserStore(): KeyValueStore {
+  try {
+    const ls = window.localStorage;
+    const probe = 'onejob.probe';
+    ls.setItem(probe, '1');
+    ls.removeItem(probe);
+    return ls;
+  } catch {
+    return memoryStore();
+  }
+}
+
+export function memoryStore(): KeyValueStore {
+  const m = new Map<string, string>();
+  return {
+    getItem: (k) => m.get(k) ?? null,
+    setItem: (k, v) => {
+      m.set(k, v);
+    },
+  };
+}
+
+function safeSet(store: KeyValueStore, key: string, value: string): void {
+  try {
+    store.setItem(key, value);
+  } catch {
+    // Quota or blocked storage: the game still runs, it just forgets.
+  }
+}
+
+export function isFirstVisit(store: KeyValueStore): boolean {
+  return store.getItem(KEY.rookie) !== '1';
+}
+
+export function markRookieDone(store: KeyValueStore): void {
+  safeSet(store, KEY.rookie, '1');
+}
+
+export function clampVolume(v: number): number {
+  return Number.isFinite(v) ? Math.min(100, Math.max(0, Math.round(v))) : DEFAULT_SETTINGS.volume;
+}
+
+/** Settings from their stored JSON; anything missing or malformed falls back to the default. */
+export function parseSettings(raw: string | null): Settings {
+  let data: unknown;
+  try {
+    data = raw === null ? null : (JSON.parse(raw) as unknown);
+  } catch {
+    data = null;
+  }
+  const rec = typeof data === 'object' && data !== null ? (data as Record<string, unknown>) : {};
+  return {
+    volume: typeof rec.volume === 'number' ? clampVolume(rec.volume) : DEFAULT_SETTINGS.volume,
+    bloom: typeof rec.bloom === 'boolean' ? rec.bloom : DEFAULT_SETTINGS.bloom,
+  };
+}
+
+export function loadSettings(store: KeyValueStore): Settings {
+  return parseSettings(store.getItem(KEY.settings));
+}
+
+export function saveSettings(store: KeyValueStore, s: Settings): void {
+  safeSet(store, KEY.settings, JSON.stringify({ volume: clampVolume(s.volume), bloom: s.bloom }));
+}
+
+/** Best practice score (thousands of dollars) for a building, or null if none yet. */
+export function practiceBest(store: KeyValueStore, buildingId: string): number | null {
+  const raw = store.getItem(KEY.best(buildingId));
+  const n = raw === null ? NaN : Number(raw);
+  return Number.isInteger(n) && n >= 0 ? n : null;
+}
+
+/** Store a finished practice run's score if it beats the best. Returns the previous best. */
+export function recordPractice(store: KeyValueStore, r: RunResult): number | null {
+  const before = practiceBest(store, r.buildingId);
+  if (before === null || r.score > before) safeSet(store, KEY.best(r.buildingId), String(r.score));
+  return before;
+}

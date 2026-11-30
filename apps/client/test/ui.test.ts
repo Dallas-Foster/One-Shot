@@ -50,11 +50,10 @@ describe('formatting', () => {
     expect(resultLines({ ...v, status: RunStatus.Caught })?.title).toBe('CAUGHT');
   });
 
-  it('overlay shows pause, results, or nothing', () => {
+  it('overlay shows the result once the run ends, otherwise nothing', () => {
     const v = baseView();
-    expect(overlayText(v, false)).toBe('');
-    expect(overlayText(v, true)).toContain('PAUSED');
-    expect(overlayText({ ...v, status: RunStatus.Caught }, false)).toContain('CAUGHT');
+    expect(overlayText(v)).toBe('');
+    expect(overlayText({ ...v, status: RunStatus.Caught })).toContain('CAUGHT');
   });
 
   it('fpsOf counts frames per second', () => {

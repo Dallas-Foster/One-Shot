@@ -24,6 +24,21 @@ describe('checkBuilding', () => {
     expect(checkBuilding(b)).toEqual(['needs at least 2 exits, has 1']);
   });
 
+  it('lets the rookie job have one entry and one exit, but not none', () => {
+    const one = {
+      entries: [{ name: 'West', floor: 0, x: 1, y: 1 }],
+      exits: [{ type: 'van' as const, floor: 0, x: 1, y: 4 }],
+    };
+    expect(checkBuilding(smallBank({ ...one, id: 'rookie' }))).toEqual([]);
+    expect(checkBuilding(smallBank({ ...one, id: 'building-009' }))).toEqual([
+      'needs exactly 2 entries, has 1',
+      'needs at least 2 exits, has 1',
+    ]);
+    expect(checkBuilding(smallBank({ id: 'rookie', exits: [] }))).toEqual([
+      'needs at least 1 exit, has 0',
+    ]);
+  });
+
   it('rejects a vault door with no walkable tile next to it', () => {
     const b = withTile(smallBank(), 1, 2, 4, Tile.Wall);
     const errors = checkBuilding(b);

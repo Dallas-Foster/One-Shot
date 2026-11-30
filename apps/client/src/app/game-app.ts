@@ -1,8 +1,11 @@
-// Plays one dry run in the canvas: wires the fixed loop, input, sim session and renderers.
-// The client only sends inputs and draws getView(); canReach is read for the cursor colour.
+// Plays one practice run (dry run or rookie job) in the canvas: wires the fixed loop, input, sim
+// session, renderers, the pause menu and (rookie) the coach. The client only sends inputs and draws
+// getView(); canReach is read for the cursor colour. When the run ends it reports the result.
 import * as THREE from 'three';
 import { Gadget, SUB, canReach, toTile, type Building, type SimEvent } from '@one-job/sim';
 import { createDryRun, isOver, tickDryRun, type DryRunOpts } from '../game/dry-run';
+import { resultOf, type RunResult } from '../game/result';
+import { guideHint } from '../game/rookie-guide';
 import { createInput } from '../game/input';
 import { startLoop } from '../game/loop';
 import { createActors } from '../render/actors';
@@ -16,6 +19,7 @@ import { createFpsMeter } from '../ui/fps';
 import { createHud } from '../ui/hud';
 import { NoiseMeter, hudModel } from '../ui/hud-model';
 import { createOverlay } from '../ui/overlay';
+import { createCoach, createPauseMenu } from '../ui/screens/pause';
 
 export type GameElements = {
   canvas: HTMLCanvasElement;
@@ -29,15 +33,22 @@ export type AppOptions = DryRunOpts & {
   cameraCones: CameraConeMode; // hint by default; full with Scout Cam
   revealCode: boolean; // dev aid: show the next dial number on the HUD
   zoom?: number; // starting zoom level index (default 1)
+  guide?: boolean; // rookie job coaching hints
+  quitLabel?: string; // pause menu quit button (default "Quit")
+  onEnd?(result: RunResult): void; // called END_DELAY_MS after the run ends
+  onQuit?(): void; // pause menu quit
 };
+
+/** How long the end-of-run moment stays on screen before the Results screen. */
+export const END_DELAY_MS = 1600;
 
 /** Ground hit point to the tile it falls on. */
 export function groundTile(p: { x: number; z: number }): { x: number; y: number } {
   return { x: Math.floor(p.x), y: Math.floor(p.z) };
 }
 
-/** Start a dry run of building b. Returns a function that stops it and frees GPU resources. */
-export function startDryRunApp(
+/** Start a practice run of building b. Returns a function that stops it and frees GPU resources. */
+export function startRunApp(
   el: GameElements,
   b: Building,
   assets: GameAssets,
@@ -53,6 +64,9 @@ export function startDryRunApp(
   scene.scene.add(level.object, props.object, actors.object, fx.object, cursor.object);
   const hud = createHud(el.hud);
   const overlay = createOverlay(el.overlay);
+  el.hud.dataset.mode = opts.mode ?? 'dry';
+  const layer = el.canvas.parentElement ?? document.body;
+  const coach = opts.guide === true ? createCoach(layer) : null;
   const noise = new NoiseMeter();
   const fps = el.fps === null ? null : createFpsMeter(el.fps);
 
@@ -60,17 +74,34 @@ export function startDryRunApp(
   let paused = false;
   let snap = true; // jump the camera to the player on the first frame of a run
   let events: SimEvent[] = [];
+  let guideIndex = 0;
+  let endTimer: ReturnType<typeof setTimeout> | null = null;
   const focus = new THREE.Vector3();
+
+  const setPaused = (on: boolean): void => {
+    paused = on;
+    menu.show(on);
+  };
+  const restart = (): void => {
+    if (endTimer !== null) clearTimeout(endTimer);
+    endTimer = null;
+    run = createDryRun(b, opts);
+    guideIndex = 0;
+    setPaused(false);
+    snap = true;
+  };
+  const menu = createPauseMenu(layer, opts.quitLabel ?? 'Quit', {
+    resume: () => setPaused(false),
+    restart,
+    quit: () => opts.onQuit?.(),
+  });
 
   const input = createInput(el.canvas, {
     onPause() {
-      if (!isOver(run)) paused = !paused;
+      if (!isOver(run)) setPaused(!paused);
     },
     onRestart() {
-      if (!isOver(run) && !paused) return;
-      run = createDryRun(b, opts);
-      paused = false;
-      snap = true;
+      if (paused) restart();
     },
     onZoom(step) {
       scene.zoom(step);
@@ -115,7 +146,17 @@ export function startDryRunApp(
           revealCode: opts.revealCode,
         }),
       );
-      overlay.update(view, paused);
+      overlay.update(view);
+      if (coach !== null) {
+        const hint = guideHint(guideIndex, view, b, opts.entry);
+        guideIndex = hint.index;
+        coach.update(hint);
+      }
+      if (isOver(run) && endTimer === null && opts.onEnd !== undefined) {
+        const result = resultOf(run);
+        const onEnd = opts.onEnd;
+        if (result !== null) endTimer = setTimeout(() => onEnd(result), END_DELAY_MS);
+      }
 
       scene.render();
       fps?.frame(dtMs, scene.drawCalls());
@@ -125,7 +166,7 @@ export function startDryRunApp(
   // Dry runs pause when the tab is hidden; coming back never replays the hidden time.
   const onVisibility = (): void => {
     if (document.hidden) {
-      if (!isOver(run)) paused = true;
+      if (!isOver(run)) setPaused(true);
     } else {
       loop.resetClock();
     }
@@ -133,7 +174,10 @@ export function startDryRunApp(
   document.addEventListener('visibilitychange', onVisibility);
 
   return () => {
+    if (endTimer !== null) clearTimeout(endTimer);
     loop.stop();
+    menu.dispose();
+    coach?.dispose();
     document.removeEventListener('visibilitychange', onVisibility);
     input.dispose();
     level.dispose();

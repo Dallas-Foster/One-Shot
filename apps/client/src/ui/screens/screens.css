@@ -1,0 +1,218 @@
+/* Per-screen layout (week, results, debrief, settings) and the in-run pause menu and rookie
+   coach. Shared pieces (screen layer, chrome lettering, buttons, lists) are in ui/styles.css,
+   which is imported first. */
+
+/* ── Week screen ──────────────────────────────────────────────────────────── */
+.screen-week {
+  width: min(100%, calc(var(--px) * 560));
+  align-items: stretch;
+  text-align: left;
+}
+.week-head {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 8);
+}
+.week-head .chrome {
+  font-size: calc(var(--px) * 16);
+}
+.building-art {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: calc(var(--px) * 48);
+  height: calc(var(--px) * 48);
+  background:
+    linear-gradient(135deg, rgb(232 116 44 / 70%), transparent 60%),
+    repeating-linear-gradient(
+      90deg,
+      #1d2129 0 calc(var(--px) * 6),
+      #2a303a calc(var(--px) * 6) calc(var(--px) * 8)
+    ),
+    #1d2129;
+  border: calc(var(--px) * 2) solid #8d96a4;
+  font: calc(var(--px) * 32) / 1 var(--display);
+  color: var(--cream);
+  text-shadow: var(--px) var(--px) 0 var(--ink);
+}
+.week-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr 1fr;
+  gap: calc(var(--px) * 10);
+  align-items: start;
+}
+.week-col {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--px) * 4);
+}
+.week-col .menu {
+  min-width: 0;
+  gap: calc(var(--px) * 3);
+  margin-top: calc(var(--px) * 2);
+}
+.week-col .btn {
+  padding: calc(var(--px) * 3) calc(var(--px) * 6);
+  font-size: calc(var(--px) * 12);
+}
+.ranked-note {
+  color: #b9b2a3;
+  text-align: center;
+}
+.big-money {
+  font: calc(var(--px) * 16) / 1 var(--display);
+  color: var(--sodium);
+}
+.big-money.none {
+  font: inherit;
+  color: #9c968a;
+}
+
+/* ── Results and debrief ─────────────────────────────────────────────────── */
+#screen:has(.screen-results),
+#screen:has(.screen-debrief) {
+  background:
+    repeating-linear-gradient(0deg, rgb(0 0 0 / 18%) 0 1px, transparent 1px 3px), rgb(8 9 14 / 78%);
+}
+.huge-money {
+  font: calc(var(--px) * 48) / 1 var(--display);
+  color: var(--sodium);
+  text-shadow:
+    calc(var(--px) * 2) calc(var(--px) * 2) 0 var(--ink),
+    0 0 calc(var(--px) * 12) rgb(232 116 44 / 45%);
+}
+.badge-clean {
+  padding: var(--px) calc(var(--px) * 6);
+  background: var(--teal);
+  color: var(--ink);
+  font-family: var(--display);
+  letter-spacing: calc(var(--px) * 2);
+}
+.best {
+  color: var(--cream);
+}
+.screen-results .splits,
+.screen-debrief .splits {
+  max-width: calc(var(--px) * 200);
+}
+.debrief-table .row {
+  grid-template-columns: 1.3fr 1fr 1fr 1fr;
+}
+.debrief-table .row.head {
+  color: var(--sodium);
+  font-family: var(--display);
+}
+.screen-debrief .splits {
+  max-width: calc(var(--px) * 320);
+}
+.tip {
+  max-width: calc(var(--px) * 280);
+  padding: calc(var(--px) * 4) calc(var(--px) * 6);
+  border-left: calc(var(--px) * 2) solid var(--teal);
+  background: var(--panel);
+  text-align: left;
+}
+.tip b {
+  color: var(--teal);
+  font-weight: normal;
+}
+
+/* ── Settings ─────────────────────────────────────────────────────────────── */
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--px) * 4);
+  width: calc(var(--px) * 220);
+}
+.setting {
+  display: grid;
+  grid-template-columns: 1fr calc(var(--px) * 100) calc(var(--px) * 30);
+  align-items: center;
+  gap: calc(var(--px) * 6);
+  padding: calc(var(--px) * 3) calc(var(--px) * 6);
+  background: var(--panel);
+  text-align: left;
+  cursor: pointer;
+}
+.setting-value {
+  text-align: right;
+  color: var(--sodium);
+}
+.slider {
+  width: 100%;
+  accent-color: var(--sodium);
+}
+.toggle {
+  justify-self: start;
+  width: calc(var(--px) * 10);
+  height: calc(var(--px) * 10);
+  accent-color: var(--teal);
+}
+
+/* ── In-run: pause menu and rookie coach (children of #stage) ─────────────── */
+.run-menu {
+  --px: 2px;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(4 5 8 / 62%);
+  line-height: 1.35;
+  font: calc(var(--px) * 8) / 1.35 var(--body);
+}
+.run-menu[hidden] {
+  display: none;
+}
+
+.coach {
+  position: absolute;
+  top: 13%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 12px;
+  max-width: min(70%, 640px);
+  padding: 8px 16px;
+  background: rgb(8 9 14 / 82%);
+  border: 2px solid var(--teal);
+  box-shadow: 0 0 0 2px var(--ink);
+  font: 16px / 1.35 var(--body);
+  line-height: 1.35;
+  text-align: center;
+  pointer-events: none;
+  -webkit-font-smoothing: none;
+}
+.coach-step {
+  color: var(--teal);
+  font-family: var(--display);
+}
+.coach-warn {
+  flex-basis: 100%;
+  color: #ff6a5a;
+  font-family: var(--display);
+  animation: hud-blink 0.5s steps(1) infinite;
+}
+.coach-warn[hidden] {
+  display: none;
+}
+
+/* The rookie job teaches no gadgets. */
+.hud[data-mode='rookie'] .hud-gadgets {
+  display: none !important;
+}
+
+@media (max-width: 900px) {
+  .week-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Big windows: 3 px per font pixel. Last, so it beats the 2 px defaults (here and in ui/styles.css). */
+@media (min-height: 860px) and (min-width: 1300px) {
+  #screen,
+  .run-menu {
+    --px: 3px;
+  }
+}
