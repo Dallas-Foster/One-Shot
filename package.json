@@ -15,7 +15,8 @@
     "build:content": "pnpm --filter @one-job/tools build:content",
     "build:assets": "pnpm --filter @one-job/tools build:assets",
     "db:migrate": "pnpm --filter @one-job/server db:migrate",
-    "db:seed": "pnpm --filter @one-job/tools db:seed"
+    "db:seed": "pnpm --filter @one-job/tools db:seed",
+    "replay-check": "pnpm --filter @one-job/tools replay-check"
   },
   "devDependencies": {
     "@eslint/js": "catalog:",

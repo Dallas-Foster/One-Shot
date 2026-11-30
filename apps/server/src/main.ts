@@ -17,6 +17,7 @@ const rotation = createRotation({
   mailer: ctx.mailer,
   alertEmail: env.ALERT_EMAIL,
   log: app.log,
+  validator: ctx.validator,
 });
 
 await app.listen({ port: env.PORT, host: env.HOST });

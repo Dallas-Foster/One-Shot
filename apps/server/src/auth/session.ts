@@ -33,6 +33,13 @@ export async function requireUser(ctx: AppContext, req: FastifyRequest): Promise
   return user;
 }
 
+/** Auth = "signed-in": an email or CrazyGames account. Guests get 403, no session 401. */
+export async function requireMember(ctx: AppContext, req: FastifyRequest): Promise<UserRow> {
+  const user = await requireUser(ctx, req);
+  if (user.kind === 'guest') throw new HttpError(403, 'forbidden', 'sign in first');
+  return user;
+}
+
 /** The guest behind the request, if any: whose data a sign-in should merge. */
 export async function currentGuest(ctx: AppContext, req: FastifyRequest): Promise<UserRow | null> {
   const user = await sessionUser(ctx, req);

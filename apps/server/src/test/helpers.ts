@@ -6,9 +6,10 @@ import { sql } from 'drizzle-orm';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
 import { SessionResponse } from '@one-job/shared';
-import { buildApp, type BuildOptions } from '../app';
+import { buildAppWithContext, type BuildOptions } from '../app';
 import type { MailMessage } from '../auth/mailer';
 import { connectDb, type Db, type DbHandle } from '../db/client';
+import type { AppContext } from '../context';
 import { ALL_TABLES } from '../db/schema';
 import { loadEnv, type Env } from '../env';
 import { TEST_DATABASE_URL } from './db';
@@ -30,6 +31,8 @@ export function testEnv(overrides: Record<string, string> = {}): Env {
 
 export interface TestHarness {
   app: FastifyInstance;
+  /** The context this test's app routes use (validator, building cache, …). */
+  ctx: AppContext;
   db: Db;
   mail: MailMessage[];
   clock: { now: number };
@@ -48,7 +51,7 @@ export function useTestApp(defaults: Partial<Omit<BuildOptions, 'db'>> = {}): Te
   h.rebuild = async (options = {}) => {
     await h.app?.close();
     const merged = { ...defaults, ...options };
-    h.app = await buildApp({
+    const built = await buildAppWithContext({
       env: merged.env ?? testEnv(),
       db: h.db,
       logger: false,
@@ -58,6 +61,8 @@ export function useTestApp(defaults: Partial<Omit<BuildOptions, 'db'>> = {}): Te
         ...merged.overrides,
       },
     });
+    h.app = built.app;
+    h.ctx = built.ctx;
     return h.app;
   };
 
@@ -89,6 +94,28 @@ export function session(res: LightMyRequestResponse): SessionResponse {
 
 export async function newGuest(app: FastifyInstance, ip = '10.0.0.1'): Promise<SessionResponse> {
   return session(await app.inject({ method: 'POST', url: '/auth/guest', remoteAddress: ip }));
+}
+
+let memberIp = 0;
+
+/** A signed-in (email) account, made through the magic-link flow from its own IP. */
+export async function newMember(h: TestHarness, email: string): Promise<SessionResponse> {
+  const remoteAddress = `10.9.${Math.trunc(memberIp / 250)}.${(memberIp++ % 250) + 1}`;
+  const start = await h.app.inject({
+    method: 'POST',
+    url: '/auth/magic/start',
+    payload: { email },
+    remoteAddress,
+  });
+  if (start.statusCode !== 200) throw new Error(`magic start: ${start.body}`);
+  return session(
+    await h.app.inject({
+      method: 'POST',
+      url: '/auth/magic/verify',
+      payload: { token: lastMagicToken(h.mail) },
+      remoteAddress,
+    }),
+  );
 }
 
 /** Pulls the token out of the last magic-link email. */

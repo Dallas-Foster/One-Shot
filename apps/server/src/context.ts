@@ -4,6 +4,8 @@ import type { CrazyGamesVerifier } from './auth/crazygames';
 import type { Mailer } from './auth/mailer';
 import type { Db } from './db/client';
 import type { Env } from './env';
+import type { Validator } from './jobs/validate';
+import type { BuildingCache } from './weeks/building-cache';
 
 export interface AppContext {
   env: Env;
@@ -13,6 +15,12 @@ export interface AppContext {
   now: () => number;
   accountLimiter: AccountLimiter;
   crazyGames: CrazyGamesVerifier;
+  /** Stored building versions, parsed once per process. */
+  buildings: BuildingCache;
+  /** Seed for a new ranked run: a uniform uint32 other than 0. Tests pin it. */
+  randomSeed: () => number;
+  /** Re-simulates finished ranked runs (kicked by /finish, drained by the rotation job). */
+  validator: Validator;
 }
 
 export const nowSeconds = (ctx: Pick<AppContext, 'now'>) => Math.floor(ctx.now() / 1000);

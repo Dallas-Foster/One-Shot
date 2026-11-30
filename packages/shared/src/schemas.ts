@@ -3,6 +3,8 @@
 import { z } from 'zod';
 import { BuildingJson } from './building';
 
+export * from './schemas-runs';
+
 export const UserKind = z.enum(['guest', 'email', 'crazygames']);
 export type UserKind = z.infer<typeof UserKind>;
 
@@ -72,6 +74,15 @@ export const ApiErrorCode = z.enum([
   'upstream_unavailable',
   'not_found',
   'internal',
+  // T16: ranked and dry runs
+  'forbidden',
+  'ranked_closed',
+  'week_closed',
+  'shot_taken',
+  'out_of_order',
+  'run_not_active',
+  'inputs_incomplete',
+  'claim_mismatch',
 ]);
 export type ApiErrorCode = z.infer<typeof ApiErrorCode>;
 
@@ -119,7 +130,7 @@ export const WeekCurrentResponse = z.object({
 });
 export type WeekCurrentResponse = z.infer<typeof WeekCurrentResponse>;
 
-/** Route parameter for /building/:weekId (and later /boards/:weekId, /results/:weekId). */
+/** Route parameter for /building/:weekId, /boards/:weekId and /results/:weekId/me. */
 export const WeekIdParams = z.object({
   weekId: z.coerce.number().int().positive().max(2_147_483_647),
 });

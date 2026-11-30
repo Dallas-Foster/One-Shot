@@ -121,9 +121,11 @@ export const rankedRuns = pgTable(
     entry: integer('entry').notNull(),
     seed: u32('seed').notNull(),
     status: runStatus('status').notNull().default('started'),
-    /** Encoded input chunks, appended in tick order. */
+    /** Every stored input as one encodeInputs string; each chunk is merged in tick order. */
     inputs: text('inputs').notNull().default(''),
     lastTick: integer('last_tick').notNull().default(0),
+    /** When the last chunk arrived: runs left `started` this long after the window closes are voided. */
+    lastChunkAt: tz('last_chunk_at'),
     claimedScore: integer('claimed_score'),
     claimedTicks: integer('claimed_ticks'),
     claimedHash: u32('claimed_hash'),

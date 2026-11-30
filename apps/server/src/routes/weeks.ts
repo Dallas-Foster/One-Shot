@@ -19,23 +19,13 @@ import { requireUser } from '../auth/session';
 import type { AppContext } from '../context';
 import { HttpError, parseBody } from '../http';
 import { serveBuilding } from '../weeks/served-building';
-import { findCurrentWeek, findWeek, loadBuilding, weekStats, type WeekRow } from '../weeks/store';
+import { findCurrentWeek, findWeek, weekStats, type WeekRow } from '../weeks/store';
 
 const iso = (ms: number) => new Date(ms).toISOString();
 
 export function weekRoutes(app: FastifyInstance, ctx: AppContext): void {
-  // Building versions are immutable, so each is parsed once per process.
-  const cache = new Map<string, Promise<Building>>();
-  const building = (w: WeekRow): Promise<Building> => {
-    const key = `${w.buildingId}@${w.buildingVersion}`;
-    let hit = cache.get(key);
-    if (hit === undefined) {
-      hit = loadBuilding(ctx.db, w.buildingId, w.buildingVersion);
-      hit.catch(() => cache.delete(key));
-      cache.set(key, hit);
-    }
-    return hit;
-  };
+  const building = (w: WeekRow): Promise<Building> =>
+    ctx.buildings.get(w.buildingId, w.buildingVersion);
 
   app.get('/week/current', async (req): Promise<WeekCurrentResponse> => {
     await requireUser(ctx, req);

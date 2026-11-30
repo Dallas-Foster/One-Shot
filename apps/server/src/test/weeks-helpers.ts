@@ -3,6 +3,7 @@ import { BuildingJson, DAY_MS } from '@one-job/shared';
 import building001 from '../../../../content/buildings/building-001.json';
 import type { MailMessage } from '../auth/mailer';
 import { createRotation, type JobLog } from '../jobs/rotate';
+import type { Validator } from '../jobs/validate';
 import type { TestHarness } from './helpers';
 
 /** Monday 30 November 2026 00:00 UTC: the week TEST_START_MS falls in. */
@@ -23,7 +24,11 @@ export interface LogLine {
   obj: object;
 }
 
-export function testRotation(t: TestHarness, alertEmail?: string) {
+export function testRotation(
+  t: TestHarness,
+  alertEmail?: string,
+  validator?: Pick<Validator, 'drain'>,
+) {
   const logs: LogLine[] = [];
   const mail: MailMessage[] = [];
   const line =
@@ -38,6 +43,7 @@ export function testRotation(t: TestHarness, alertEmail?: string) {
     mailer: { send: (m) => (mail.push(m), Promise.resolve()) },
     alertEmail,
     log,
+    ...(validator === undefined ? {} : { validator }),
   });
   return { rotation, logs, mail };
 }

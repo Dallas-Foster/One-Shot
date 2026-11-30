@@ -1,11 +1,15 @@
 // Rotation job (docs/spec-server.md "Jobs: Rotation"), run every minute. Idempotent: every step
 // is derived from the clock and the database, so running it twice, late, or after an outage
 // lands in the same place. Statuses only move forward: scheduled → open → closed → ranked.
-import { and, eq, gt, inArray, lte, notExists } from 'drizzle-orm';
+// Final ranks need no stored column: once a week is ranked its validated runs never change,
+// so the RANK() the boards and results compute is final (GET /results reports `final`).
+import { and, eq, gt, inArray, lte, notExists, sql } from 'drizzle-orm';
 import { DAY_MS } from '@one-job/shared';
 import type { Mailer } from '../auth/mailer';
 import type { Db, DbOrTx } from '../db/client';
 import { rankedRuns, weeks } from '../db/schema';
+import type { JobLog } from './log';
+import type { Validator } from './validate';
 import {
   MIN_NEW_BUILDINGS_AHEAD,
   lockSchedule,
@@ -13,11 +17,10 @@ import {
   topUpSchedule,
 } from '../weeks/schedule';
 
-export interface JobLog {
-  info(obj: object, msg?: string): void;
-  warn(obj: object, msg?: string): void;
-  error(obj: object, msg?: string): void;
-}
+export type { JobLog } from './log';
+
+/** A shot still `started` this long after its last chunk, once the window has closed, is void. */
+export const STALE_RUN_MS = 30 * 60_000;
 
 export interface RotationDeps {
   db: Db;
@@ -26,6 +29,8 @@ export interface RotationDeps {
   /** Where "running out of buildings" alerts go; unset = log a warning instead. */
   alertEmail: string | undefined;
   log: JobLog;
+  /** Validates finished runs before a closed week is ranked; omitted, ranking waits for it. */
+  validator?: Pick<Validator, 'drain'>;
 }
 
 export interface RotationReport {
@@ -33,6 +38,8 @@ export interface RotationReport {
   opened: number[];
   closed: number[];
   ranked: number[];
+  /** Ids of abandoned shots voided this run. */
+  voided: string[];
   newBuildingsAhead: number;
   alerted: boolean;
 }
@@ -44,13 +51,15 @@ const PENDING_RUN = ['started', 'finished'] as const;
  * Moves each week to where the clock says it should be.
  * - open at starts_at (floors then unlock by unlockDay; the routes read the clock for that)
  * - closed at ranked_closes_at
- * - ranked once it is closed and every run is validated, rejected or voided.
- *   T16 adds voiding stale `started` runs and validating `finished` ones before this step.
+ * - after ranked_closes_at, shots still `started` with no chunk for STALE_RUN_MS are voided
+ *   (the shot stays spent: quitting is not a retry)
+ * - ranked once it is closed and every run is validated, rejected or voided
+ *   (the rotation validates `finished` runs between two calls of this function).
  */
 export async function advanceWeeks(
   tx: DbOrTx,
   now: number,
-): Promise<Pick<RotationReport, 'opened' | 'closed' | 'ranked'>> {
+): Promise<Pick<RotationReport, 'opened' | 'closed' | 'ranked' | 'voided'>> {
   const at = new Date(now);
   const id = { id: weeks.id };
   const opened = await tx
@@ -65,6 +74,20 @@ export async function advanceWeeks(
     .set({ status: 'closed' })
     .where(and(inArray(weeks.status, ['scheduled', 'open']), lte(weeks.rankedClosesAt, at)))
     .returning(id);
+  const closedWeeks = tx.select({ id: weeks.id }).from(weeks).where(lte(weeks.rankedClosesAt, at));
+  const voided = await tx
+    .update(rankedRuns)
+    .set({ status: 'voided' })
+    .where(
+      and(
+        eq(rankedRuns.status, 'started'),
+        inArray(rankedRuns.weekId, closedWeeks),
+        // Raw SQL does not bind Date values, so the cut-off goes in as ISO text.
+        sql`coalesce(${rankedRuns.lastChunkAt}, ${rankedRuns.startedAt})
+          <= ${new Date(now - STALE_RUN_MS).toISOString()}::timestamptz`,
+      ),
+    )
+    .returning({ id: rankedRuns.id });
   const pending = tx
     .select({ one: rankedRuns.id })
     .from(rankedRuns)
@@ -75,7 +98,12 @@ export async function advanceWeeks(
     .where(and(eq(weeks.status, 'closed'), notExists(pending)))
     .returning(id);
   const ids = (rows: { id: number }[]) => rows.map((r) => r.id).sort((a, b) => a - b);
-  return { opened: ids(opened), closed: ids(closed), ranked: ids(ranked) };
+  return {
+    opened: ids(opened),
+    closed: ids(closed),
+    ranked: ids(ranked),
+    voided: voided.map((r) => r.id).sort(),
+  };
 }
 
 export interface Rotation {
@@ -112,6 +140,20 @@ export function createRotation(deps: RotationDeps): Rotation {
         const ahead = await newBuildingsAhead(tx, now);
         return { scheduled: added.map((w) => w.id), ...moved, newBuildingsAhead: ahead };
       });
+      if (deps.validator !== undefined) {
+        // Validate outside the schedule lock (replays take CPU time), then rank what is done.
+        try {
+          await deps.validator.drain();
+        } catch (err) {
+          deps.log.error({ err }, 'validation failed during rotation');
+        }
+        const after = await deps.db.transaction(async (tx) => {
+          await lockSchedule(tx);
+          return advanceWeeks(tx, now);
+        });
+        result.ranked.push(...after.ranked);
+        result.voided.push(...after.voided);
+      }
       let alerted = false;
       if (result.newBuildingsAhead < MIN_NEW_BUILDINGS_AHEAD) {
         try {
@@ -125,7 +167,8 @@ export function createRotation(deps: RotationDeps): Rotation {
         report.scheduled.length +
         report.opened.length +
         report.closed.length +
-        report.ranked.length;
+        report.ranked.length +
+        report.voided.length;
       if (changed > 0) deps.log.info({ rotation: report }, 'rotation changed weeks');
       return report;
     },

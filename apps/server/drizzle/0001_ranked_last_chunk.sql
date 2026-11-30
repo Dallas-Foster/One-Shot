@@ -1,0 +1,1 @@
+ALTER TABLE "ranked_runs" ADD COLUMN "last_chunk_at" timestamp with time zone;

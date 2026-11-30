@@ -1,4 +1,5 @@
 // Builds the Fastify app: CORS, rate limits, error bodies, routes. main.ts listens; tests inject.
+import { randomInt } from 'node:crypto';
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -10,6 +11,11 @@ import { originMatcher } from './cors';
 import type { Db } from './db/client';
 import type { Env } from './env';
 import { installErrorHandler } from './http';
+import { createValidator } from './jobs/validate';
+import { boardRoutes } from './routes/boards';
+import { dryRoutes } from './routes/dry';
+import { rankedRoutes } from './routes/ranked';
+import { createBuildingCache } from './weeks/building-cache';
 import { authRoutes } from './routes/auth';
 import { meRoutes } from './routes/me';
 import { weekRoutes } from './routes/weeks';
@@ -40,6 +46,7 @@ export async function buildAppWithContext(
   });
   const fetchFn = overrides.fetch ?? fetch;
   const now = overrides.now ?? Date.now;
+  const buildings = overrides.buildings ?? createBuildingCache(db);
   const ctx: AppContext = {
     env,
     db,
@@ -54,7 +61,12 @@ export async function buildAppWithContext(
         fetch: fetchFn,
         now,
       }),
+    buildings,
+    randomSeed: overrides.randomSeed ?? (() => randomInt(1, 0x1_0000_0000)),
+    validator: overrides.validator ?? createValidator({ db, buildings, now, log: app.log }),
   };
+  // Closing the app (shutdown, end of a test) waits for a validation already under way.
+  app.addHook('onClose', () => ctx.validator.idle());
 
   const allowed = originMatcher(env.CLIENT_ORIGINS);
   await app.register(cors, {
@@ -78,5 +90,8 @@ export async function buildAppWithContext(
   authRoutes(app, ctx);
   meRoutes(app, ctx);
   weekRoutes(app, ctx);
+  rankedRoutes(app, ctx);
+  dryRoutes(app, ctx);
+  boardRoutes(app, ctx);
   return { app, ctx };
 }
