@@ -25,10 +25,21 @@ export type StripeApi = {
 };
 
 /**
+ * What we sell, for tax: in-game cosmetics of a browser game, a licence while the game runs
+ * ("Video Games - streamed - non subscription - with limited rights"). Stripe requires a product
+ * tax code when Managed Payments (Stripe as merchant of record) is on, and Stripe Tax uses it too.
+ */
+export const DEFAULT_TAX_CODE = 'txcd_10201003';
+
+/**
  * Stripe's form encoding for the session parameters we use. With automatic tax, Stripe Tax adds
  * sales tax / VAT for the buyer's location, included in the listed price (tax_behavior inclusive).
  */
-export function checkoutForm(p: CheckoutParams, automaticTax = false): URLSearchParams {
+export function checkoutForm(
+  p: CheckoutParams,
+  automaticTax = false,
+  taxCode = DEFAULT_TAX_CODE,
+): URLSearchParams {
   const form = new URLSearchParams({
     mode: 'payment',
     client_reference_id: p.userId,
@@ -38,6 +49,7 @@ export function checkoutForm(p: CheckoutParams, automaticTax = false): URLSearch
     'line_items[0][price_data][currency]': p.currency,
     'line_items[0][price_data][unit_amount]': String(p.amountCents),
     'line_items[0][price_data][product_data][name]': p.name,
+    'line_items[0][price_data][product_data][tax_code]': taxCode,
     'metadata[item_id]': p.itemId,
     'metadata[user_id]': p.userId,
   });
@@ -51,7 +63,7 @@ export function checkoutForm(p: CheckoutParams, automaticTax = false): URLSearch
 export function createStripe(
   secretKey: string | undefined,
   fetchFn: typeof fetch,
-  options: { automaticTax?: boolean } = {},
+  options: { automaticTax?: boolean; taxCode?: string; log?: (msg: string) => void } = {},
 ): StripeApi {
   return {
     async createCheckoutSession(p) {
@@ -66,14 +78,21 @@ export function createStripe(
             Authorization: `Bearer ${secretKey}`,
             'Content-Type': 'application/x-www-form-urlencoded',
           },
-          body: checkoutForm(p, options.automaticTax === true).toString(),
+          body: checkoutForm(p, options.automaticTax === true, options.taxCode).toString(),
           signal: AbortSignal.timeout(15_000),
         });
       } catch {
         throw new HttpError(502, 'upstream_unavailable', 'could not reach the payment provider');
       }
-      const body = (await res.json().catch(() => null)) as { id?: unknown; url?: unknown } | null;
+      const body = (await res.json().catch(() => null)) as {
+        id?: unknown;
+        url?: unknown;
+        error?: { message?: unknown };
+      } | null;
       if (!res.ok || typeof body?.id !== 'string' || typeof body.url !== 'string') {
+        // Stripe says why (e.g. a missing tax code); log it, the player only sees a short error.
+        const why = typeof body?.error?.message === 'string' ? body.error.message : 'no message';
+        options.log?.(`stripe checkout ${res.status}: ${why}`);
         throw new HttpError(502, 'upstream_unavailable', `payment provider answered ${res.status}`);
       }
       return { id: body.id, url: body.url };

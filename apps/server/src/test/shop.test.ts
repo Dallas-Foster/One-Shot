@@ -129,6 +129,15 @@ describe('POST /shop/checkout', () => {
     expect(form?.get('line_items[0][price_data][unit_amount]')).toBe('499');
     expect(form?.get('metadata[item_id]')).toBe('gold-bar');
     expect(form?.has('automatic_tax[enabled]')).toBe(false);
+    // Every item carries a product tax code (required with Stripe Managed Payments).
+    expect(form?.get('line_items[0][price_data][product_data][tax_code]')).toBe('txcd_10201003');
+    expect(
+      s === undefined
+        ? null
+        : checkoutForm(s, false, 'txcd_10000000').get(
+            'line_items[0][price_data][product_data][tax_code]',
+          ),
+    ).toBe('txcd_10000000');
     // With STRIPE_AUTOMATIC_TAX, Stripe Tax adds tax inside the listed price.
     const taxed = s === undefined ? null : checkoutForm(s, true);
     expect(taxed?.get('automatic_tax[enabled]')).toBe('true');

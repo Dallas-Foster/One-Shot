@@ -39,6 +39,8 @@ const EnvSchema = z
     STRIPE_WEBHOOK_SECRET: optional,
     /** Stripe Tax works out sales tax / VAT at checkout; prices include it (turn on in Stripe first). */
     STRIPE_AUTOMATIC_TAX: bool,
+    /** Product tax code sent with every item (default txcd_10201003, streamed video game items). */
+    STRIPE_TAX_CODE: optional,
     SENTRY_DSN: optional,
     POSTHOG_KEY: optional,
     /** PostHog ingestion host (default the US cloud; EU projects: https://eu.i.posthog.com). */

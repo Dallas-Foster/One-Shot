@@ -84,7 +84,11 @@ export async function buildAppWithContext(
       overrides.validator ?? createValidator({ db, buildings, now, log: app.log, telemetry }),
     stripe:
       overrides.stripe ??
-      createStripe(env.STRIPE_SECRET_KEY, fetchFn, { automaticTax: env.STRIPE_AUTOMATIC_TAX }),
+      createStripe(env.STRIPE_SECRET_KEY, fetchFn, {
+        automaticTax: env.STRIPE_AUTOMATIC_TAX,
+        ...(env.STRIPE_TAX_CODE === undefined ? {} : { taxCode: env.STRIPE_TAX_CODE }),
+        log: (msg) => app.log.warn(msg),
+      }),
     telemetry,
   };
   // Closing the app (shutdown, end of a test) waits for a validation already under way.

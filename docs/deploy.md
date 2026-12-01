@@ -81,17 +81,24 @@ previous version running.
    contact details (the game links `/terms`, `/refunds` and `support@one-job.dev`).
 2. **Settings → Business → Public details:** support email `support@one-job.dev`, statement
    descriptor `ONE JOB`.
-3. **Tax.** Choose one:
-   - **Stripe Tax** (simplest): Settings → Tax → add your address and where you're registered, then
-     set `STRIPE_AUTOMATIC_TAX=true` in Railway. Checkout adds sales tax / VAT inside the price.
-   - **No tax collection yet**: leave `STRIPE_AUTOMATIC_TAX` unset. Ask an accountant when you
-     must register (EU/UK VAT on digital goods applies from the first sale to those buyers).
+3. **Tax.** New Stripe accounts have **Managed Payments** on by default: Stripe is the merchant
+   of record and calculates, collects and files sales tax / VAT worldwide for a higher fee. For a
+   solo game that is usually the easiest choice: keep it on and leave `STRIPE_AUTOMATIC_TAX`
+   unset. The game sends every item with the product tax code `txcd_10201003` (video games,
+   streamed, limited rights), which Managed Payments requires; change it with `STRIPE_TAX_CODE`
+   only if Stripe asks for another. Settings → Managed Payments shows the fees.
+   - Prefer to be the seller yourself: turn Managed Payments off, then either enable **Stripe
+     Tax** (Settings → Tax) and set `STRIPE_AUTOMATIC_TAX=true`, or collect no tax yet and ask an
+     accountant when you must register (EU/UK VAT on digital goods applies from the first sale).
 4. **Developers → Webhooks → Add endpoint:** URL `https://api.one-job.dev/webhooks/stripe`, events
    `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Copy the
    **signing secret** (`whsec_…`).
 5. In Railway set `STRIPE_SECRET_KEY` (the live secret key `sk_live_…` from Developers → API keys)
    and `STRIPE_WEBHOOK_SECRET` (the `whsec_…`).
-   For the closed beta you can use the test-mode keys (`sk_test_…`, and a test-mode webhook) first.
+   For the closed beta, use **test mode** first: the test secret key (`sk_test_…`) and a webhook
+   created while the Dashboard's **Test mode** switch is on (it has its own `whsec_…`). Testers pay
+   with Stripe's test card `4242 4242 4242 4242`, any future date, any CVC; no real money moves.
+   The publishable key (`pk_…`) isn't needed: the game sends players to Stripe's hosted Checkout.
 6. Test: sign in, open the Shop, buy the cheapest mask with a real card, check it appears and the
    webhook shows **200** in Stripe; then refund it from the Stripe payment page.
 
