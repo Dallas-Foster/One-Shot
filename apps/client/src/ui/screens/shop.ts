@@ -11,6 +11,7 @@ import {
   type ShopItem,
 } from '@one-job/shared';
 import { button, chrome, h, mount } from './dom';
+import { purchaseNote } from '../legal';
 
 export type LootBonus = 'none' | 'offer' | 'watching' | 'failed' | 'claimed' | 'limit';
 
@@ -254,6 +255,7 @@ export function renderShop(
       m.loading ? h('p', 'loading', 'Loading the shop…') : h('ul', 'mask-grid', ...cards),
     ),
     h('p', m.error ? 'form-status error' : 'form-status', m.status),
+    purchaseNote(),
     h('nav', 'menu', button('Back', on.back)),
   );
 }

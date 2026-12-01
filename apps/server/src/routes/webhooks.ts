@@ -73,8 +73,17 @@ export function webhookRoutes(app: FastifyInstance, ctx: AppContext): void {
           : 'unknown_user';
         if (outcome === 'unknown_user' || outcome === 'unknown_item') {
           req.log.error({ ...log, userId, itemId, outcome }, 'paid checkout not granted: review');
+          ctx.telemetry.error(new Error(`paid checkout not granted: ${outcome}`), {
+            ...log,
+            itemId,
+          });
         } else {
           req.log.info({ ...log, userId, itemId, outcome }, 'purchase recorded');
+          ctx.telemetry.event('purchase_complete', {
+            item_id: itemId,
+            amount_cents: amountCents,
+            provider: 'stripe',
+          });
         }
         return { received: true };
       },

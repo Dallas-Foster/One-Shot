@@ -128,6 +128,12 @@ describe('POST /shop/checkout', () => {
     expect(form?.get('client_reference_id')).toBe(m.user.id);
     expect(form?.get('line_items[0][price_data][unit_amount]')).toBe('499');
     expect(form?.get('metadata[item_id]')).toBe('gold-bar');
+    expect(form?.has('automatic_tax[enabled]')).toBe(false);
+    // With STRIPE_AUTOMATIC_TAX, Stripe Tax adds tax inside the listed price.
+    const taxed = s === undefined ? null : checkoutForm(s, true);
+    expect(taxed?.get('automatic_tax[enabled]')).toBe('true');
+    expect(taxed?.get('line_items[0][price_data][tax_behavior]')).toBe('inclusive');
+    expect(taxed?.get('line_items[0][price_data][unit_amount]')).toBe('499');
   });
 
   it('refuses Loot items, owned items, guests and the Founder Pack after week 8', async () => {

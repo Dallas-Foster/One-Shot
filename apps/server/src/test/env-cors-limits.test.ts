@@ -33,19 +33,21 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ JWT_SECRET: 'short' })).toThrow(/DATABASE_URL[\s\S]*JWT_SECRET/);
   });
 
-  it('requires mail, CrazyGames game id and origins in production', () => {
+  it('requires mail and origins in production; CrazyGames and Stripe can come later', () => {
     expect(() => loadEnv({ ...BASE, NODE_ENV: 'production' })).toThrow(
-      /RESEND_API_KEY[\s\S]*MAIL_FROM[\s\S]*CRAZYGAMES_GAME_ID[\s\S]*CLIENT_ORIGINS/,
+      /RESEND_API_KEY[\s\S]*MAIL_FROM[\s\S]*CLIENT_ORIGINS/,
     );
     const env = loadEnv({
       ...BASE,
       NODE_ENV: 'production',
       RESEND_API_KEY: 're_123',
       MAIL_FROM: 'ONE JOB <crew@mail.example>',
-      CRAZYGAMES_GAME_ID: 'g1',
       CLIENT_ORIGINS: 'https://onejob.example',
     });
     expect(env.NODE_ENV).toBe('production');
+    expect(env.CRAZYGAMES_GAME_ID).toBeUndefined();
+    expect(env.STRIPE_AUTOMATIC_TAX).toBe(false);
+    expect(loadEnv({ ...BASE, STRIPE_AUTOMATIC_TAX: 'true' }).STRIPE_AUTOMATIC_TAX).toBe(true);
   });
 });
 

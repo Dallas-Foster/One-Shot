@@ -11,6 +11,7 @@ import { originMatcher } from './cors';
 import type { Db } from './db/client';
 import type { Env } from './env';
 import { installErrorHandler } from './http';
+import { createServerTelemetry } from './telemetry';
 import { createValidator } from './jobs/validate';
 import { boardRoutes } from './routes/boards';
 import { dryRoutes } from './routes/dry';
@@ -51,6 +52,18 @@ export async function buildAppWithContext(
   const fetchFn = overrides.fetch ?? fetch;
   const now = overrides.now ?? Date.now;
   const buildings = overrides.buildings ?? createBuildingCache(db);
+  const telemetry =
+    overrides.telemetry ??
+    createServerTelemetry({
+      sentryDsn: env.SENTRY_DSN,
+      posthogKey: env.POSTHOG_KEY,
+      posthogHost: env.POSTHOG_HOST,
+      release: env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 7) ?? 'dev',
+      environment: env.NODE_ENV,
+      fetchFn,
+      now,
+      onSendError: (err) => app.log.warn({ err }, 'telemetry send failed'),
+    });
   const ctx: AppContext = {
     env,
     db,
@@ -67,8 +80,12 @@ export async function buildAppWithContext(
       }),
     buildings,
     randomSeed: overrides.randomSeed ?? (() => randomInt(1, 0x1_0000_0000)),
-    validator: overrides.validator ?? createValidator({ db, buildings, now, log: app.log }),
-    stripe: overrides.stripe ?? createStripe(env.STRIPE_SECRET_KEY, fetchFn),
+    validator:
+      overrides.validator ?? createValidator({ db, buildings, now, log: app.log, telemetry }),
+    stripe:
+      overrides.stripe ??
+      createStripe(env.STRIPE_SECRET_KEY, fetchFn, { automaticTax: env.STRIPE_AUTOMATIC_TAX }),
+    telemetry,
   };
   // Closing the app (shutdown, end of a test) waits for a validation already under way.
   app.addHook('onClose', () => ctx.validator.idle());
@@ -89,7 +106,7 @@ export async function buildAppWithContext(
         statusCode: context.statusCode,
       }),
   });
-  installErrorHandler(app);
+  installErrorHandler(app, (err, url) => telemetry.error(err, { url }));
 
   app.get('/health', () => ({ ok: true }));
   authRoutes(app, ctx);

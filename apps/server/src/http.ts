@@ -32,7 +32,10 @@ function isFastifyError(err: unknown): err is FastifyError {
   return err instanceof Error && typeof (err as FastifyError).statusCode === 'number';
 }
 
-export function installErrorHandler(app: FastifyInstance): void {
+export function installErrorHandler(
+  app: FastifyInstance,
+  onServerError?: (err: unknown, url: string) => void,
+): void {
   app.setErrorHandler((err, req, reply) => {
     let status = 500;
     let body: ErrorResponse = { error: 'internal' };
@@ -46,7 +49,10 @@ export function installErrorHandler(app: FastifyInstance): void {
       status = err.statusCode;
       body = { error: 'bad_request', message: err.message };
     }
-    if (status >= 500) req.log.error({ err }, 'request failed');
+    if (status >= 500) {
+      req.log.error({ err }, 'request failed');
+      onServerError?.(err, req.url);
+    }
     return reply.status(status).send(body);
   });
   app.setNotFoundHandler((_req, reply) => {

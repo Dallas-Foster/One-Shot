@@ -15,9 +15,16 @@ export type Settings = {
   volume: number; // 0–100, master volume (audio/audio.ts; applies at once)
   bloom: boolean; // low-res bloom in the PS2 pass (render/bloom.ts; next run); on by default
   keys: KeyBindings; // controls (game/keys.ts; next run)
+  /** Anonymous stats (analytics/): true or false once answered, null before the player is asked. */
+  stats: boolean | null;
 };
 
-export const DEFAULT_SETTINGS: Settings = { volume: 80, bloom: true, keys: DEFAULT_KEYS };
+export const DEFAULT_SETTINGS: Settings = {
+  volume: 80,
+  bloom: true,
+  keys: DEFAULT_KEYS,
+  stats: null,
+};
 
 const KEY = {
   rookie: 'onejob.rookieDone',
@@ -93,6 +100,7 @@ export function parseSettings(raw: string | null): Settings {
     volume: typeof rec.volume === 'number' ? clampVolume(rec.volume) : DEFAULT_SETTINGS.volume,
     bloom: typeof rec.bloom === 'boolean' ? rec.bloom : DEFAULT_SETTINGS.bloom,
     keys: parseKeys(rec.keys),
+    stats: typeof rec.stats === 'boolean' ? rec.stats : null,
   };
 }
 
@@ -101,7 +109,7 @@ export function loadSettings(store: KeyValueStore): Settings {
 }
 
 export function saveSettings(store: KeyValueStore, s: Settings): void {
-  const data = { volume: clampVolume(s.volume), bloom: s.bloom, keys: s.keys };
+  const data = { volume: clampVolume(s.volume), bloom: s.bloom, keys: s.keys, stats: s.stats };
   safeSet(store, KEY.settings, JSON.stringify(data));
 }
 

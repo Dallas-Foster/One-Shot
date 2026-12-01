@@ -15,6 +15,7 @@ Read [CLAUDE.md](CLAUDE.md) and [docs/brief.md](docs/brief.md) first.
 | [docs/spec-server.md](docs/spec-server.md) | API, database, jobs, anti-cheat (`apps/server`) |
 | [docs/spec-money.md](docs/spec-money.md) | Ads + cosmetics: decision and implementation |
 | [docs/spec-analytics.md](docs/spec-analytics.md) | Events and go/no-go dashboard |
+| [docs/deploy.md](docs/deploy.md) | Hosting (Cloudflare + Railway) and the launch setup steps |
 | [docs/build-plan.md](docs/build-plan.md) | The full MVP build plan: build order (tickets T01–T22) and the ticket prompts |
 | [CREDITS.md](CREDITS.md) | Every third-party asset, its source and licence |
 

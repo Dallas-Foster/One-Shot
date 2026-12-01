@@ -13,9 +13,21 @@ function crazyGamesSdk(mode: string): Plugin {
   };
 }
 
+/**
+ * The build's release tag for analytics and error reports: the commit Cloudflare is building
+ * (Workers Builds or Pages), else "dev".
+ */
+export function releaseTag(env: Record<string, string | undefined>): string {
+  const sha = env['WORKERS_CI_COMMIT_SHA'] ?? env['CF_PAGES_COMMIT_SHA'] ?? '';
+  return sha === '' ? 'dev' : sha.slice(0, 7);
+}
+const processEnv = (globalThis as { process?: { env: Record<string, string | undefined> } }).process
+  ?.env;
+
 // Building JSON is imported from ../../content; Vite's default fs.allow is the workspace root.
 export default defineConfig(({ mode }) => ({
   plugins: [crazyGamesSdk(mode)],
+  define: { __RELEASE__: JSON.stringify(releaseTag(processEnv ?? {})) },
   // .glb models: lets tests import them with ?inline (the game itself fetches them from /assets).
   assetsInclude: ['**/*.glb'],
   build: {

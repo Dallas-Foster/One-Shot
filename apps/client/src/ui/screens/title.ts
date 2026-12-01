@@ -1,6 +1,7 @@
 // Title screen: logo, Play, Shop, Profile; this week's #1 take and how many crews have gone in.
 import type { WeekInfo } from '../../app/week-data';
 import { formatScore } from '../format';
+import { legalFooter } from '../legal';
 import { button, chrome, h, mount } from './dom';
 
 export type TitleModel = { top: string; crews: string };
@@ -32,5 +33,6 @@ export function renderTitle(root: HTMLElement, m: TitleModel, on: TitleActions):
       button('Profile', on.profile),
     ),
     h('p', 'ticker', h('b', '', m.top), m.crews === '' ? '' : ' · ', m.crews),
+    legalFooter('title'),
   );
 }

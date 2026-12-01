@@ -252,3 +252,21 @@
   padding: calc(var(--px) * 3) calc(var(--px) * 6);
   font-size: calc(var(--px) * 8);
 }
+
+/* Legal links and Report a bug (ui/legal.ts): quiet, under everything else. */
+.legal {
+  margin-top: calc(var(--px) * 10);
+  font-size: calc(var(--px) * 6);
+  color: #8a8f99;
+}
+.legal a {
+  color: #b8bcc6;
+}
+.legal a:hover,
+.legal a:focus-visible {
+  color: var(--sodium);
+}
+.purchase-note {
+  margin-top: calc(var(--px) * 4);
+  max-width: calc(var(--px) * 260);
+}

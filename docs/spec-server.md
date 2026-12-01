@@ -73,9 +73,11 @@ Indexes: `ranked_runs (week_id, status, score desc, ticks asc)` for boards; `pra
 
 `DATABASE_URL`, `JWT_SECRET`, `RESEND_API_KEY`, `MAIL_FROM`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `CRAZYGAMES_PUBLIC_KEY_URL`, `CLIENT_ORIGINS` (comma-separated for CORS: your site, CrazyGames domains), `SENTRY_DSN`, `POSTHOG_KEY`.
 
+Added for launch: `STRIPE_AUTOMATIC_TAX` (Stripe Tax at checkout, tax inside the price), `POSTHOG_HOST` (EU projects), `RAILWAY_GIT_COMMIT_SHA` (release tag in error reports; Railway sets it), and for deploys only `FIRST_WEEK` (read by `apps/server/release.sh`). Production requires `RESEND_API_KEY`, `MAIL_FROM` and `CLIENT_ORIGINS`. Errors (5xx, failed jobs, crashes) go to Sentry and business events (`purchase_complete`, `shot_validated`, `shot_rejected`, no player id) to PostHog via `src/telemetry.ts`. Hosting and setup: [deploy.md](deploy.md).
+
 Added in T14 (validated in `apps/server/src/env.ts`; see `apps/server/.env.example`):
 
-- `CRAZYGAMES_GAME_ID`: the game id from the CrazyGames Developer Portal. CrazyGames' docs require checking the token's `gameId`, otherwise a token issued for another game could sign in here. Required in production.
+- `CRAZYGAMES_GAME_ID`: the game id from the CrazyGames Developer Portal. CrazyGames' docs require checking the token's `gameId`, otherwise a token issued for another game could sign in here. Optional: until it is set, `POST /auth/crazygames` answers 503, so the site can launch before the portal.
 - `APP_URL`: the client URL that magic links point to (`APP_URL/?magic=<token>`).
 - `PORT`, `HOST`: where the server listens (defaults 8787, 127.0.0.1).
 - `TRUST_PROXY`: `true` behind a reverse proxy so per-IP rate limits see the client's address.

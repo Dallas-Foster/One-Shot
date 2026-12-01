@@ -1,0 +1,12 @@
+# The API image (apps/server/Dockerfile) needs the server, the shared packages, the tools package
+# and content/; never local installs, build output or secrets.
+**/node_modules
+.git
+apps/client/dist
+apps/client/dist-*
+apps/client/public
+**/.env
+**/.env.*
+!**/.env.example
+**/coverage
+**/*.log

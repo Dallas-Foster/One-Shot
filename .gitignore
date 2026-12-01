@@ -28,3 +28,6 @@ Thumbs.db
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# The site's production build settings are public (the API address), so they are committed.
+!apps/client/.env.production

@@ -6,6 +6,7 @@ import type { KeyBindings } from '../game/keys';
 import type { RankedRunner, Runner, Timers } from '../game/runner';
 import type { UploadDeps } from '../game/uploader';
 import type { AudioEngine } from '../audio/audio';
+import type { Telemetry } from '../analytics/browser';
 import type { GameAssets } from '../render/assets';
 import type { Ads } from '../platform/ads';
 import type { Platform, PlatformName } from '../platform/index';
@@ -63,6 +64,8 @@ export type AppCtx = {
   readonly ads: Ads;
   /** Music and sound effects (audio/audio.ts); muted while an ad plays. */
   readonly audio: AudioEngine;
+  /** Analytics (only with consent) and error reports (analytics/browser.ts). */
+  readonly telemetry: Telemetry;
   readonly uploadDeps: UploadDeps;
   readonly timers: Timers;
   dispatch(a: Action): void;

@@ -27,6 +27,15 @@ export type AdsDeps = {
   now(): number;
   setTimeout(cb: () => void, ms: number): unknown;
   clearTimeout(id: unknown): void;
+  /** Analytics: each ad request, start, finish, failure and granted reward. */
+  onAd?(e: AdEvent): void;
+};
+
+export type AdEvent = {
+  phase: 'request' | 'start' | 'finish' | 'error' | 'reward';
+  type: 'midgame' | 'rewarded';
+  placement: string;
+  error?: string;
 };
 
 export type Ads = ReturnType<typeof createAds>;
@@ -46,8 +55,10 @@ export function createAds(d: AdsDeps) {
   let bannerAt = Number.NEGATIVE_INFINITY; // last request time
   let bannerTimer: unknown = null;
 
+  let current: Omit<AdEvent, 'phase'> | null = null; // the ad being requested, for analytics
   p.onAdStart(() => {
     onScreen = true;
+    if (current !== null) d.onAd?.({ phase: 'start', ...current });
     muteCbs.forEach((cb) => cb(true));
   });
   p.onAdEnd(() => {
@@ -55,11 +66,19 @@ export function createAds(d: AdsDeps) {
     muteCbs.forEach((cb) => cb(false));
   });
 
-  async function request<T>(show: () => Promise<T>): Promise<T> {
+  async function request<T>(ad: Omit<AdEvent, 'phase'>, show: () => Promise<T>): Promise<T> {
     requesting++;
+    current = ad;
+    d.onAd?.({ phase: 'request', ...ad });
     try {
-      return await show();
+      const out = await show();
+      d.onAd?.({ phase: 'finish', ...ad });
+      return out;
+    } catch (err) {
+      d.onAd?.({ phase: 'error', ...ad, error: err instanceof Error ? err.message : String(err) });
+      throw err;
     } finally {
+      current = null;
       requesting--;
     }
   }
@@ -111,7 +130,8 @@ export function createAds(d: AdsDeps) {
       const midgame = p.hasAds && midgameOnLeave(from, to, scene);
       screen = to;
       scene = { midgame, rewarded: false };
-      return midgame ? request(() => p.showMidgameAd()) : null;
+      const placement = `${from.name}>${to.name}`;
+      return midgame ? request({ type: 'midgame', placement }, () => p.showMidgameAd()) : null;
     },
 
     /** `to` is drawn: put up its banner, if it has one. */
@@ -130,7 +150,8 @@ export function createAds(d: AdsDeps) {
     async watch(r: RewardedPlacement): Promise<boolean> {
       if (!p.hasAds || blocking() || !canOfferRewarded(r, screen, scene)) return false;
       scene = { ...scene, rewarded: true };
-      const done = await request(() => p.showRewardedAd());
+      const done = await request({ type: 'rewarded', placement: r }, () => p.showRewardedAd());
+      if (done) d.onAd?.({ phase: 'reward', type: 'rewarded', placement: r });
       if (done && r === 'scout_cam') scoutCam = true;
       return done;
     },

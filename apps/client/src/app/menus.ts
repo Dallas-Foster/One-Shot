@@ -123,6 +123,9 @@ function showProfile(ctx: AppCtx, id: number, me: MeResponse | null): void {
       settingsModel(loadSettings(ctx.store)),
       {
         change: (next) => {
+          if (next.stats !== loadSettings(ctx.store).stats) {
+            ctx.telemetry.setConsent(next.stats === true);
+          }
           saveSettings(ctx.store, next);
           ctx.audio.setVolume(next.volume);
         },
@@ -151,6 +154,7 @@ function showProfile(ctx: AppCtx, id: number, me: MeResponse | null): void {
     render();
     ctx.api.addFriend(code).then(
       (r) => {
+        if (r.added) ctx.telemetry.analytics.track('friend_add', { via: 'code' });
         state.status = r.added
           ? `Added ${r.friend.displayName}.`
           : `${r.friend.displayName} is already a friend.`;

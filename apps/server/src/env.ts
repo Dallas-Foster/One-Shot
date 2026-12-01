@@ -37,12 +37,19 @@ const EnvSchema = z
     CRAZYGAMES_GAME_ID: optional,
     STRIPE_SECRET_KEY: optional,
     STRIPE_WEBHOOK_SECRET: optional,
+    /** Stripe Tax works out sales tax / VAT at checkout; prices include it (turn on in Stripe first). */
+    STRIPE_AUTOMATIC_TAX: bool,
     SENTRY_DSN: optional,
     POSTHOG_KEY: optional,
+    /** PostHog ingestion host (default the US cloud; EU projects: https://eu.i.posthog.com). */
+    POSTHOG_HOST: optional,
+    /** The deployed commit, for error reports (Railway sets RAILWAY_GIT_COMMIT_SHA). */
+    RAILWAY_GIT_COMMIT_SHA: optional,
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'production') return;
-    const required = ['RESEND_API_KEY', 'MAIL_FROM', 'CRAZYGAMES_GAME_ID'] as const;
+    // CrazyGames sign-in answers 503 until CRAZYGAMES_GAME_ID is set, so the site can launch first.
+    const required = ['RESEND_API_KEY', 'MAIL_FROM'] as const;
     for (const key of required) {
       if (env[key] === undefined) {
         ctx.addIssue({ code: 'custom', path: [key], message: 'required in production' });

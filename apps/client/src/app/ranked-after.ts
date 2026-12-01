@@ -37,6 +37,10 @@ export function enterRankedResults(ctx: AppCtx, s: ResultsScreen, id: number): C
       {
         share: () => {
           if (m.share === null) return;
+          ctx.telemetry.analytics.track('share_click', {
+            source: 'results',
+            score: s.result.score,
+          });
           void copyText(m.share).then((ok) => {
             copied = ok ? COPIED : COPY_FAILED;
             render();
@@ -113,7 +117,15 @@ export function enterRankedDebrief(ctx: AppCtx, s: DebriefScreen, id: number): v
         continue: () => ctx.dispatch({ type: 'continue' }),
         ...(share === null
           ? {}
-          : { share: () => void copyText(share).then((ok) => render(ok ? COPIED : COPY_FAILED)) }),
+          : {
+              share: () => {
+                ctx.telemetry.analytics.track('share_click', {
+                  source: 'debrief',
+                  score: res.result?.score ?? local?.score ?? 0,
+                });
+                void copyText(share).then((ok) => render(ok ? COPIED : COPY_FAILED));
+              },
+            }),
       });
     };
     render(null);

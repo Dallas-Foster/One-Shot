@@ -15,12 +15,15 @@ import { judgeRanked } from '../runs/judge';
 import { addLoot } from '../shop/loot';
 import type { BuildingCache } from '../weeks/building-cache';
 import type { JobLog } from './log';
+import type { ServerTelemetry } from '../telemetry';
 
 export interface ValidatorDeps {
   db: Db;
   buildings: BuildingCache;
   now: () => number;
   log: JobLog;
+  /** Verdict events and failures (optional: tests leave it out). */
+  telemetry?: ServerTelemetry;
 }
 
 export interface ValidationOutcome {
@@ -72,6 +75,7 @@ export async function validateNext(deps: ValidatorDeps): Promise<ValidationOutco
         .where(eq(rankedRuns.id, run.id));
       // A clean getaway on the shot (escaped without raising the alarm) earns its Loot bonus.
       if (r.clean && !r.caught) await addLoot(tx, run.userId, LOOT.cleanGetaway);
+      deps.telemetry?.event('shot_validated', { score: r.score, ticks: r.ticks });
       return { runId: run.id, status: 'validated' };
     }
 
@@ -95,6 +99,7 @@ export async function validateNext(deps: ValidatorDeps): Promise<ValidationOutco
       },
       'ranked run rejected: manual review (pnpm replay-check <runId>)',
     );
+    deps.telemetry?.event('shot_rejected', { reason: verdict.reason ?? 'unknown' });
     return { runId: run.id, status: 'rejected', reason: verdict.reason };
   });
 }
@@ -129,7 +134,10 @@ export function createValidator(deps: ValidatorDeps): Validator {
 
   return {
     kick() {
-      drain().catch((err: unknown) => deps.log.error({ err }, 'validation failed'));
+      drain().catch((err: unknown) => {
+        deps.log.error({ err }, 'validation failed');
+        deps.telemetry?.error(err, { job: 'validate' });
+      });
     },
     drain,
     async idle() {

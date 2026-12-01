@@ -6,6 +6,7 @@ import type { Db } from './db/client';
 import type { Env } from './env';
 import type { Validator } from './jobs/validate';
 import type { StripeApi } from './shop/stripe';
+import type { ServerTelemetry } from './telemetry';
 import type { BuildingCache } from './weeks/building-cache';
 
 export interface AppContext {
@@ -24,6 +25,8 @@ export interface AppContext {
   validator: Validator;
   /** Stripe Checkout (REST over fetch); tests swap in a fake. */
   stripe: StripeApi;
+  /** Error reports and business events (Sentry, PostHog); off without their keys. */
+  telemetry: ServerTelemetry;
 }
 
 export const nowSeconds = (ctx: Pick<AppContext, 'now'>) => Math.floor(ctx.now() / 1000);

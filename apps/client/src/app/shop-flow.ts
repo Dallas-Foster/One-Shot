@@ -107,6 +107,7 @@ export function enterShop(ctx: AppCtx, s: Extract<Screen, { name: 'shop' }>, id:
     if (!live()) return;
     renderShop(ctx.dom.screen, shopModel(v), preview?.canvas ?? null, {
       select(itemId) {
+        ctx.telemetry.analytics.track('item_view', { item_id: itemId });
         v.selected = itemId;
         preview?.setMask(itemId);
         render();
@@ -131,6 +132,7 @@ export function enterShop(ctx: AppCtx, s: Extract<Screen, { name: 'shop' }>, id:
     if (action.kind === 'equip') {
       say('Putting it on…');
       wear(itemId).then(() => {
+        ctx.telemetry.analytics.track('equip', { item_id: itemId });
         v.busy = null;
         say(`Wearing ${nameOf(itemId)}.`);
       }, fail);
@@ -141,11 +143,17 @@ export function enterShop(ctx: AppCtx, s: Extract<Screen, { name: 'shop' }>, id:
         .then(adopt)
         .then(() => wear(itemId))
         .then(() => {
+          ctx.telemetry.analytics.track('loot_spend', { item_id: itemId, cost: action.cost });
           v.busy = null;
           say(`${nameOf(itemId)} is yours. Wearing it now.`);
         }, fail);
     } else {
       say('Opening checkout…');
+      ctx.telemetry.analytics.track('checkout_start', {
+        item_id: itemId,
+        amount_cents: action.cents,
+      });
+      ctx.telemetry.analytics.flush(); // the page is about to leave for Stripe
       void ctx.platform.buy(itemId).then((outcome) => {
         if (outcome === 'ok') return; // on the way to Stripe
         v.busy = null;

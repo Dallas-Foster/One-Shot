@@ -239,16 +239,19 @@ describe('debrief', () => {
 
 describe('settings', () => {
   it('labels the volume and clamps it', () => {
-    expect(settingsModel({ volume: 80, bloom: true, keys: DEFAULT_KEYS })).toEqual({
+    expect(settingsModel({ volume: 80, bloom: true, keys: DEFAULT_KEYS, stats: null })).toEqual({
       volume: 80,
       volumeLabel: '80%',
       bloom: true,
       keys: DEFAULT_KEYS,
+      stats: null,
     });
-    expect(settingsModel({ volume: 0, bloom: false, keys: DEFAULT_KEYS }).volumeLabel).toBe(
-      'Muted',
-    );
-    expect(settingsModel({ volume: 140, bloom: false, keys: DEFAULT_KEYS }).volume).toBe(100);
+    expect(
+      settingsModel({ volume: 0, bloom: false, keys: DEFAULT_KEYS, stats: null }).volumeLabel,
+    ).toBe('Muted');
+    expect(
+      settingsModel({ volume: 140, bloom: false, keys: DEFAULT_KEYS, stats: null }).volume,
+    ).toBe(100);
   });
 });
 

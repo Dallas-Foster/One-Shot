@@ -53,14 +53,20 @@ describe('storage', () => {
     const s = memoryStore();
     expect(loadSettings(s)).toEqual(DEFAULT_SETTINGS);
     const keys = rebind(DEFAULT_KEYS, 'sneak', 0, 'ControlLeft');
-    saveSettings(s, { volume: 35, bloom: false, keys });
-    expect(loadSettings(s)).toEqual({ volume: 35, bloom: false, keys });
+    saveSettings(s, { volume: 35, bloom: false, keys, stats: true });
+    expect(loadSettings(s)).toEqual({ volume: 35, bloom: false, keys, stats: true });
     expect(parseSettings('{"volume": 250, "bloom": "yes"}')).toEqual({
       volume: 100,
       bloom: true,
       keys: DEFAULT_KEYS,
+      stats: null,
     });
-    expect(parseSettings('{"volume": -4}')).toEqual({ volume: 0, bloom: true, keys: DEFAULT_KEYS });
+    expect(parseSettings('{"volume": -4}')).toEqual({
+      volume: 0,
+      bloom: true,
+      keys: DEFAULT_KEYS,
+      stats: null,
+    });
     expect(parseSettings('not json')).toEqual(DEFAULT_SETTINGS);
     expect(parseSettings('null')).toEqual(DEFAULT_SETTINGS);
   });

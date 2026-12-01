@@ -13,7 +13,7 @@ export type RunResult = {
   entry: number;
   escaped: boolean;
   clean: boolean;
-  score: number; // whole dollars: money kept (Caught cut or Clean bonus) × the share kept for time
+  score: number; // points: dollars kept (Caught cut or Clean bonus) × the speed multiplier
   carried: number; // thousands of dollars carried at the end
   bags: number;
   ticks: number;

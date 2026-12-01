@@ -4,14 +4,16 @@
 // screen change also goes through the ad director (platform/ads.ts), which may play the
 // after_dry_run midgame before the next screen is entered. It also owns the audio engine: the
 // music follows the screen group, and sound mutes while an ad plays or the tab is hidden.
-import type { Building } from '@one-job/sim';
 import { startAppAudio } from '../audio/browser-audio';
+import { startTelemetry } from '../analytics/browser';
+import { adEvent, send, trackLoaded, trackSignedIn, trackTransition } from '../analytics/app-hooks';
 import { musicForScreen } from '../audio/music';
-import { ROOKIE_BUILDING, loadBuilding } from '../game/buildings';
+import { ROOKIE_BUILDING } from '../game/buildings';
 import { createBrowserAds } from '../platform/browser-ads';
 import { createPlatform } from '../platform/index';
-import { emptyAssets, loadGameAssets, vaultFileFor, type GameAssets } from '../render/assets';
 import { createApi } from './api';
+import { afterBoot } from './boot';
+import { createContentCache } from './content-cache';
 import { atWeekDay } from './calendar';
 import {
   DEV_STARTS,
@@ -32,10 +34,10 @@ import {
 } from './menus';
 import { enterPracticeRun, submitDryRun } from './practice';
 import { enterShop } from './shop-flow';
-import { enterRankedDebrief, enterRankedResults, recoverShot } from './ranked-after';
+import { enterRankedDebrief, enterRankedResults } from './ranked-after';
 import { enterRankedRun, enterResume, enterWalkIn } from './ranked-flow';
 import { SESSION_KEY, createSession, type Session } from './session';
-import { enterSignIn, platformSignIn } from './sign-in-flow';
+import { enterSignIn } from './sign-in-flow';
 import { BOOT, transition, type Action, type Screen } from './state';
 import {
   isFirstVisit,
@@ -66,29 +68,12 @@ export function startApp(dom: AppDom, opts: AppOptions, store: KeyValueStore): v
     redirect: (url) => window.location.assign(url),
   });
   void platform.init();
-  const ads = createBrowserAds(platform);
+  const telemetry = startTelemetry(store, opts.platform);
+  const ads = createBrowserAds(platform, (e) => send(telemetry.analytics, adEvent(e)));
   ads.loading(true); // until the first screen is up
   const audio = startAppAudio(dom.screen, loadSettings(store).volume, ads);
 
-  const buildings = new Map<string, Promise<Building>>();
-  const localBuilding = (id: string): Promise<Building> => {
-    let p = buildings.get(id);
-    if (p === undefined) buildings.set(id, (p = loadBuilding(id)));
-    return p;
-  };
-  const assetCache = new Map<string, Promise<GameAssets>>();
-  const assets = (id: string): Promise<GameAssets> => {
-    const key = vaultFileFor(id) ?? 'none';
-    let p = assetCache.get(key);
-    if (p === undefined) {
-      p = loadGameAssets(id).catch((err: unknown) => {
-        console.warn('assets unavailable, using placeholders:', err);
-        return emptyAssets();
-      });
-      assetCache.set(key, p);
-    }
-    return p;
-  };
+  const { localBuilding, assets } = createContentCache();
 
   let last: WeekBundle | null = null;
   let loading: Promise<WeekBundle> | null = null;
@@ -173,6 +158,7 @@ export function startApp(dom: AppDom, opts: AppOptions, store: KeyValueStore): v
     dryRanks: new WeakMap(),
     practice: null,
     ranked: null,
+    telemetry,
   };
 
   function dispatch(a: Action): void {
@@ -186,6 +172,10 @@ export function startApp(dom: AppDom, opts: AppOptions, store: KeyValueStore): v
     leave();
     const from = screen;
     screen = next;
+    trackTransition(telemetry.analytics, from, next, a, {
+      buildingId: last?.building.id ?? '',
+      dryRunsBefore: telemetry.dryRuns(last?.building.id ?? ''),
+    });
     const id = ++visit;
     const midgame = ads.change(from, next);
     if (midgame === null) return show(next, id);
@@ -276,9 +266,14 @@ export function startApp(dom: AppDom, opts: AppOptions, store: KeyValueStore): v
   });
   ctx.session.onChange((me) => {
     if (me !== null && me.kind !== 'guest' && screen.name === 'signIn') {
+      trackSignedIn(telemetry.analytics, me.kind);
       dispatch({ type: 'signedIn' });
     }
   });
+  week().then(
+    (wb) => trackLoaded(telemetry.analytics, performance.now(), document.referrer, wb.week.number),
+    () => trackLoaded(telemetry.analytics, performance.now(), document.referrer, null),
+  );
 
   // Back from Stripe Checkout: straight to the shop, never the first-visit rookie job.
   const first =
@@ -293,24 +288,7 @@ export function startApp(dom: AppDom, opts: AppOptions, store: KeyValueStore): v
   else if (opts.checkout !== null) dispatch({ type: 'checkoutReturned', checkout: opts.checkout });
   ads.loading(false);
 
-  void boot();
-
-  async function boot(): Promise<void> {
-    const me = await ctx.session.ready();
-    if (me === null) return; // offline: practice only
-    if (opts.magicToken !== null) {
-      await ctx.session.verifyMagic(opts.magicToken).catch((err: unknown) => {
-        console.warn('sign-in link did not work:', err);
-      });
-    }
-    // Already signed in to the portal: sign in here too, without a prompt.
-    if (!ctx.session.isMember()) {
-      await platformSignIn(ctx, false).catch((err: unknown) => {
-        console.warn('portal sign-in did not work:', err);
-      });
-    }
-    await recoverShot(ctx, () => {
-      if (screen.name === 'week' || screen.name === 'title') refresh();
-    });
-  }
+  void afterBoot(ctx, opts.magicToken, () => {
+    if (screen.name === 'week' || screen.name === 'title') refresh();
+  });
 }

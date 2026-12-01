@@ -24,9 +24,12 @@ export type StripeApi = {
   createCheckoutSession(p: CheckoutParams): Promise<{ id: string; url: string }>;
 };
 
-/** Stripe's form encoding for the session parameters we use. */
-export function checkoutForm(p: CheckoutParams): URLSearchParams {
-  return new URLSearchParams({
+/**
+ * Stripe's form encoding for the session parameters we use. With automatic tax, Stripe Tax adds
+ * sales tax / VAT for the buyer's location, included in the listed price (tax_behavior inclusive).
+ */
+export function checkoutForm(p: CheckoutParams, automaticTax = false): URLSearchParams {
+  const form = new URLSearchParams({
     mode: 'payment',
     client_reference_id: p.userId,
     success_url: p.successUrl,
@@ -38,9 +41,18 @@ export function checkoutForm(p: CheckoutParams): URLSearchParams {
     'metadata[item_id]': p.itemId,
     'metadata[user_id]': p.userId,
   });
+  if (automaticTax) {
+    form.set('automatic_tax[enabled]', 'true');
+    form.set('line_items[0][price_data][tax_behavior]', 'inclusive');
+  }
+  return form;
 }
 
-export function createStripe(secretKey: string | undefined, fetchFn: typeof fetch): StripeApi {
+export function createStripe(
+  secretKey: string | undefined,
+  fetchFn: typeof fetch,
+  options: { automaticTax?: boolean } = {},
+): StripeApi {
   return {
     async createCheckoutSession(p) {
       if (secretKey === undefined) {
@@ -54,7 +66,7 @@ export function createStripe(secretKey: string | undefined, fetchFn: typeof fetc
             Authorization: `Bearer ${secretKey}`,
             'Content-Type': 'application/x-www-form-urlencoded',
           },
-          body: checkoutForm(p).toString(),
+          body: checkoutForm(p, options.automaticTax === true).toString(),
           signal: AbortSignal.timeout(15_000),
         });
       } catch {

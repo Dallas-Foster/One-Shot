@@ -35,3 +35,5 @@ Track every step from link click to purchase, tagged by build (`site` or `crazyg
 | Server/client score mismatches | 0 | Any |
 
 Also log server-side: validation results, rotation job runs, webhook outcomes, and chunk upload failures (with Sentry alerts).
+
+**Implementation.** `packages/shared/src/events.ts` (typed events), `packages/shared/src/telemetry.ts` (PostHog batches and Sentry envelopes without SDKs), `apps/client/src/analytics/` (consent-gated sending, screen-change events in `screen-events.ts`, error reports, a dev-only overlay listing events as they fire) and `apps/server/src/telemetry.ts`. Nothing is sent before the player agrees to anonymous stats (one prompt, then Profile → Settings); error reports carry no player id. Keys: `VITE_POSTHOG_KEY`, `VITE_SENTRY_DSN` (site build variables) and `POSTHOG_KEY`, `SENTRY_DSN` (server); see [deploy.md](deploy.md).

@@ -27,10 +27,21 @@ await app.listen({ port: env.PORT, host: env.HOST });
 const rotating = every(
   MINUTE_MS,
   () => rotation.run(),
-  (err) => app.log.error({ err }, 'rotation job failed'),
+  (err) => {
+    app.log.error({ err }, 'rotation job failed');
+    ctx.telemetry.error(err, { job: 'rotation' });
+  },
 );
+// Business events go out in batches; crashes are reported before the process gives up.
+const flushing = setInterval(() => void ctx.telemetry.flush(), 30_000);
+process.on('unhandledRejection', (err) => {
+  app.log.error({ err }, 'unhandled rejection');
+  ctx.telemetry.error(err, { kind: 'unhandledRejection' });
+});
 
 const shutdown = async () => {
+  clearInterval(flushing);
+  await ctx.telemetry.flush();
   await rotating.stop();
   await app.close();
   await close();

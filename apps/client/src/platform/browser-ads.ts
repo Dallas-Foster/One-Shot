@@ -1,6 +1,6 @@
 // The ad director wired to the browser: real timers, and the banner containers in index.html
 // (outside #screen, so screen re-renders never drop a banner). ads.ts itself has no DOM.
-import { createAds, type Ads, type BannerSlots } from './ads';
+import { createAds, type AdEvent, type Ads, type BannerSlots } from './ads';
 import type { Platform } from './index';
 
 function domBannerSlots(): BannerSlots {
@@ -13,9 +13,10 @@ function domBannerSlots(): BannerSlots {
   };
 }
 
-export function createBrowserAds(platform: Platform): Ads {
+export function createBrowserAds(platform: Platform, onAd?: (e: AdEvent) => void): Ads {
   return createAds({
     platform,
+    ...(onAd === undefined ? {} : { onAd }),
     slots: domBannerSlots(),
     now: Date.now,
     setTimeout: (cb, ms) => window.setTimeout(cb, ms),
