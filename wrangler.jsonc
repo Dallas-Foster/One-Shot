@@ -1,0 +1,13 @@
+// Cloudflare deploy for the website (one-job.dev): the built client in apps/client/dist, served
+// as static assets. Cloudflare's build runs `pnpm --filter @one-job/client build`, then
+// `npx wrangler deploy`, which reads this file instead of guessing the app from the workspace root.
+// Every unknown path (e.g. one-job.dev/12 from a share card) serves index.html, so the game opens.
+// "name" must match the Worker's name in the Cloudflare dashboard.
+{
+  "name": "one-shot",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./apps/client/dist",
+    "not_found_handling": "single-page-application",
+  },
+}
