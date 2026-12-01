@@ -36,6 +36,7 @@ const me = (kind: MeResponse['kind'] = 'guest'): MeResponse => ({
   isFounder: false,
   inventory: [],
   equipped: { mask: null },
+  nameChangeableAt: null,
 });
 
 describe('api', () => {

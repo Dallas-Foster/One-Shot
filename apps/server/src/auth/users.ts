@@ -2,7 +2,12 @@
 // per (kind, external_id).
 import { randomInt } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
-import { FRIEND_CODE_ALPHABET, type MeResponse, type UserKind } from '@one-job/shared';
+import {
+  NAME_COOLDOWN_HOURS,
+  FRIEND_CODE_ALPHABET,
+  type MeResponse,
+  type UserKind,
+} from '@one-job/shared';
 import type { DbOrTx } from '../db/client';
 import { equipped, inventory, users } from '../db/schema';
 
@@ -20,7 +25,7 @@ export function randomFriendCode(): string {
 }
 
 /** Placeholder names, e.g. `Guest 4821` / `Crew 0397`. Never derived from an email address. */
-export function randomDisplayName(prefix: 'Guest' | 'Crew'): string {
+export function randomDisplayName(prefix: 'Guest' | 'Thief'): string {
   return `${prefix} ${String(randomInt(10_000)).padStart(4, '0')}`;
 }
 
@@ -109,5 +114,17 @@ export async function loadMe(db: DbOrTx, id: string): Promise<MeResponse | null>
       acquiredAt: row.acquiredAt.toISOString(),
     })),
     equipped: { mask: mask?.itemId ?? null },
+    nameChangeableAt: nameChangeableAt(user),
   };
+}
+
+/** When the player may next choose a name: never for guests, else after the cooldown. */
+export function nameChangeableAt(
+  user: Pick<UserRow, 'kind' | 'nameSetAt'>,
+  now = Date.now(),
+): string | null {
+  if (user.kind === 'guest') return null;
+  if (user.nameSetAt === null) return null;
+  const at = user.nameSetAt.getTime() + NAME_COOLDOWN_HOURS * 3_600_000;
+  return at > now ? new Date(at).toISOString() : null;
 }

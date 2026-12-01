@@ -22,6 +22,13 @@
       "when": 1796051517746,
       "tag": "0002_shop_loot",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796164973370,
+      "tag": "0003_chosen_names",
+      "breakpoints": true
     }
   ]
 }

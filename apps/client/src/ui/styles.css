@@ -239,3 +239,11 @@
 body.has-banner #screen {
   padding-bottom: calc(90px + 16px);
 }
+
+/* The global board lists the top 100: a fixed-height list that scrolls (week.ts). */
+.board-scroll ol {
+  max-height: calc(var(--px) * 120);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #3a3e48 transparent;
+}

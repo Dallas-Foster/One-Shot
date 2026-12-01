@@ -16,6 +16,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -50,6 +51,8 @@ export const users = pgTable(
     externalId: text('external_id'),
     email: text('email'),
     displayName: text('display_name').notNull(),
+    /** When the player last chose their name (POST /me/name); null while it is a generated one. */
+    nameSetAt: tz('name_set_at'),
     friendCode: text('friend_code').notNull().unique('users_friend_code_unique'),
     loot: integer('loot').notNull().default(0),
     isFounder: boolean('is_founder').notNull().default(false),
@@ -58,6 +61,10 @@ export const users = pgTable(
   },
   (t) => [
     unique('users_kind_external_id_unique').on(t.kind, t.externalId),
+    // Chosen names are unique ignoring case (generated "Thief 1234" names may repeat).
+    uniqueIndex('users_chosen_name_unique')
+      .on(sql`lower(${t.displayName})`)
+      .where(sql`${t.nameSetAt} is not null`),
     // Spending is a conditional UPDATE, and this backs it up: Loot can never go negative.
     check('users_loot_nonnegative', sql`${t.loot} >= 0`),
   ],

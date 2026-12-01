@@ -1,4 +1,5 @@
-// Title screen: logo, Play, Shop, Profile; this week's #1 take and how many crews have gone in.
+// Title screen: logo, Play, Shop, Profile; this week's #1 take and how many thieves have taken
+// their ranked shot.
 import type { WeekInfo } from '../../app/week-data';
 import { formatScore } from '../format';
 import { legalFooter } from '../legal';
@@ -13,7 +14,7 @@ export function titleModel(w: WeekInfo | null): TitleModel {
   const crews = w.crews ?? 0;
   return {
     top: w.topTake === null ? 'No take yet this week' : `This week's #1: ${formatScore(w.topTake)}`,
-    crews: `${crews.toLocaleString('en-US')} ${crews === 1 ? 'crew has' : 'crews have'} gone in`,
+    crews: `${crews.toLocaleString('en-US')} ${crews === 1 ? 'thief has' : 'thieves have'} gone in`,
   };
 }
 

@@ -270,3 +270,33 @@
   margin-top: calc(var(--px) * 4);
   max-width: calc(var(--px) * 260);
 }
+
+/* "Your name on the boards" (ui/screens/name-editor.ts), above friends on the Profile screen. */
+.name-editor {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--px) * 3);
+  width: calc(var(--px) * 220);
+  margin-bottom: calc(var(--px) * 8);
+  text-align: left;
+}
+.name-row {
+  display: flex;
+  gap: calc(var(--px) * 4);
+}
+.name-input {
+  flex: 1;
+  min-width: 0;
+  padding: calc(var(--px) * 3) calc(var(--px) * 5);
+  background: var(--panel);
+  border: 2px solid #3a3e48;
+  color: inherit;
+  font: inherit;
+}
+.name-input:focus-visible {
+  border-color: var(--sodium);
+  outline: none;
+}
+.name-input:disabled {
+  opacity: 0.6;
+}

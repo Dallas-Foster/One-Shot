@@ -77,7 +77,7 @@ export async function verifyMagicLink(
             kind: 'email',
             externalId: link.email,
             email: link.email,
-            displayName: randomDisplayName('Crew'),
+            displayName: randomDisplayName('Thief'),
           });
     if (created) ctx.accountLimiter.record(ip, now.getTime());
     if (guest !== null) await mergeGuestInto(tx, guest.id, user.id);

@@ -115,8 +115,10 @@ describe('walk-in', () => {
       topTake: 6_020_000,
       note: null,
     };
-    expect(counterText(w)).toBe('18,402 crews have gone in this week. #1: 6,020,000 pts');
-    expect(counterText({ ...w, crews: 0, topTake: null })).toBe('0 crews have gone in this week.');
+    expect(counterText(w)).toBe('18,402 thieves have gone in this week. #1: 6,020,000 pts');
+    expect(counterText({ ...w, crews: 0, topTake: null })).toBe(
+      '0 thieves have gone in this week.',
+    );
   });
 
   it('explains a refused start', () => {
@@ -239,7 +241,7 @@ describe('friends', () => {
       signIn: true,
     });
     expect(friendsModel({ ...base, online: false, signedIn: true }).canAdd).toBe(false);
-    expect(addFriendError('not_found')).toBe('No crew has that code.');
+    expect(addFriendError('not_found')).toBe('Nobody has that code.');
   });
 });
 

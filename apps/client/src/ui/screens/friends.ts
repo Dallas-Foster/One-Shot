@@ -61,7 +61,7 @@ export function friendsModel(s: FriendsState): FriendsModel {
 export function addFriendError(code: string): string {
   switch (code) {
     case 'not_found':
-      return 'No crew has that code.';
+      return 'Nobody has that code.';
     case 'bad_request':
       return 'Codes are 6 letters and numbers, and not your own.';
     case 'too_many_friends':

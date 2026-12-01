@@ -74,14 +74,14 @@ const view = (over: Partial<WeekView> = {}): WeekView => ({
 });
 
 describe('title', () => {
-  it("shows this week's #1 take and the crew count", () => {
+  it("shows this week's #1 take and how many thieves have gone in", () => {
     expect(titleModel(INFO)).toEqual({
       top: "This week's #1: 6,020,000 pts",
-      crews: '18,402 crews have gone in',
+      crews: '18,402 thieves have gone in',
     });
     expect(titleModel({ ...INFO, topTake: null, crews: 1 })).toEqual({
       top: 'No take yet this week',
-      crews: '1 crew has gone in',
+      crews: '1 thief has gone in',
     });
   });
 
@@ -104,7 +104,7 @@ describe('week', () => {
     expect(m.job.find((j) => j.detail.includes('vault'))?.label).toBe(floorName(b, b.vault.floor));
     expect(m.best).toBe('No dry runs yet');
     expect(m.ranked).toMatchObject({ action: null, note: 'Ranked window opens in 2d 23h' });
-    expect(m.global).toHaveLength(10);
+    expect(m.global).toHaveLength(12); // the whole top list (up to 100), scrolling
     expect(m.global[0]).toEqual({ rank: '#1', name: 'crew0', score: '6,020,000 pts', you: false });
     expect(m.you).toBe('You: no shot taken yet');
   });

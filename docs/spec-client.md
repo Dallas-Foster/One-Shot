@@ -44,7 +44,7 @@ Every action except Esc can be rebound in Profile → Controls (`game/keys.ts`, 
 Boot → Title → (first visit) Rookie job → Results (practice) → Week screen
 Week screen → Dry run: choose entry → Run → Dry results → [midgame ad, portal] → Week screen
 Week screen (Fri–Sun) → Sign-in gate → Walk-in → Ranked run → Ranked results → Share card → Debrief → Week screen (locked)
-Title → Shop | Profile (masks, friend code, settings)
+Title → Shop | Profile (your name on the boards, friend code, settings)
 ```
 
 | Screen | Contents |

@@ -18,6 +18,7 @@ const me = {
   isFounder: false,
   inventory: [{ itemId: 'mask-fox', source: 'loot', acquiredAt: '2026-11-29T12:00:00.000Z' }],
   equipped: { mask: null },
+  nameChangeableAt: null,
 };
 
 describe('schemas', () => {

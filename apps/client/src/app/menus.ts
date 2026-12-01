@@ -11,9 +11,11 @@ import {
   type FriendsState,
 } from '../ui/screens/friends';
 import { renderResults, resultsModel } from '../ui/screens/results';
+import { nameEditorModel, nameInputProblem, renderNameEditor } from '../ui/screens/name-editor';
 import { renderSettings, settingsModel } from '../ui/screens/settings';
 import { renderTitle, titleModel } from '../ui/screens/title';
 import { renderWeek, weekModel, type WeekActions } from '../ui/screens/week';
+import { h } from '../ui/screens/dom';
 import { asApiError } from './api';
 import type { AppCtx } from './context';
 import { offerLootBonus, watchLootBonus } from './loot-bonus';
@@ -103,7 +105,42 @@ export function enterProfile(ctx: AppCtx, id: number): void {
   ctx.later(id, ctx.session.ready(), (me) => showProfile(ctx, id, me));
 }
 
-function showProfile(ctx: AppCtx, id: number, me: MeResponse | null): void {
+function showProfile(ctx: AppCtx, id: number, first: MeResponse | null): void {
+  let me = first;
+  const name = { status: '', error: false, busy: false };
+  const saveName = (raw: string): void => {
+    if (name.busy || me === null) return;
+    const problem = nameInputProblem(raw, me.displayName);
+    if (problem !== null) {
+      name.status = problem;
+      name.error = true;
+      return render();
+    }
+    name.busy = true;
+    name.status = 'Saving…';
+    name.error = false;
+    render();
+    ctx.api
+      .setName(raw)
+      .then(async (next) => {
+        me = (await ctx.session.refresh()) ?? next;
+        name.status = 'Saved. It shows on the boards from now on.';
+      })
+      .catch((err: unknown) => {
+        const e = asApiError(err);
+        name.status =
+          e.code === 'name_taken'
+            ? 'That name is taken.'
+            : e.message !== ''
+              ? e.message
+              : 'Could not save your name.';
+        name.error = true;
+      })
+      .finally(() => {
+        name.busy = false;
+        render();
+      });
+  };
   const state: FriendsState = {
     online: me !== null,
     signedIn: me !== null && me.kind !== 'guest',
@@ -114,10 +151,15 @@ function showProfile(ctx: AppCtx, id: number, me: MeResponse | null): void {
   };
   const render = (): void => {
     if (!ctx.isCurrent(id)) return;
-    const friends = renderFriends(friendsModel(state), {
-      add: (code) => add(code),
-      signIn: () => ctx.dispatch({ type: 'signIn' }),
-    });
+    const friends = h(
+      'div',
+      'profile-top',
+      renderNameEditor(nameEditorModel(me, ctx.now(), name.status, name.error), { save: saveName }),
+      renderFriends(friendsModel(state), {
+        add: (code) => add(code),
+        signIn: () => ctx.dispatch({ type: 'signIn' }),
+      }),
+    );
     renderSettings(
       ctx.dom.screen,
       settingsModel(loadSettings(ctx.store)),

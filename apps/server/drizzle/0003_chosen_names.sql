@@ -1,0 +1,2 @@
+ALTER TABLE "users" ADD COLUMN "name_set_at" timestamp with time zone;--> statement-breakpoint
+CREATE UNIQUE INDEX "users_chosen_name_unique" ON "users" USING btree (lower("display_name")) WHERE "users"."name_set_at" is not null;

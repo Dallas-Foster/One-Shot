@@ -158,6 +158,8 @@ export function createApi(o: ApiOptions) {
     /** Put on an owned mask (null = the default); answers with the updated profile. */
     equip: (itemId: string | null) =>
       call(MeResponse, 'POST', '/me/equip', { slot: 'mask', itemId } satisfies EquipRequest),
+    /** Choose the name shown on the boards (signed-in, once a day); answers with the profile. */
+    setName: (name: string) => call(MeResponse, 'POST', '/me/name', { name }),
   };
 }
 

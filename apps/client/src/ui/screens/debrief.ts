@@ -34,7 +34,7 @@ export function debriefTip(r: TipFacts): string {
   if (r.leftInVault > 0) {
     return `You left ${formatMoney(r.leftInVault)} in the vault. Each bag slows you: plan the way out.`;
   }
-  return 'A clean sweep. Now shave seconds: ties on the board go to the faster crew.';
+  return 'A clean sweep. Now shave seconds: ties on the board go to the faster thief.';
 }
 
 const clock = (t: number | null | undefined): string =>
@@ -55,7 +55,7 @@ export function debriefModel(r: RunResult): DebriefModel {
     phases: table(r.phases, null, null),
     left: formatMoney(r.leftInVault),
     tip: debriefTip(r),
-    foot: 'Practice run: compare with the crew above you and #1 after your ranked shot.',
+    foot: 'Practice run: compare with the thief above you and #1 after your ranked shot.',
     aboveLabel: 'Above you',
     topLabel: '#1',
   };
@@ -71,7 +71,7 @@ function pendingFoot(res: ResultsResponse): string {
     case 'started':
       return 'Your shot is still running.';
     case 'finished':
-      return 'Checking your run. The crew above you and #1 appear once it is verified.';
+      return 'Checking your run. The thief above you and #1 appear once it is verified.';
     case 'rejected':
       return 'Your run did not pass the server check, so it is not on the board.';
     case 'voided':

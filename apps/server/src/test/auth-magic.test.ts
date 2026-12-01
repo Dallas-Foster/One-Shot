@@ -64,7 +64,7 @@ describe('POST /auth/magic/verify', () => {
     const first = session(await verify(lastMagicToken(t.mail)));
     expect(first.user.kind).toBe('email');
     expect(first.user.email).toBe('crew@example.com');
-    expect(first.user.displayName).toMatch(/^Crew \d{4}$/);
+    expect(first.user.displayName).toMatch(/^Thief \d{4}$/);
 
     await start('CREW@example.com');
     const second = session(await verify(lastMagicToken(t.mail)));

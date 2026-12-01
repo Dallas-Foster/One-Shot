@@ -32,6 +32,8 @@ export const MeResponse = z.object({
   isFounder: z.boolean(),
   inventory: z.array(InventoryEntry),
   equipped: z.object({ mask: z.string().nullable() }),
+  /** When the player may next choose a name (null: now). Guests can't choose one. */
+  nameChangeableAt: z.iso.datetime().nullable(),
 });
 export type MeResponse = z.infer<typeof MeResponse>;
 
@@ -90,6 +92,8 @@ export const ApiErrorCode = z.enum([
   'not_owned',
   'not_for_sale',
   'reward_limit',
+  'name_taken',
+  'too_soon',
 ]);
 export type ApiErrorCode = z.infer<typeof ApiErrorCode>;
 

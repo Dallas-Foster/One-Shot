@@ -1,4 +1,5 @@
 // GET /boards/:weekId and GET /results/:weekId/me against rows inserted directly.
+import { TOP_N } from '../runs/boards';
 import { describe, expect, it } from 'vitest';
 import { BoardResponse, ResultsResponse } from '@one-job/shared';
 import { createGuest } from '../auth/users';
@@ -49,7 +50,7 @@ async function board(token: string, query: string) {
 }
 
 describe('GET /boards/:weekId', () => {
-  it('shows the top 10 and 5 either side of the caller; equal runs share a rank', async () => {
+  it('shows the top runs and 5 either side of the caller; equal runs share a rank', async () => {
     await seedTinyWeek(t);
     const caller = await newGuest(t.app);
     // 30 crews scoring 3000, 2900, … ; #3 and #4 tie exactly.
@@ -81,7 +82,8 @@ describe('GET /boards/:weekId', () => {
 
     const b = await board(caller.token, 'scope=global&around=me');
     expect(b.total).toBe(31);
-    expect(b.top.map((e) => e.rank)).toEqual([1, 2, 3, 3, 5, 6, 7, 8, 9, 10]);
+    expect(b.top).toHaveLength(31); // under TOP_N: everyone
+    expect(b.top.slice(0, 6).map((e) => e.rank)).toEqual([1, 2, 3, 3, 5, 6]);
     expect(b.top[0]).toMatchObject({ displayName: 'Crew 0', score: 3000, me: false, mask: null });
     // 3000 … 1100 is 20 crews above the caller.
     expect(b.me).toMatchObject({ rank: 21, score: 1050, me: true });
@@ -90,6 +92,29 @@ describe('GET /boards/:weekId', () => {
     const plain = await board(caller.token, 'scope=global');
     expect(plain.around).toEqual([]);
     expect(plain.me?.rank).toBe(21);
+  });
+
+  it('stops the top list at TOP_N (100) and still finds a caller below it', async () => {
+    await seedTinyWeek(t);
+    const caller = await newGuest(t.app);
+    for (let i = 0; i < TOP_N + 5; i++) await crew(`Crew ${i}`, [100_000 - i, 500]);
+    await t.db.insert(rankedRuns).values({
+      userId: caller.user.id,
+      weekId: 1,
+      entry: 0,
+      seed: 1,
+      status: 'validated',
+      score: 1,
+      ticks: 400,
+      clean: true,
+      caught: false,
+      splits,
+    });
+    const b = await board(caller.token, 'scope=global&around=me');
+    expect(b.top).toHaveLength(TOP_N);
+    expect(b.top.at(-1)?.rank).toBe(TOP_N);
+    expect(b.me).toMatchObject({ rank: TOP_N + 6, me: true });
+    expect(b.around.at(-1)?.me).toBe(true);
   });
 
   it('friends: you and your friends, practice by default, ranked on request', async () => {

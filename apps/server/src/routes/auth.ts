@@ -100,10 +100,11 @@ async function crazyGamesSignIn(
       kind: 'crazygames',
       externalId: cg.userId,
       email: null,
-      displayName: name !== '' ? name : randomDisplayName('Crew'),
+      displayName: name !== '' ? name : randomDisplayName('Thief'),
     });
     if (created) ctx.accountLimiter.record(req.ip, nowMs);
-    else if (name !== '' && name !== user.displayName) {
+    // The portal name follows CrazyGames until the player chooses their own (POST /me/name).
+    else if (name !== '' && name !== user.displayName && user.nameSetAt === null) {
       await tx.update(users).set({ displayName: name }).where(eq(users.id, user.id));
     }
     if (guest !== null) await mergeGuestInto(tx, guest.id, user.id);

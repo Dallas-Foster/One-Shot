@@ -36,7 +36,7 @@ export function walkInModel(b: Building, maskId: string): WalkInModel {
 
 export function counterText(w: WeekInfo): string {
   const crews = w.crews ?? 0;
-  const gone = `${crews.toLocaleString('en-US')} ${crews === 1 ? 'crew has' : 'crews have'} gone in this week.`;
+  const gone = `${crews.toLocaleString('en-US')} ${crews === 1 ? 'thief has' : 'thieves have'} gone in this week.`;
   return w.topTake === null ? gone : `${gone} #1: ${formatScore(w.topTake)}`;
 }
 

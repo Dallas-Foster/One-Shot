@@ -6,7 +6,7 @@ import { sql, type SQL } from 'drizzle-orm';
 import type { BoardEntry, BoardKind } from '@one-job/shared';
 import type { DbOrTx } from '../db/client';
 
-export const TOP_N = 10;
+export const TOP_N = 100;
 export const AROUND_N = 5;
 
 export interface BoardSpec {

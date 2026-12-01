@@ -1,6 +1,6 @@
 // Week screen: building name and art, the job (every floor and getaway, all open from Monday),
 // your practice best, the
-// friends practice board, the global board (top 10 + you), "Dry run" always, and "Take your shot"
+// friends practice board, the global board (top 100, scrolling, + you), "Dry run" always, and "Take your shot"
 // Fri–Sun only, or "Shot taken: $X, rank #Y" once it is spent.
 import type { BoardEntry, BoardResponse, ResultsResponse } from '@one-job/shared';
 import type { Building } from '@one-job/sim';
@@ -165,7 +165,7 @@ export function weekModel(b: Building, v: WeekView, now: number, best: number | 
     hasBest: best !== null,
     friends: (v.friends?.top ?? []).map(line),
     friendsFoot: friendsFoot(v),
-    global: (v.global?.top ?? []).slice(0, 10).map(line),
+    global: (v.global?.top ?? []).slice(0, GLOBAL_TOP).map(line),
     you: v.info.online ? youLine(v) : '',
     ranked: rankedLine(v, now),
   };
@@ -184,10 +184,19 @@ export type WeekActions = {
   lootBonus(): void;
 };
 
-function board(title: string, rows: BoardLine[], empty: string, foot: string | null): HTMLElement {
+/** How many runs the global board lists (the server sends this many, packages TOP_N). */
+export const GLOBAL_TOP = 100;
+
+function board(
+  title: string,
+  rows: BoardLine[],
+  empty: string,
+  foot: string | null,
+  scroll = false,
+): HTMLElement {
   return h(
     'div',
-    'board',
+    scroll ? 'board board-scroll' : 'board',
     h('h3', '', title),
     rows.length === 0
       ? h('p', 'board-empty', empty)
@@ -254,7 +263,7 @@ export function renderWeek(
         ),
       ),
       board('Friends · practice', m.friends, 'No practice scores yet', m.friendsFoot),
-      board('Global · top 10', m.global, 'No validated shots yet', m.you),
+      board(`Global · top ${GLOBAL_TOP}`, m.global, 'No validated shots yet', m.you, true),
     ),
   );
 }

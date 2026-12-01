@@ -36,6 +36,7 @@ const profile = (o: Partial<MeResponse> = {}): MeResponse => ({
   isFounder: false,
   inventory: [],
   equipped: { mask: null },
+  nameChangeableAt: null,
   ...o,
 });
 
