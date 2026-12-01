@@ -9,6 +9,7 @@ import {
   InteractKind,
   NOISE_RUN_RADIUS_UNITS,
   SUB,
+  Tile,
   tileCentre,
   type Building,
   type RunView,
@@ -50,6 +51,8 @@ export type HudModel = {
   noise: number;
   sneak: boolean;
   prompt: { label: string; progress: number } | null;
+  /** Next to a closed keycard door without its keycard: "BLUE KEYCARD NEEDED". */
+  notice: string | null;
   vault: VaultPanel | null;
 };
 
@@ -73,6 +76,32 @@ const INTERACT_LABELS: Readonly<Record<number, string>> = {
   [InteractKind.Loot]: 'Bagging loot',
   [InteractKind.Glass]: 'Cutting glass',
 };
+
+/**
+ * The colour of a closed keycard door the player is at (within interact reach) but cannot open,
+ * or null. Doors already opened show in the view's tileChanges.
+ */
+export function lockedDoorAt(v: RunView, b: Building): 'red' | 'blue' | null {
+  const p = v.player;
+  const f = b.floors[p.floor];
+  if (f === undefined) return null;
+  const px = Math.trunc(p.x / SUB);
+  const py = Math.trunc(p.y / SUB);
+  for (let y = py - 1; y <= py + 1; y++) {
+    for (let x = px - 1; x <= px + 1; x++) {
+      if (x < 0 || y < 0 || x >= f.width || y >= f.height) continue;
+      const t = f.tiles[y * f.width + x];
+      const color = t === Tile.RedDoor ? 'red' : t === Tile.BlueDoor ? 'blue' : null;
+      if (color === null || p.keycards[color]) continue;
+      const opened = v.tileChanges.some((c) => c.floor === p.floor && c.x === x && c.y === y);
+      if (opened) continue;
+      const dx = p.x - tileCentre(x);
+      const dy = p.y - tileCentre(y);
+      if (dx * dx + dy * dy <= INTERACT_REACH_UNITS * INTERACT_REACH_UNITS) return color;
+    }
+  }
+  return null;
+}
 
 /** True if the player is within reach of the vault door (the same test the sim uses). */
 export function nearVault(v: RunView, b: Building): boolean {
@@ -124,6 +153,7 @@ export function hudModel(
   const label = INTERACT_LABELS[it.kind];
   const vault = v.vault;
   const showVault = !vault.open && (nearVault(v, b) || vault.drillTicks > 0);
+  const locked = lockedDoorAt(v, b);
   return {
     floor: floorName(b, p.floor),
     heat: v.heat,
@@ -149,6 +179,7 @@ export function hudModel(
       label !== undefined && it.total > 0
         ? { label, progress: Math.min(1, it.progress / it.total) }
         : null,
+    notice: locked === null ? null : `${locked.toUpperCase()} KEYCARD NEEDED`,
     vault: showVault
       ? {
           stage: vault.stage,

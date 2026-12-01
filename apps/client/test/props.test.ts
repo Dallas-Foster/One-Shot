@@ -10,8 +10,19 @@ import {
   CURSOR_NEUTRAL,
   CURSOR_OK,
 } from '../src/render/markers';
-import { createProps, exitHeading, vaultOutside, yawFor } from '../src/render/props';
+import {
+  KEYCARD_COLORS,
+  KEYCARD_LIFT,
+  KEYCARD_SCALE,
+  CAMERA_STANDOFF,
+  cameraMount,
+  createProps,
+  exitHeading,
+  vaultOutside,
+  yawFor,
+} from '../src/render/props';
 import { building1 } from './helpers';
+import { loadBuilding } from '../src/game/buildings';
 import { realAssets } from './glb';
 
 const b = building1();
@@ -44,6 +55,51 @@ describe('placement maths', () => {
   });
 });
 
+describe('camera mounts', () => {
+  it('hangs every wall camera off its wall, never into another wall, in all three buildings', async () => {
+    for (const id of ['building-001', 'building-002', 'building-003']) {
+      const bb = await loadBuilding(id);
+      bb.cameras.forEach((c, i) => {
+        const f = bb.floors[c.floor];
+        const tile = f?.tiles[c.y * (f?.width ?? 0) + c.x];
+        const m = cameraMount(bb, c);
+        if (tile !== Tile.Wall) return;
+        const what = `${id} camera ${i}`;
+        // Off the wall by the standoff, on one axis, over a tile the player can see.
+        expect(Math.abs(m.dx) + Math.abs(m.dy), what).toBeCloseTo(CAMERA_STANDOFF);
+        const nx = c.x + Math.sign(m.dx);
+        const ny = c.y + Math.sign(m.dy);
+        expect([Tile.Wall, Tile.VaultWall], what).not.toContain(
+          f?.tiles[ny * (f?.width ?? 0) + nx],
+        );
+      });
+    }
+  });
+
+  it('picks the face nearest the middle of the sweep, and leaves floor cameras centred', () => {
+    // A wall tile open to the east and the south: sweeping round south (45–135) faces south.
+    const W = Tile.Wall;
+    const F = Tile.Floor;
+    const tiny: Building = {
+      ...b,
+      floors: [{ width: 3, height: 3, tiles: [W, W, W, W, W, F, W, F, F] }],
+    };
+    const cam = { floor: 0, x: 1, y: 1, angleMin: 45, angleMax: 135 };
+    expect(cameraMount(tiny, cam)).toEqual({ dx: 0, dy: CAMERA_STANDOFF });
+    expect(cameraMount(tiny, { ...cam, angleMin: 330, angleMax: 30 })).toEqual({
+      dx: CAMERA_STANDOFF,
+      dy: 0,
+    });
+    expect(cameraMount(tiny, { ...cam, x: 2, y: 2 })).toEqual({ dx: 0, dy: 0 });
+    // Boxed in on every side: still hung off the wall, in the direction it sweeps.
+    const boxed: Building = { ...b, floors: [{ width: 3, height: 3, tiles: Array(9).fill(W) }] };
+    expect(cameraMount(boxed, { ...cam, angleMin: 160, angleMax: 200 })).toEqual({
+      dx: -CAMERA_STANDOFF,
+      dy: 0,
+    });
+  });
+});
+
 describe('createProps', () => {
   it('hides loot and keycards once taken, and shows only the player floor', () => {
     const props = createProps(b, emptyAssets());
@@ -62,6 +118,26 @@ describe('createProps', () => {
       (b.vault.floor === 0 ? 1 : 0);
     expect(visible).toBe(onFloor0);
     expect(props.hiddenTiles).toEqual([]); // no vault set piece without assets
+  });
+
+  it('floats each keycard large over a pulsing ring in its colour', async () => {
+    const props = createProps(b, await realAssets());
+    const v = view();
+    props.update(v, v, 1, { x: 0, y: 0 }, 16);
+    const cards: THREE.Object3D[] = [];
+    props.object.traverse((o) => {
+      if (o.name === 'card') cards.push(o);
+    });
+    expect(cards).toHaveLength(b.keycards.length);
+    cards.forEach((card, i) => {
+      expect(card.scale.x).toBe(KEYCARD_SCALE);
+      expect(card.position.y).toBeGreaterThan(KEYCARD_LIFT - 0.1);
+      const ring = card.parent?.getObjectByName('ring');
+      expect(ring).toBeInstanceOf(THREE.Mesh);
+      const color = ((ring as THREE.Mesh).material as THREE.MeshBasicMaterial).color.getHex();
+      expect(color).toBe(KEYCARD_COLORS[b.keycards[i]?.color ?? 'red']);
+    });
+    props.dispose();
   });
 
   it('with real assets: vehicles at exits, the vault door tile handed over, and the door opens', async () => {

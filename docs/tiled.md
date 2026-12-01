@@ -83,12 +83,13 @@ Angles: 0 = east (+x), 90 = south (down the screen), 180 = west, 270 = north. A 
    - Every exit must be reachable (with the vault open).
    - Loot with `inVault: false` must be reachable with the vault shut. Loot with `inVault: true` must be reachable only once the vault is open.
 7. **Guard routes**: no leg crosses a solid tile (see above).
+8. **Doors**: every door, red door and blue door has floor (or stairs) on both sides across its wall, so no furniture stands in front of or behind one.
 
-The tile and object counts of each building's brief (for building 1: 3 floors of 46×36, 8 guards, 7 cameras, 2 keycard doors, 13 loot, furnished, the van parked outside) are checked by that building's test in `tools/test/`, not by the converter.
+The tile and object counts of each building's brief (for building 1: 3 floors of 46×36, 8 guards, 7 cameras, 2 keycard doors, 13 loot, furnished, the van parked outside) are checked by that building's test in `tools/test/`, not by the converter. `tools/test/playthrough.test.ts` also plays every weekly building in the real sim (guards and cameras removed): from each entry to each exit it takes both keycards, opens the doors on its way, cracks the vault and escapes, and it walks through every door both ways.
 
 ## Generated maps
 
-A map can also be written as a spec in `tools/maps/<id>.ts`: ASCII floors (legend in `tools/maps/legend.ts`: plain tiles, `' '` for void, and one letter per furniture kind, which becomes a cover or floor tile plus a `decor` object facing away from the wall behind it) and lists of entries, guard routes, cameras, loot and so on. `pnpm build:maps` writes the complete Tiled map `content/tiled/<id>.tmj`, which still opens in Tiled; then `pnpm build:content` converts it as usual. A test fails if a generated map is out of date with its spec. Building 1 is generated: edit `tools/maps/building-001.ts`, not the .tmj.
+A map can also be written as a spec in `tools/maps/<id>.ts`: ASCII floors (legend in `tools/maps/legend.ts`: plain tiles, `' '` for void, and one letter per furniture kind, which becomes a cover or floor tile plus a `decor` object facing away from the wall behind it) and lists of entries, guard routes, cameras, loot and so on. `pnpm build:maps` writes the complete Tiled map `content/tiled/<id>.tmj`, which still opens in Tiled; then `pnpm build:content` converts it as usual. A test fails if a generated map is out of date with its spec. Buildings 1–3 are generated: edit `tools/maps/building-00N.ts`, not the .tmj. In dev builds `?building=<id>` plays any bundled building's dry runs before its week (never submitted).
 
 ## Building 1: Copperline Savings Bank
 
@@ -97,6 +98,23 @@ Version 2, generated from `tools/maps/building-001.ts`: three floors of 46×36, 
 - **Floor 0, ground.** A street along the front (parked cars, cones, police arrive here) and a fenced loading yard on the east (crates, the getaway van, a yard guard and a camera on the wall). Inside: the lobby (pillars, sofas, a security desk, a lobby guard and camera; glass windows onto the street), the teller counters with glass windows and a gate, the teller area (desks, cash drawers, a guard), the manager's office (cash, the **blue keycard**), a back corridor under a camera, the **blue-door** security office (bonds), a break room, the west stairwell up and a loading dock with service stairs up into the exec office.
 - **Floor 1, offices.** Corridor guard and camera; records (shelves, cabinets, the **red keycard**, a camera), the server room (bonds), the exec office (cash, service stairs down), a glass meeting room and an open-plan office with desk clusters and a guard, leading to the east stairwell up.
 - **Floor 2, strongroom and roof.** The guard hall (lockers, a guard post, a patrolling guard) leads through the **red door** to the strongroom wing (deposit boxes with gold, a guard, a camera on the vault approach) and its vault (2 gold, 2 bonds, 2 cash), or out onto the roof (AC units, vents, a guard, a camera) to the helicopter.
+
+## Building 2: Halloway & Finch Auction House
+
+Version 1, generated from `tools/maps/building-002.ts`: two wide floors of 48×34, vault model `vault-002` (deco sunburst door). It plays **wide and glassy**: glass walls let guards and cameras see across the galleries, so cover and timing matter more than doors, and the glass cutter opens shortcuts. Entries: **Front steps** (the street) and **River quay** (the quay on the east). Exits: the **van** in the rear alley and the **boat** at the end of the jetty (a guard walks the jetty). 8 guards, 8 cameras, 15 loot (6 in the vault).
+
+- **Floor 0, ground.** Rear alley (camera, the van), the front street, the quay and jetty on the river (void tiles). Loading dock with service stairs, staff corridor (guard, camera), the **blue-door** security room (the **red keycard**), the curator's office (the **blue keycard**), the archive; glass-walled west and east galleries of display cases (a guard and a camera each), the sale room (rows of chairs, the podium, a guard) and the foyer with the grand stairs.
+- **Floor 1, upper.** Service landing, the strongroom behind the **red door** (deposit boxes, a guard, a camera) and its vault (2 gold, 2 cash, 2 bonds), a corridor guard, the director's office, the glass private viewing gallery (guard, camera) and the restoration studio.
+
+## Building 3: Vantage Data Exchange
+
+Version 1, generated from `tools/maps/building-003.ts`: a narrow tower of four floors of 32×28, vault model `vault-003` (tech sliding door). It plays **vertical and tight**: two guards and two stairwells on every floor, so the job is picking which stairs to take past whom. The **blue keycard** is at the bottom and the **red** at the top, so from either entry you cross the whole tower to the vault in the middle. Entries: **Street** (floor 0) and **Rooftop** (floor 3). Exits: the **van** in the west alley and the **helicopter** on the roof. 8 guards, 7 cameras, 13 loot (6 in the vault).
+
+- **Stairs.** West and east cores sit in the same place on every floor; landings alternate between two spots in each core, so every floor has its own way up and down.
+- **Floor 0.** Street, west alley (the van) and the garage (parked vans, a guard, a camera), the lobby (reception, turnstiles, a guard and camera) and the security office (the **blue keycard**).
+- **Floor 1.** Glass meeting room, corridor guard and camera, the trading floor (desk rows, a guard, a camera) and the manager's glass office.
+- **Floor 2.** Battery room, the server hall behind the **blue door** (a maze of rack aisles, a guard sweeping three aisles, a camera) and the vault wing behind the **red door** (a guard, a camera) with the data vault (2 gold, 2 cash, 2 bonds).
+- **Floor 3.** The roof (AC units, vents, a guard, a camera, the helipad and the rooftop way in) and the penthouse: the CEO's office (the **red keycard**), private dining and the lounge (a guard).
 
 ## Rookie job
 

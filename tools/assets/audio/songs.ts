@@ -1,5 +1,6 @@
 // The three loops (docs/build-plan.md section 14: 2000s drum and bass / UK garage feel):
-//   menu       — 2-step UK garage, 132 BPM, F minor: shuffled hats, organ stabs, sub, vocal chops.
+//   menu       — 2-step UK garage, 132 BPM, F minor: shuffled hats, electric-piano stabs, sub,
+//                vocal chops on chord tones.
 //   infiltrate — minimal rolling drum & bass, 172 BPM, A minor: sparse break, reese, sonar pings.
 //   getaway    — full-tilt drum & bass, 174 BPM, D minor: busy break, driving reese, siren lead.
 // Eight bars each, all original patterns and synthesis.
@@ -11,6 +12,7 @@ import {
   hat,
   kick,
   lead,
+  keys,
   organ,
   pad,
   ping,
@@ -60,14 +62,16 @@ export const SONGS: readonly SongDef[] = [
         if (bar % 4 === 3) s.pattern('drums', () => hat(true), bar, '..............x.', 0.4);
         s.pattern(
           'music',
-          () => organ(notes, s.steps(1.5)),
+          () => keys(notes, s.steps(1.5)),
           bar,
           bar % 2 === 0 ? '...x..x...x..x..' : '...x..x....x....',
           0.55,
         );
         s.pattern('bass', () => sub(root, s.steps(3)), bar, 'x.....x...x.....', 0.8);
         s.pattern('bass', () => sub(root * 2, s.steps(1)), bar, '.............x..', 0.45);
-        if (bar % 4 === 3) s.hit('music', vox(midi(68), s.steps(3), 'oh'), bar, 13, 0.5);
+        // The chord's fifth an octave up: Ab over Db, G over C7sus (Ab clashed with its G).
+        const chop = (notes[2] ?? 0) * 2;
+        if (bar % 4 === 3) s.hit('music', vox(chop, s.steps(3), 'oh'), bar, 13, 0.5);
         if (bar % 4 === 1) s.hit('music', vox(midi(72), s.steps(2), 'ah'), bar, 14, 0.35);
       }
     },

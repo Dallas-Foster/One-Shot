@@ -5,6 +5,8 @@ import type { Building } from '@one-job/sim';
 
 const LOADERS: Readonly<Record<string, () => Promise<{ default: unknown }>>> = {
   'building-001': () => import('../../../../content/buildings/building-001.json'),
+  'building-002': () => import('../../../../content/buildings/building-002.json'),
+  'building-003': () => import('../../../../content/buildings/building-003.json'),
   rookie: () => import('../../../../content/buildings/rookie.json'),
 };
 

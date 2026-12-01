@@ -5,7 +5,8 @@
 // ?first=1 (replay the first-visit flow), ?screen=title|week|entry|settings|shop (dev builds: open that
 // screen as a returning player), ?mask=<item id> (equipped mask until profiles exist),
 // ?cams=hint|full|off (camera cones; full previews the Scout Cam reward), ?zoom=0|1|2,
-// ?spawn=floor,x,y (dev builds: dry runs start on that tile, e.g. ?spawn=2,25,24; never submitted).
+// ?spawn=floor,x,y (dev builds: dry runs start on that tile, e.g. ?spawn=2,25,24; never submitted),
+// ?building=<id> (dev builds: the week plays that bundled building, e.g. building-003; never submitted).
 // ?magic=<token> is the sign-in link from the email; it is removed from the address bar at once.
 // ?shop=success|cancel&item=<id> is Stripe Checkout sending the player back to the shop (removed too).
 // The API lives at VITE_API_URL (default http://127.0.0.1:8787 in dev, same origin /api otherwise).
@@ -104,6 +105,7 @@ function boot(): void {
       forceFirstVisit: params.get('first') === '1',
       startAt: devStart(params.get('screen')),
       spawn: spawnParam(params.get('spawn')),
+      building: import.meta.env.DEV ? params.get('building') : null,
     },
     browserStore(),
   );

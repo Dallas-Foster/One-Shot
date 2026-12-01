@@ -45,7 +45,7 @@ import {
   recordPractice,
   type KeyValueStore,
 } from './storage';
-import { loadWeekBundle, type WeekBundle } from './week-data';
+import { loadWeekBundle, withDevBuilding, type WeekBundle } from './week-data';
 
 export { DEV_STARTS, type AppDom, type AppOptions, type DevStart } from './context';
 
@@ -101,6 +101,7 @@ export function startApp(dom: AppDom, opts: AppOptions, store: KeyValueStore): v
       localBuilding,
       clientNow: Date.now,
     })
+      .then((wb) => withDevBuilding(wb, opts.building ?? null, localBuilding))
       .then((wb) => (last = wb))
       .finally(() => {
         loading = null;

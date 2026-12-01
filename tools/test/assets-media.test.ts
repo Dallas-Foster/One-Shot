@@ -6,6 +6,7 @@ import { SFX, finishSfx, loopify } from '../assets/audio/sfx';
 import { SONGS } from '../assets/audio/songs';
 import { encodeWav, wavSeconds } from '../assets/audio/wav';
 import { logoSvg, shareCardPng } from '../assets/brand';
+import { FAVICON_COLORS, FAVICON_ROWS, faviconPng, faviconSvg } from '../assets/favicon';
 import { bitmapRects, bodyFont, displayFont, PX } from '../assets/font/fonts';
 import { GLYPHS, bitmap } from '../assets/font/glyphs';
 import { TEXTURES } from '../assets/textures';
@@ -157,6 +158,22 @@ describe('audio', () => {
 });
 
 describe('brand', () => {
+  it('draws the tab icon as a 16×16 balaclava, as SVG and a 32×32 PNG', () => {
+    expect(FAVICON_ROWS).toHaveLength(16);
+    for (const r of FAVICON_ROWS) {
+      expect(r).toHaveLength(16);
+      for (const ch of r) expect(ch === '.' || ch in FAVICON_COLORS, ch).toBe(true);
+      const shape = r.replaceAll('h', 'k'); // the knit highlight is lit from one side
+      expect(shape, 'left-right symmetric').toBe([...shape].reverse().join(''));
+    }
+    const svg = faviconSvg();
+    expect(svg).toContain('viewBox="0 0 16 16"');
+    expect(svg).toContain('shape-rendering="crispEdges"');
+    const png = faviconPng();
+    expect(png.readUInt32BE(16)).toBe(32); // IHDR width
+    expect(png.readUInt32BE(20)).toBe(32); // IHDR height
+  });
+
   it('draws the logo as crisp SVG rectangles and a 1200×630 share card', () => {
     const svg = logoSvg();
     expect(svg).toContain('<svg');

@@ -88,6 +88,7 @@ export function createHud(root: El): Hud {
   const prompt = el('div', 'hud-prompt', bc);
   const promptLabel = el('span', 'hud-label', prompt);
   const promptFill = el('i', '', el('div', 'hud-bar', prompt));
+  const notice = el('div', 'hud-notice', bc);
   const vault = el('div', 'hud-vault', bc);
   const lock = createLockRing(vault);
   const vaultNote = el('div', 'hud-note', vault);
@@ -133,6 +134,11 @@ export function createHud(root: El): Hud {
       if (m.prompt !== null) {
         c.text(promptLabel, m.prompt.label);
         c.width(promptFill, m.prompt.progress * 100);
+      }
+      c.show(notice, m.notice !== null);
+      if (m.notice !== null) {
+        c.text(notice, m.notice);
+        c.attr(notice, 'data-color', m.notice.startsWith('RED') ? 'red' : 'blue');
       }
       c.show(vault, m.vault !== null);
       if (m.vault !== null) {

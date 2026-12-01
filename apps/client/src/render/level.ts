@@ -43,14 +43,22 @@ export const TILE_STYLE: Readonly<Record<number, TileStyle>> = {
   [Tile.OpenDoor]: style(0x6b4a2c, SLAB_H, false),
 };
 
+/** Emissive colour of keycard doors: readable in any room light. */
+export const KEYCARD_DOOR_GLOW: Readonly<Record<number, number>> = {
+  [Tile.RedDoor]: 0x5a120c,
+  [Tile.BlueDoor]: 0x0f2466,
+};
+
 /** Texture (from public/assets/textures) and the tint it is drawn with, per tile code. */
 export const TILE_TEXTURE: Readonly<Record<number, { name: string; tint: number }>> = {
   [Tile.Floor]: { name: 'floor', tint: 0x9a968e },
   [Tile.Wall]: { name: 'wall', tint: 0xf2ece0 },
   [Tile.Glass]: { name: 'glass', tint: 0xffffff },
   [Tile.Door]: { name: 'wood', tint: 0xffffff },
-  [Tile.RedDoor]: { name: 'wood', tint: 0xff7a6a },
-  [Tile.BlueDoor]: { name: 'wood', tint: 0x8aa8ff },
+  // Keycard doors are painted metal that glows faintly in its colour, so the sodium and teal room
+  // light never turns them into plain brown doors (KEYCARD_DOOR_GLOW).
+  [Tile.RedDoor]: { name: 'metal', tint: 0xff5a48 },
+  [Tile.BlueDoor]: { name: 'metal', tint: 0x5a8cff },
   [Tile.StairsUp]: { name: 'concrete', tint: 0xf0dc80 },
   [Tile.StairsDown]: { name: 'concrete', tint: 0xb8a8e0 },
   [Tile.VaultWall]: { name: 'metal', tint: 0x9aa0aa },
@@ -171,6 +179,7 @@ class Layer {
       const material = new THREE.MeshLambertMaterial({
         map: map ?? null,
         color: map === undefined || tex === undefined ? s.color : tex.tint,
+        emissive: KEYCARD_DOOR_GLOW[code] ?? 0x000000,
         transparent: alpha < 1,
         opacity: alpha,
         depthWrite: alpha >= 1,

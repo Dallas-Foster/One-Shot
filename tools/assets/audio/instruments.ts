@@ -1,5 +1,6 @@
 // Synthesised instrument voices for the music loops: 2000s drum & bass / UK garage kit, sub and
-// reese basses, organ stabs, pads, plucks, a formant "vocal" chop and a siren-ish lead.
+// reese basses, organ and electric-piano stabs, pads, plucks, a formant "vocal" chop and a
+// siren-ish lead.
 // Each returns a dry one-shot buffer; the sequencer mixes them.
 import { Osc, Svf, OnePole, adsr, decay, noiseGen, render, softClip, type Buf } from './dsp';
 
@@ -140,6 +141,30 @@ export function organ(notes: readonly number[], len = 0.22): Buf {
     const env = adsr(t, len, 0.003, 0.08, 0.55, 0.08);
     const click = t < 0.003 ? 0.3 : 0;
     return (voices.reduce((s, v) => s + v.o.next(v.f, 'sine') * v.g, 0) * norm + click) * env;
+  });
+}
+
+/**
+ * Electric-piano chord stab: a sine fundamental with octave partials only (2nd and 4th, the 4th a
+ * short tine strike), so stacked 9th chords stay sweet; no 3rd-harmonic fifths to clash.
+ */
+export function keys(notes: readonly number[], len = 0.22): Buf {
+  const voices = notes.map((f) => ({ a: new Osc(), b: new Osc(), c: new Osc(), f }));
+  const norm = 1 / notes.length / 1.6;
+  const tone = new OnePole();
+  return render(len + 0.25, (t) => {
+    const env = adsr(t, len, 0.004, 0.18, 0.5, 0.22);
+    const bark = Math.exp(-t * 9);
+    const tine = Math.exp(-t * 28);
+    const raw = voices.reduce(
+      (s, v) =>
+        s +
+        v.a.next(v.f, 'sine') +
+        v.b.next(v.f * 2, 'sine') * (0.12 + 0.3 * bark) +
+        v.c.next(v.f * 4, 'sine') * 0.18 * tine,
+      0,
+    );
+    return tone.lp(raw * norm * env, 3200);
   });
 }
 

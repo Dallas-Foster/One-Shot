@@ -5,6 +5,7 @@ import {
   HEAT_MAX,
   InteractKind,
   NOISE_RUN_RADIUS_UNITS,
+  Tile,
   NOISE_WALK_RADIUS_UNITS,
   createRun,
   getView,
@@ -19,6 +20,7 @@ import {
   heatLevel,
   hudModel,
   lockHint,
+  lockedDoorAt,
   nearVault,
   ringAngle,
 } from '../src/ui/hud-model';
@@ -135,6 +137,27 @@ describe('hudModel', () => {
     // Drilling shows anywhere, with the time left.
     const drilling = hudModel({ ...v, vault: { ...v.vault, drillTicks: 300 } }, b, ui).vault;
     expect(drilling).toMatchObject({ state: 'drilling', drill: '0:10' });
+  });
+});
+
+describe('keycard doors', () => {
+  it('says which keycard a closed door next to the player needs', () => {
+    // Building 1's blue door is at (14, 10) on the ground floor.
+    const f = b.floors[0];
+    expect(f?.tiles[10 * (f?.width ?? 0) + 14]).toBe(Tile.BlueDoor);
+    const v = view();
+    const below: RunView = {
+      ...v,
+      player: { ...v.player, floor: 0, x: tileCentre(14), y: tileCentre(11) },
+    };
+    expect(lockedDoorAt(below, b)).toBe('blue');
+    expect(hudModel(below, b, ui).notice).toBe('BLUE KEYCARD NEEDED');
+    const holding = { ...below, player: { ...below.player, keycards: { red: false, blue: true } } };
+    expect(lockedDoorAt(holding, b)).toBeNull();
+    const opened = { ...below, tileChanges: [{ floor: 0, x: 14, y: 10, tile: Tile.OpenDoor }] };
+    expect(lockedDoorAt(opened, b)).toBeNull();
+    const away = { ...below, player: { ...below.player, y: tileCentre(13) } };
+    expect(hudModel(away, b, ui).notice).toBeNull();
   });
 });
 

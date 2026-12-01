@@ -1,0 +1,226 @@
+// Building 2, Halloway & Finch Auction House: the map spec that tools/gen-maps.ts turns into
+// content/tiled/building-002.tmj. Edit here, then run `pnpm build:maps && pnpm build:content`.
+// Legend: tools/maps/legend.ts. The whole building is open from Monday; one ranked shot Fri-Sun.
+//
+// Plays wide and glassy: two long floors where glass walls let guards and cameras see across the
+// galleries, so cover and timing matter more than doors; the glass cutter opens shortcuts.
+//   Ground: a rear alley (the getaway van), the front street, and a quay on the river with a jetty
+//     (the getaway boat, a guard on it). Inside: loading dock (service stairs), staff corridor,
+//     security room (blue door, red keycard), curator's office (blue keycard), archive; glass-walled
+//     west and east galleries of display cases round the sale room and the foyer (grand stairs).
+//   Upper: service landing, the strongroom behind the red door (vault, deposit boxes), corridor,
+//     director's office, the glass private viewing gallery and the restoration studio.
+// 8 guards, 8 cameras, 15 loot (6 in the vault), 2 keycard doors.
+import type { MapSpec } from './to-tiled';
+
+export const BUILDING_002: MapSpec = {
+  id: 'building-002',
+  name: 'Halloway & Finch Auction House',
+  version: 1,
+  floorNames: ['Floor 0 (ground: galleries)', 'Floor 1 (upper: strongroom)'],
+  // prettier-ignore
+  floors: [
+    // Floor 0 (ground: alley, street, quay, galleries)
+    [
+      '............................................    ',
+      '.....bb..u....................xz............    ',
+      '............................................    ',
+      '..######d##################################.    ',
+      '..#.......xxz..#QQ.CC..#S..CC..S#FF.FF.FFF#.    ',
+      '..#.^......xx..#...h...#..h.....#.........#.    ',
+      '..#............#.......#........#.S.S.S.S.#.    ',
+      '..#pp..xz......#L.L.L.L#P.o.T...#.........#.    ',
+      '..###........######B#######d#########d#####.    ',
+      '..#u......................................#.    ',
+      '..#.....................................wM#.    ',
+      '..########d############d#############d#####.    ',
+      '..#..........Pg.................g.........#.    ',
+      '..#..KK..KK...g..ccccc.ccccc....g..KK..KK.#.    ',
+      '..#...........g.................g.........#.    ',
+      '..#...........g..ccccc.ccccc....g.........#j    ',
+      '..#..KK..KK...g.................g..KK..KK.#.    ',
+      '..#...........d..ccccc.ccccc....d.........#.    ',
+      '..#...........g.................g.........#.... ',
+      '..#..KK..KK...g.................g..KK..KK.#.... ',
+      '..#...........g......KKK........g.........d.... ',
+      '..#...........gP...............Pg.........#.... ',
+      '..#..KK..KK...g####d#######d####g..KK..KK.#.    ',
+      '..#...........g.................g.........#.    ',
+      '..#...........g.KK...........KK.g.........#j    ',
+      '..#..KK..KK...g........^........g..KK..KK.#.    ',
+      '..#...........d.................d.........#.    ',
+      '..#...........g.o.............o.g.........#.    ',
+      '..#P..........g.................g........P#.    ',
+      '..###############ggg###d###ggg#############.    ',
+      '............................................    ',
+      '....................y.y.y.y.................    ',
+      '......N.....N.....................N...N.....    ',
+      '......n.....n.....................n...n.....    ',
+    ],
+    // Floor 1 (upper: strongroom, viewing)
+    [
+      '                                                ',
+      '                                                ',
+      '                                                ',
+      '  #########################################     ',
+      '  #......xxzz..#..........................#     ',
+      '  #.v..........#.X........VVVVVVVVVVV...X.#     ',
+      '  #........k.k.#.X........V.........V...X.#     ',
+      '  #............#.X........V.........V...X.#     ',
+      '  #............#.X........V.........V...X.#     ',
+      '  #............#.X........V.........V...X.#     ',
+      '  #............#.X........VVVVVVVVVVV...X.#     ',
+      '  #............#.X......................X.#     ',
+      '  #xz..........#.X..H...................X.#     ',
+      '  #............#..........................#     ',
+      '  ######d###########R######################     ',
+      '  #......................................w#     ',
+      '  #P......................................#     ',
+      '  ######d#####ggggggggdgggggggg#####d######     ',
+      '  #..........#.................#..........#     ',
+      '  #.SS.SS....#.................#.DD.DD....#     ',
+      '  #..........#..K...K.....K....#.cc.cc....#     ',
+      '  #..........#.................#..........#     ',
+      '  #...CC.....#.................#..........#     ',
+      '  #...hh.....#.................#..........#     ',
+      '  #..........#.................#.D..DD....#     ',
+      '  #..........#.........v.......#.c..cc....#     ',
+      '  #o.T.......#.................#..........#     ',
+      '  #..........#..oo..........oo.#..........#     ',
+      '  #........F.#.................#........F.#     ',
+      '  #########################################     ',
+      '                                                ',
+      '                                                ',
+      '                                                ',
+      '                                                ',
+    ],
+  ],
+  entries: [
+    { name: 'Front steps', floor: 0, x: 24, y: 31 },
+    { name: 'River quay', floor: 0, x: 43, y: 6 },
+  ],
+  guards: [
+    {
+      id: 'west-gallery',
+      floor: 0,
+      route: [
+        [4, 12],
+        [12, 12],
+        [12, 28],
+        [4, 28],
+      ],
+    },
+    {
+      id: 'east-gallery',
+      floor: 0,
+      route: [
+        [34, 12],
+        [41, 12],
+        [41, 27],
+        [34, 27],
+      ],
+    },
+    {
+      id: 'sale-room',
+      floor: 0,
+      route: [
+        [16, 12],
+        [31, 12],
+        [31, 19],
+        [16, 19],
+      ],
+    },
+    {
+      id: 'staff-corridor',
+      floor: 0,
+      route: [
+        [4, 9],
+        [39, 9],
+        [39, 10],
+        [4, 10],
+      ],
+    },
+    {
+      id: 'jetty',
+      floor: 0,
+      route: [
+        [44, 19],
+        [46, 19],
+        [46, 20],
+        [44, 20],
+      ],
+    },
+    {
+      id: 'strongroom',
+      floor: 1,
+      route: [
+        [19, 11],
+        [38, 11],
+        [38, 13],
+        [19, 13],
+      ],
+    },
+    {
+      id: 'upper-corridor',
+      floor: 1,
+      route: [
+        [4, 15],
+        [40, 15],
+        [40, 16],
+        [4, 16],
+      ],
+    },
+    {
+      id: 'viewing',
+      floor: 1,
+      route: [
+        [14, 18],
+        [29, 18],
+        [29, 26],
+        [14, 26],
+      ],
+    },
+  ],
+  cameras: [
+    { name: 'west gallery', floor: 0, x: 2, y: 20, angleMin: 300, angleMax: 60, period: 210 },
+    { name: 'east gallery', floor: 0, x: 42, y: 14, angleMin: 120, angleMax: 240, period: 210 },
+    { name: 'sale room', floor: 0, x: 28, y: 11, angleMin: 45, angleMax: 135, period: 180 },
+    { name: 'foyer', floor: 0, x: 20, y: 29, angleMin: 225, angleMax: 315, period: 180 },
+    { name: 'staff corridor', floor: 0, x: 42, y: 9, angleMin: 150, angleMax: 210, period: 150 },
+    { name: 'alley', floor: 0, x: 30, y: 3, angleMin: 225, angleMax: 315, period: 240 },
+    { name: 'strongroom', floor: 1, x: 42, y: 12, angleMin: 150, angleMax: 210, period: 180 },
+    { name: 'viewing gallery', floor: 1, x: 22, y: 29, angleMin: 225, angleMax: 315, period: 210 },
+  ],
+  keycards: [
+    { color: 'blue', floor: 0, x: 29, y: 6 },
+    { color: 'red', floor: 0, x: 21, y: 6 },
+  ],
+  loot: [
+    { type: 'bonds', floor: 0, x: 7, y: 16, name: 'west gallery case' },
+    { type: 'bonds', floor: 0, x: 37, y: 22, name: 'east gallery case' },
+    { type: 'cash', floor: 0, x: 18, y: 24, name: 'reception till' },
+    { type: 'cash', floor: 0, x: 22, y: 21, name: "auctioneer's float" },
+    { type: 'bonds', floor: 0, x: 38, y: 5, name: 'archive' },
+    { type: 'cash', floor: 0, x: 27, y: 5, name: "curator's drawer" },
+    { type: 'bonds', floor: 1, x: 9, y: 24, name: "director's safe" },
+    { type: 'cash', floor: 1, x: 36, y: 22, name: 'restoration studio' },
+    { type: 'gold', floor: 1, x: 21, y: 6, name: 'deposit boxes' },
+    { type: 'gold', floor: 1, x: 28, y: 7, inVault: true },
+    { type: 'gold', floor: 1, x: 34, y: 7, inVault: true },
+    { type: 'cash', floor: 1, x: 30, y: 8, inVault: true },
+    { type: 'cash', floor: 1, x: 32, y: 8, inVault: true },
+    { type: 'bonds', floor: 1, x: 29, y: 6, inVault: true },
+    { type: 'bonds', floor: 1, x: 33, y: 6, inVault: true },
+  ],
+  vault: { floor: 1, x: 31, y: 10, code: '27-72-45' },
+  exits: [
+    { name: 'alley van', type: 'van', floor: 0, x: 38, y: 1 },
+    { name: 'jetty boat', type: 'boat', floor: 0, x: 46, y: 19 },
+  ],
+  police: [
+    { floor: 0, x: 2, y: 33 },
+    { floor: 0, x: 43, y: 33 },
+    { floor: 0, x: 20, y: 0 },
+    { floor: 1, x: 39, y: 16 },
+  ],
+};

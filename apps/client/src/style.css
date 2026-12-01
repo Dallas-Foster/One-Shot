@@ -251,6 +251,18 @@ body {
   color: var(--teal);
 }
 
+.hud-notice {
+  padding: calc(var(--u) * 2) calc(var(--u) * 6);
+  background: var(--panel);
+  border: var(--u) solid currentColor;
+  font-family: var(--display);
+}
+.hud-notice[data-color='red'] {
+  color: #ff6a5a;
+}
+.hud-notice[data-color='blue'] {
+  color: #7aa4ff;
+}
 .hud-prompt .hud-bar > i {
   background: var(--cream);
 }

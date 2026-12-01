@@ -4,10 +4,12 @@
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { BUILDING_001 } from './maps/building-001';
+import { BUILDING_002 } from './maps/building-002';
+import { BUILDING_003 } from './maps/building-003';
 import { specToTiled, type MapSpec } from './maps/to-tiled';
 import type { TiledLayer } from './tiled/tiled-types';
 
-const SPECS: readonly MapSpec[] = [BUILDING_001];
+export const SPECS: readonly MapSpec[] = [BUILDING_001, BUILDING_002, BUILDING_003];
 
 /** Add the fields Tiled itself writes (ids, visibility, editor settings). */
 export function tiledDocument(spec: MapSpec): Record<string, unknown> {

@@ -140,3 +140,16 @@ export function bestOf(local: number | null, friends: BoardResponse | null): num
   if (local === null) return server;
   return server === null ? local : Math.max(local, server);
 }
+
+/**
+ * Dev aid (?building=): the week with a bundled building swapped in, so any building can be
+ * practised before its week. Nothing was served for it, so its dry runs are never submitted.
+ */
+export async function withDevBuilding(
+  wb: WeekBundle,
+  id: string | null,
+  localBuilding: (id: string) => Promise<Building>,
+): Promise<WeekBundle> {
+  if (id === null || id === wb.building.id) return wb;
+  return { ...wb, building: await localBuilding(id), served: null };
+}

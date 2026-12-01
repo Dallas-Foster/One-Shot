@@ -44,6 +44,7 @@ export function checkBuilding(b: Building): string[] {
 
   checkGuardRoutes(b, errors);
   checkDecor(b, errors);
+  checkDoors(b, errors);
   b.entries.forEach((e) => checkReach(b, e, errors));
   return errors;
 }
@@ -99,6 +100,29 @@ function checkGuardRoutes(b: Building, errors: string[]): void {
         errors.push(
           `guard "${g.id}" leg (${from[0]}, ${from[1]}) → (${to[0]}, ${to[1]}) crosses a solid tile at (${hit.x}, ${hit.y})`,
         );
+      }
+    });
+  });
+}
+
+/**
+ * Doors (docs/tiled.md, Validation): every door, red door and blue door has walkable floor (or
+ * stairs) on both sides across its wall, so furniture never blocks one.
+ */
+export function checkDoors(b: Building, errors: string[]): void {
+  const walk = (t: number | undefined): boolean =>
+    t === Tile.Floor || t === Tile.StairsUp || t === Tile.StairsDown;
+  b.floors.forEach((f, floor) => {
+    const at = (x: number, y: number): number | undefined =>
+      x < 0 || y < 0 || x >= f.width || y >= f.height ? undefined : f.tiles[y * f.width + x];
+    f.tiles.forEach((t, i) => {
+      if (t !== Tile.Door && t !== Tile.RedDoor && t !== Tile.BlueDoor) return;
+      const x = i % f.width;
+      const y = Math.trunc(i / f.width);
+      const ns = walk(at(x, y - 1)) && walk(at(x, y + 1));
+      const ew = walk(at(x - 1, y)) && walk(at(x + 1, y));
+      if (!ns && !ew) {
+        errors.push(`door (${x}, ${y}) on floor ${floor} is blocked: it needs floor on both sides`);
       }
     });
   });

@@ -35,6 +35,8 @@ export type AppOptions = {
   checkout: CheckoutReturn | null; // ?shop= when Stripe Checkout sends the player back
   /** ?spawn=floor,x,y (dev builds): dry runs start on that tile and are never submitted. */
   spawn: { floor: number; x: number; y: number } | null;
+  /** ?building=<id> (dev builds): the week plays that bundled building; dry runs not submitted. */
+  building?: string | null;
 };
 
 /** Menu screens a dev URL can open directly, and the actions that reach each from the title. */

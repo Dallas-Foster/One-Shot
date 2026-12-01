@@ -15,6 +15,14 @@ export const LOOT_COLORS: Readonly<Record<LootType, number>> = {
   gold: 0xffc83a,
 };
 export const CAMERA_MOUNT_H = 1.15;
+/** Keycards float big and high over a pulsing floor ring in their colour, so they are easy to spot. */
+export const KEYCARD_SCALE = 4; // the card model is real size (0.14 tiles); stood upright
+export const KEYCARD_LIFT = 0.55;
+export const KEYCARD_COLORS: Readonly<Record<'red' | 'blue', number>> = {
+  red: 0xff4636,
+  blue: 0x3d7bff,
+};
+const keycardRing = new THREE.RingGeometry(0.26, 0.42, 24).rotateX(-Math.PI / 2);
 export const VAULT_OPEN_SECONDS = 1.2;
 const DIRS: readonly [number, number, number][] = [
   [1, 0, 0],
@@ -40,6 +48,41 @@ export function vaultOutside(b: Building): number {
     inside.length === 0 ? fallback : inside.reduce((s, l) => s + l[k], 0) / inside.length;
   if (alongX) return mean('y', v.doorY - 1) < v.doorY ? 90 : 270;
   return mean('x', v.doorX - 1) < v.doorX ? 0 : 180;
+}
+
+/** How far off the wall face a camera hangs, past the tile edge (0.5). */
+export const CAMERA_STANDOFF = 0.62;
+/** Cameras are drawn larger than life so they read from the game's camera distance. */
+export const CAMERA_SCALE = 1.7;
+
+/**
+ * Where a camera hangs relative to its tile centre, in tiles. A camera on a solid tile (a wall) is
+ * never left inside it: it goes on the face looking into the room, preferring an open neighbour
+ * (N, E, S, W), then one with furniture, then any; among equals, the one nearest the middle of
+ * its sweep. A camera on an open tile stays centred.
+ */
+export function cameraMount(
+  b: Building,
+  c: { floor: number; x: number; y: number; angleMin: number; angleMax: number },
+): { dx: number; dy: number } {
+  const f = b.floors[c.floor];
+  if (f === undefined) return { dx: 0, dy: 0 };
+  const at = (x: number, y: number): number =>
+    x < 0 || y < 0 || x >= f.width || y >= f.height
+      ? Tile.Wall
+      : (f.tiles[y * f.width + x] ?? Tile.Wall);
+  const rank = (t: number): number =>
+    t === Tile.Wall || t === Tile.VaultWall ? 2 : t === Tile.Cover || t === Tile.Glass ? 1 : 0;
+  if (rank(at(c.x, c.y)) === 0) return { dx: 0, dy: 0 };
+  const mid = (c.angleMin + ((c.angleMax - c.angleMin + 360) % 360) / 2) % 360;
+  const off = (a: number): number => {
+    const d = Math.abs(a - mid) % 360;
+    return Math.min(d, 360 - d);
+  };
+  const score = (d: readonly [number, number, number]): number =>
+    rank(at(c.x + d[0], c.y + d[1])) * 1000 + off(d[2]);
+  const best = DIRS.reduce((a, d) => (score(d) < score(a) ? d : a));
+  return { dx: best[0] * CAMERA_STANDOFF, dy: best[1] * CAMERA_STANDOFF };
 }
 
 /** Sim angle with the longest run of open floor from an exit tile (where its vehicle points). */
@@ -126,17 +169,38 @@ export function createProps(b: Building, assets: GameAssets): PropRenderer {
     p.obj.rotation.y = (i * 37 * Math.PI) / 180;
     return p;
   });
-  const keycards = b.keycards.map((k) =>
-    at(
-      kitOr(assets.kit, `keycard_${k.color}`, () =>
-        placeholder(k.color === 'red' ? 0xff3b30 : 0x3b82ff, [0.3, 0.08, 0.2]),
-      ),
-      k.floor,
-      k.x,
-      k.y,
-      SLAB_H + 0.2,
-    ),
-  );
+  const keycards = b.keycards.map((k) => {
+    const group = new THREE.Group();
+    const card = kitOr(assets.kit, `keycard_${k.color}`, () =>
+      placeholder(KEYCARD_COLORS[k.color], [0.3, 0.08, 0.2]),
+    );
+    card.name = 'card';
+    card.scale.setScalar(KEYCARD_SCALE);
+    card.position.y = KEYCARD_LIFT;
+    card.rotation.order = 'YXZ'; // stand it up (X), then spin it about the vertical (Y)
+    card.rotation.x = -Math.PI / 2;
+    ownMaterials(card);
+    card.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+        owned.push(m);
+        if (m instanceof THREE.MeshLambertMaterial) m.emissive.setHex(KEYCARD_COLORS[k.color]);
+        if (m instanceof THREE.MeshLambertMaterial) m.emissiveIntensity = 0.45;
+      }
+    });
+    const ringMaterial = new THREE.MeshBasicMaterial({
+      color: KEYCARD_COLORS[k.color],
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+    });
+    owned.push(ringMaterial);
+    const ring = new THREE.Mesh(keycardRing, ringMaterial);
+    ring.name = 'ring';
+    ring.position.y = 0.03;
+    group.add(card, ring);
+    return at(group, k.floor, k.x, k.y);
+  });
   const cameras = b.cameras.map((c) => {
     const holder = new THREE.Group();
     const body = kitOr(assets.kit, 'security_camera', () =>
@@ -145,8 +209,13 @@ export function createProps(b: Building, assets: GameAssets): PropRenderer {
     ownMaterials(body);
     body.traverse((o) => o instanceof THREE.Mesh && owned.push(o.material as THREE.Material));
     body.rotation.y = Math.PI / 2; // lens looks along +z; sim angle 0 is +x
+    body.scale.setScalar(CAMERA_SCALE);
     holder.add(body);
-    return at(holder, c.floor, c.x, c.y, CAMERA_MOUNT_H);
+    const placed = at(holder, c.floor, c.x, c.y, CAMERA_MOUNT_H);
+    const m = cameraMount(b, c);
+    holder.position.x += m.dx;
+    holder.position.z += m.dy;
+    return placed;
   });
   const exits = b.exits.map((e) => {
     const g = new THREE.Group();
@@ -194,12 +263,25 @@ export function createProps(b: Building, assets: GameAssets): PropRenderer {
       loot.forEach((p, i) => show(p, cur.lootTaken[i] !== true));
       keycards.forEach((p, i) => {
         show(p, cur.keycardTaken[i] !== true);
-        p.obj.rotation.y = time * 1.5;
-        p.obj.position.y = floorY(p.floor) + SLAB_H + 0.2 + Math.sin(time * 3 + i) * 0.04;
+        const card = p.obj.getObjectByName('card');
+        if (card !== undefined) {
+          card.rotation.y = time * 1.5;
+          card.position.y = KEYCARD_LIFT + Math.sin(time * 3 + i) * 0.06;
+        }
+        const ring = p.obj.getObjectByName('ring');
+        if (ring instanceof THREE.Mesh) {
+          const pulse = 0.5 + 0.5 * Math.sin(time * 4 + i);
+          ring.scale.setScalar(1 + 0.25 * pulse);
+          (ring.material as THREE.MeshBasicMaterial).opacity = 0.5 + 0.4 * pulse;
+        }
       });
       cameras.forEach((p, i) => {
         const c = cur.cameras[i];
         show(p);
+        // A camera rides down with its wall when the wall drops to knee height in the cutaway.
+        const cb = b.cameras[i];
+        const low = cb !== undefined && isCutaway(cb.x, cb.y, playerTile.x, playerTile.y);
+        p.obj.position.y = floorY(p.floor) + (low ? KNEE_H + 0.12 : CAMERA_MOUNT_H);
         if (c === undefined) return;
         const pc = prev.cameras[i];
         p.obj.rotation.y = -THREE.MathUtils.degToRad(
