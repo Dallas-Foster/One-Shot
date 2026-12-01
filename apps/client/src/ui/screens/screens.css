@@ -300,3 +300,7 @@
 .name-input:disabled {
   opacity: 0.6;
 }
+.name-row .btn {
+  padding: calc(var(--px) * 3) calc(var(--px) * 8);
+  font-size: calc(var(--px) * 12);
+}
