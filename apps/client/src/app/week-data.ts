@@ -145,7 +145,7 @@ export function bestOf(local: number | null, friends: BoardResponse | null): num
 
 /**
  * Dev aid (?building=): the week with a bundled building swapped in, so any building can be
- * practised before its week. Nothing was served for it, so its dry runs are never submitted.
+ * practiced before its week. Nothing was served for it, so its dry runs are never submitted.
  */
 export async function withDevBuilding(
   wb: WeekBundle,

@@ -1,4 +1,4 @@
-// Dev aid ?building=: practise any bundled building before its week, without submitting; the
+// Dev aid ?building=: practice any bundled building before its week, without submitting; the
 // preview carries the week number that building opens in at launch.
 import { describe, expect, it } from 'vitest';
 import { offlineWeek, withDevBuilding, type WeekBundle } from '../src/app/week-data';

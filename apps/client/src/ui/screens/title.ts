@@ -23,7 +23,7 @@ export function renderTitle(root: HTMLElement, m: TitleModel, on: TitleActions):
     root,
     'title',
     chrome('h1', 'ONE JOB', 'logo'),
-    h('p', 'tagline', 'Practise all week. One ranked shot.'),
+    h('p', 'tagline', 'Practice all week. One ranked shot.'),
     h(
       'nav',
       'menu',

@@ -1,12 +1,12 @@
 // Formatting shared by the HUD, the screens and the end-of-run overlay. Money (loot, carried,
-// left in the vault) is in thousands of dollars; scores are whole dollars (packages/sim scoring.ts).
+// left in the vault) is in thousands of dollars; scores are points (packages/sim scoring.ts:
+// dollars kept × the speed multiplier).
 import {
-  MAX_TICKS,
   RunStatus,
   TICK_HZ,
   moneyKept,
   scoreFor,
-  timeLeft,
+  speedMultiplier,
   type RunStatusCode,
   type RunView,
 } from '@one-job/sim';
@@ -20,19 +20,26 @@ export function formatMoney(thousands: number): string {
   return `$${Math.trunc(tenK / 100)}.${String(tenK % 100).padStart(2, '0')}M`;
 }
 
-/** A score in whole dollars: 504000 → "$504,000". */
-export function formatScore(dollars: number): string {
+/** A score in points: 1224000 → "1,224,000 pts". */
+export function formatScore(points: number): string {
+  return `${Math.trunc(points).toLocaleString('en-US')} pts`;
+}
+
+/** Whole dollars: 720000 → "$720,000". */
+export function formatDollars(dollars: number): string {
   return `$${Math.trunc(dollars).toLocaleString('en-US')}`;
 }
 
-/** Share of the money a run of `ticks` keeps, to a tenth of a percent: "70%", "96.5%". */
-export function timeShare(ticks: number): string {
-  const tenths = Math.trunc((timeLeft(ticks) * 1000) / MAX_TICKS);
-  const rest = tenths % 10;
-  return `${Math.trunc(tenths / 10)}${rest === 0 ? '' : `.${rest}`}%`;
+/** The speed multiplier (hundredths of a percent, e.g. 17000) as "×1.70", truncated. */
+export function formatMultiplier(hundredthsPct: number): string {
+  const h = Math.trunc(hundredthsPct / 100);
+  return `×${Math.trunc(h / 100)}.${String(h % 100).padStart(2, '0')}`;
 }
 
-/** How a score was made: "$864,000 kept × 70% for 3:00". Empty when nothing was kept. */
+/**
+ * How a score was made: "$864,000 kept ×1.70 speed (3:00)", or for a catch "$500,000 kept, no
+ * speed bonus when caught". Empty when nothing was kept.
+ */
 export function scoreBreakdown(
   carried: number,
   status: RunStatusCode,
@@ -41,7 +48,11 @@ export function scoreBreakdown(
 ): string {
   const kept = moneyKept(carried, status, clean);
   if (kept === 0) return '';
-  return `${formatScore(kept)} kept × ${timeShare(ticks)} for ${formatClock(ticks)}`;
+  if (status !== RunStatus.Escaped) {
+    return `${formatDollars(kept)} kept, no speed bonus when caught`;
+  }
+  const mult = formatMultiplier(speedMultiplier(status, ticks));
+  return `${formatDollars(kept)} kept ${mult} speed (${formatClock(ticks)})`;
 }
 
 /** Ticks as m:ss, rounding up so 0:00 means time is up. */

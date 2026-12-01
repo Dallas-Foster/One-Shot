@@ -1,10 +1,11 @@
 // Run end, score and splits (docs/spec-sim.md, Escape, Caught, Score and Splits).
 // - Money kept: escape banks everything carried, × CLEAN_ESCAPE_PCT / 100 if the run stayed clean;
 //   caught (by a guard, by police or by the tick cap) keeps CAUGHT_KEEP_PCT of the carried value.
-// - Score = money kept in dollars × (MAX_TICKS − ticks) / MAX_TICKS, so every tick saved counts:
-//   a 3:00 run keeps 70%, a 5:00 run 50%, and the tick cap scores 0.
-// - Money is in thousands of dollars (MONEY_UNIT_DOLLARS), the score in whole dollars; divisions
-//   truncate. Equal scores rank the run with fewer ticks first.
+// - Score, in points: 1 point per dollar kept, × a speed multiplier when the crew escapes: ×(1 +
+//   SPEED_BONUS_MAX_PCT% × ticks left ÷ MAX_TICKS), so ×2.00 at once, ×1.70 at 3:00, ×1.50 at 5:00
+//   and ×1.00 at the tick cap. A caught run scores its 25% at ×1.00. Every tick saved counts.
+// - Money is in thousands of dollars (MONEY_UNIT_DOLLARS); divisions truncate. Equal scores rank
+//   the run with fewer ticks first.
 // - Splits: vaultReached and vaultOpen are set by vault.ts, lastLoot by interact.ts; ending a run
 //   sets end, leftInVault and lossReason ('caught', 'clean-missed' for a non-clean escape, else null).
 import {
@@ -13,6 +14,7 @@ import {
   LOOT_VALUE,
   MAX_TICKS,
   MONEY_UNIT_DOLLARS,
+  SPEED_BONUS_MAX_PCT,
 } from './constants';
 import { RunStatus, type RunState, type RunStatusCode, type SimEvent } from './types';
 
@@ -26,22 +28,33 @@ export function moneyKept(carriedValue: number, status: RunStatusCode, clean: bo
   return 0;
 }
 
-/** Share of the money a run of `ticks` keeps, in parts per MAX_TICKS (ticks left). */
+/** Ticks left of MAX_TICKS after a run of `ticks` (0 at or past the cap). */
 export function timeLeft(ticks: number): number {
   return Math.max(0, MAX_TICKS - ticks);
 }
 
-/** Score in dollars: money kept × ticks left ÷ MAX_TICKS. A run still going scores 0. */
+/**
+ * The speed multiplier in hundredths of a percent (10000 = ×1.00): ×2.00 for an instant escape
+ * down to ×1.00 at the tick cap; ×1.00 for any run that did not escape.
+ */
+export function speedMultiplier(status: RunStatusCode, ticks: number): number {
+  if (status !== RunStatus.Escaped) return 10000;
+  return 10000 + Math.trunc((SPEED_BONUS_MAX_PCT * 100 * timeLeft(ticks)) / MAX_TICKS);
+}
+
+/** Score in points: dollars kept × the speed multiplier (exact, then truncated). 0 while running. */
 export function scoreFor(
   carriedValue: number,
   status: RunStatusCode,
   clean: boolean,
   ticks: number,
 ): number {
-  return Math.trunc((moneyKept(carriedValue, status, clean) * timeLeft(ticks)) / MAX_TICKS);
+  const kept = moneyKept(carriedValue, status, clean);
+  if (status !== RunStatus.Escaped) return kept;
+  return kept + Math.trunc((kept * SPEED_BONUS_MAX_PCT * timeLeft(ticks)) / (100 * MAX_TICKS));
 }
 
-/** The run's score in dollars (0 until it ends). */
+/** The run's score in points (0 until it ends). */
 export function runScore(s: RunState): number {
   return scoreFor(s.player.carriedValue, s.status, s.clean, s.splits.end ?? s.tick);
 }

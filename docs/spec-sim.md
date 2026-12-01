@@ -64,7 +64,7 @@ Stairs connect the same (x, y) on adjacent floors. Locked floors (by day) are wa
 | **Police clock** | Starts when the vault opens (or at Heat ≥ 75). Length = 2,700 − 9 × Heat ticks (90 s at Heat 0, 60 s at 100). At zero, spawn 1 + Heat ÷ 25 units at the police spawns nearest the player; they chase with BFS | Police speed 130; catch radius 600 |
 | **Escape** | Player centre on an exit tile = escape; banks everything carried | Exits open from Monday |
 | **Caught** | ALERT guard or police within catch radius, or the tick cap = run ends; keep 25% of carried value | — |
-| **Score** | Money kept = carried value in dollars; × 120 / 100 if escaped and `clean`; caught = × 25 / 100. Score = money kept × (18,000 − ticks) / 18,000 in whole dollars (truncated), so time counts: a 3:00 run keeps 70%, a 5:00 run 50%, the tick cap 0. Tie-break: fewer ticks | Cash 250, bonds 400, gold 600 (thousands) |
+| **Score** | In points. Money kept = carried value in dollars: all of it on an escape (× 120 / 100 if `clean`), 25% if caught. An escape is multiplied by a speed multiplier of 1 + (18,000 − ticks) / 18,000: ×2.00 at once, ×1.70 at 3:00, ×1.50 at 5:00, ×1.00 at the tick cap. A caught run gets ×1.00. 1 point per dollar, truncated. Tie-break: fewer ticks | Cash 250, bonds 400, gold 600 (thousands); speed bonus up to +100% |
 | **Splits** | Record the tick of: vault reached, vault open, last loot pickup, end. Plus money left in the vault, and the reason for any loss (caught, Clean bonus missed) | Used by the debrief |
 
 **Tick order in** **`step.ts`:** apply input → movement → interactions and gadgets → vault → noise → cameras → guards → police → heat → catch/escape check → emit events → tick + 1.

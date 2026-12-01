@@ -115,7 +115,7 @@ describe('walk-in', () => {
       topTake: 6_020_000,
       note: null,
     };
-    expect(counterText(w)).toBe('18,402 crews have gone in this week. #1: $6,020,000');
+    expect(counterText(w)).toBe('18,402 crews have gone in this week. #1: 6,020,000 pts');
     expect(counterText({ ...w, crews: 0, topTake: null })).toBe('0 crews have gone in this week.');
   });
 
@@ -141,7 +141,7 @@ describe('sign-in gate', () => {
 describe('ranked results', () => {
   it('locks in, then shows the provisional rank and the share card', () => {
     expect(rankedResultsModel(local, 12, null, null)).toMatchObject({
-      money: '$4,180,000',
+      money: '4,180,000 pts',
       heading: 'Escaped',
       clean: true,
       rank: '',
@@ -153,7 +153,7 @@ describe('ranked results', () => {
     expect(m.status).toBe('Checking your run…');
     expect(m.share).toBe(
       // loot 540 and getaway 750 are within 20% of the medians 500 and 700: yellow
-      'ONE JOB #12 · $4,180,000 · Clean getaway\n🟩🟩🟨🟨  #312 of 18,402\none-job.dev/12',
+      'ONE JOB #12 · 4,180,000 pts · Clean getaway\n🟩🟩🟨🟨  #312 of 18,402\none-job.dev/12',
     );
   });
 
@@ -192,7 +192,7 @@ describe('ranked debrief', () => {
 
   it('builds the share card from the server results too', () => {
     expect(shotShare(validated, null)?.split('\n')[0]).toBe(
-      'ONE JOB #12 · $4,180,000 · Clean getaway',
+      'ONE JOB #12 · 4,180,000 pts · Clean getaway',
     );
     expect(shotShare(results(), null)).toBeNull(); // nothing to show before validation
     expect(shotShare(results({ provisionalRank: null }), local)).toBeNull();
@@ -214,11 +214,11 @@ describe('week shot line', () => {
     expect(rankedLine(view(results({ status: 'started' })), sat).action).toBe('resume');
     expect(rankedLine(view(results()), sat)).toMatchObject({
       action: null,
-      taken: 'Shot taken: $4,180,000, rank #312 (provisional)',
+      taken: 'Shot taken: 4,180,000 pts, rank #312 (provisional)',
       debrief: true,
     });
     expect(rankedLine(view({ ...validated, final: true }), sat).taken).toBe(
-      'Shot taken: $4,180,000, rank #311',
+      'Shot taken: 4,180,000 pts, rank #311',
     );
   });
 });

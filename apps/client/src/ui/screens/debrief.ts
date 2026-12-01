@@ -24,7 +24,7 @@ type TipFacts = Pick<RunResult, 'vaultOpened' | 'escaped' | 'clean' | 'leftInVau
 /** One free tip, picked from the biggest thing that cost this run money or time. */
 export function debriefTip(r: TipFacts): string {
   if (!r.vaultOpened)
-    return 'Practise the vault lock in dry runs: stop each ring on its green arc.';
+    return 'Practice the vault lock in dry runs: stop each ring on its green arc.';
   if (!r.escaped) {
     return `Caught means keeping ${CAUGHT_KEEP_PCT}%. Learn the guard routes and sneak through their beats.`;
   }

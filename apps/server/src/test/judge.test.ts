@@ -26,7 +26,7 @@ describe('judgeRanked', () => {
       const v = judgeRanked(TINY, runOf(g), c);
       return v.ok ? 'accepted' : v.reason;
     };
-    expect(bad({ ...claim, score: claim.score + 1 })).toBe('score 694720 ≠ claimed 694721');
+    expect(bad({ ...claim, score: claim.score + 1 })).toBe('score 1414720 ≠ claimed 1414721');
     expect(bad({ ...claim, ticks: 1 })).toBe('ticks 632 ≠ claimed 1');
     expect(bad({ ...claim, hash: 7 })).toBe(`hash ${claim.hash} ≠ claimed 7`);
   });
@@ -52,7 +52,7 @@ describe('judgeRanked', () => {
 
   it('ignores the hash for claims without one (dry runs)', () => {
     const g = GOLDEN.clean;
-    const v = judge(TINY, { ...g.opts, mode: 'dry' }, g.inputs, { score: 293_450, ticks: 393 });
+    const v = judge(TINY, { ...g.opts, mode: 'dry' }, g.inputs, { score: 593_450, ticks: 393 });
     expect(v.ok).toBe(true);
   });
 });

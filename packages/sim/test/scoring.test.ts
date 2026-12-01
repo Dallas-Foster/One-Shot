@@ -9,6 +9,7 @@ import {
   moneyKept,
   runScore,
   scoreFor,
+  speedMultiplier,
   timeLeft,
   type RankedRun,
 } from '../src/scoring';
@@ -30,14 +31,20 @@ describe('moneyKept, scoreFor and runScore', () => {
     expect(moneyKept(1250, RunStatus.Running, true)).toBe(0);
   });
 
-  it('scales the money by the time left of the 10-minute cap', () => {
+  it('multiplies an escape by ×2.00 at once down to ×1.00 at the 10-minute cap', () => {
     expect(timeLeft(0)).toBe(MAX_TICKS);
     expect(timeLeft(MAX_TICKS + 5)).toBe(0);
-    expect(scoreFor(600, RunStatus.Escaped, true, 3 * 60 * 30)).toBe(504_000); // 3:00 keeps 70%
-    expect(scoreFor(600, RunStatus.Escaped, true, 5 * 60 * 30)).toBe(360_000); // 5:00 keeps 50%
-    expect(scoreFor(600, RunStatus.Escaped, true, 5401)).toBe(503_960); // one tick slower
-    expect(scoreFor(401, RunStatus.Escaped, false, 7)).toBe(400_844); // 400,844.04 truncates
-    expect(scoreFor(1250, RunStatus.Caught, false, MAX_TICKS)).toBe(0); // the tick cap
+    expect(speedMultiplier(RunStatus.Escaped, 0)).toBe(20_000); // ×2.00
+    expect(speedMultiplier(RunStatus.Escaped, 3 * 60 * 30)).toBe(17_000); // ×1.70 at 3:00
+    expect(speedMultiplier(RunStatus.Escaped, MAX_TICKS)).toBe(10_000); // ×1.00 at the cap
+    expect(speedMultiplier(RunStatus.Caught, 30)).toBe(10_000); // no speed bonus when caught
+    // A clean $600K = 720,000 kept.
+    expect(scoreFor(600, RunStatus.Escaped, true, 3 * 60 * 30)).toBe(1_224_000); // ×1.70
+    expect(scoreFor(600, RunStatus.Escaped, true, 5 * 60 * 30)).toBe(1_080_000); // ×1.50
+    expect(scoreFor(600, RunStatus.Escaped, true, 5401)).toBe(1_223_960); // one tick slower
+    expect(scoreFor(401, RunStatus.Escaped, false, 7)).toBe(801_844); // 400,844.05 bonus truncates
+    expect(scoreFor(1250, RunStatus.Caught, false, 600)).toBe(312_500); // 25% at ×1.00
+    expect(scoreFor(1250, RunStatus.Caught, false, MAX_TICKS)).toBe(312_500); // the tick cap
     expect(scoreFor(1250, RunStatus.Running, true, 10)).toBe(0);
   });
 
@@ -47,7 +54,7 @@ describe('moneyKept, scoreFor and runScore', () => {
     s.tick = 1799; // ends on tick 1800 (1:00): 90% kept
     expect(runScore(s)).toBe(0);
     endEscaped(s, 0, []);
-    expect(runScore(s)).toBe(918_000); // 850K × 1.2 × 0.9
+    expect(runScore(s)).toBe(1_938_000); // $850K × 1.2 × 1.90
   });
 });
 

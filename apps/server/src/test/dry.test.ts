@@ -48,11 +48,11 @@ describe('POST /runs/dry', () => {
     expect(await g.ok(clean)).toEqual({
       improved: true,
       verified: true,
-      best: { score: 293_450, ticks: 393 },
+      best: { score: 593_450, ticks: 393 },
       rank: 1,
       lootEarned: 20,
     });
-    expect(await g.best()).toMatchObject({ score: 293_450, ticks: 393, inputs: clean.inputs });
+    expect(await g.best()).toMatchObject({ score: 593_450, ticks: 393, inputs: clean.inputs });
 
     // Worse, or equal and slower: no change.
     const drill = GOLDEN.drill;
@@ -64,7 +64,7 @@ describe('POST /runs/dry', () => {
       score: drill.expected.score,
       ticks: drill.expected.ticks,
     };
-    expect(await g.ok(worse)).toMatchObject({ improved: false, best: { score: 293_450 } });
+    expect(await g.ok(worse)).toMatchObject({ improved: false, best: { score: 593_450 } });
     expect(await g.ok(clean)).toMatchObject({ improved: false });
   });
 

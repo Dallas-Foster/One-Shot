@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_TICKS, POLICE_CATCH_RADIUS_UNITS, POLICE_SPEED_UNITS } from '../src/constants';
+import { POLICE_CATCH_RADIUS_UNITS, POLICE_SPEED_UNITS } from '../src/constants';
 import {
   policeCatches,
   policeClockTicks,
@@ -163,7 +163,6 @@ describe('police pursuit and catch', () => {
     expect(s.status).toBe(RunStatus.Caught);
     expect(events).toContainEqual({ type: 'caught', by: 'police' });
     expect(s.splits.lossReason).toBe('caught');
-    // 25% of $650K, × the ticks left of the cap.
-    expect(runScore(s)).toBe(Math.trunc((162_500 * (MAX_TICKS - s.tick)) / MAX_TICKS));
+    expect(runScore(s)).toBe(162_500); // 25% of $650K, no speed bonus when caught
   });
 });

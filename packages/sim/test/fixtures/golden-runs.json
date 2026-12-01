@@ -13,7 +13,7 @@
       },
       "inputs": "AwUEDQMBBA8DCgC+AUAKAw0CBgEBAg8BA0APBQUGDgUBBgYHEgURBg8FAQYGBw0=",
       "expected": {
-        "score": 293450,
+        "score": 593450,
         "ticks": 393,
         "clean": true,
         "caught": false,
@@ -39,7 +39,7 @@
       },
       "inputs": "AwUCDQMBCAYBBoC6QAEHKAEGACxAAQAXQAEAlwFAAQESQA8GAQUSBAYDKwQKBgkFCwA3AQYIGAcCCBEHC0AKBxUFEgYYBw4=",
       "expected": {
-        "score": 694720,
+        "score": 1414720,
         "ticks": 632,
         "clean": true,
         "caught": false,
@@ -65,7 +65,7 @@
       },
       "inputs": "AwUCDQMBBx8IDwcDAQZgAQDCAwESQA8Ang0=",
       "expected": {
-        "score": 131233,
+        "score": 150000,
         "ticks": 2252,
         "clean": false,
         "caught": true,

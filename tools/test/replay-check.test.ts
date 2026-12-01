@@ -36,7 +36,7 @@ describe('replay-check report', () => {
     entry: dial.opts.entry,
     status: 'rejected',
     lastTick: dial.expected.ticks,
-    claim: { score: 694_721, ticks: dial.expected.ticks, hash: dial.expected.finalHash },
+    claim: { score: 1_414_721, ticks: dial.expected.ticks, hash: dial.expected.finalHash },
   };
   const replayed = { seed: run.seed, entry: run.entry, inputs: dial.inputs };
 
@@ -46,15 +46,15 @@ describe('replay-check report', () => {
     expect(text).toBe(
       [
         `run ${ID}  week 1  tiny@1  seed 202  entry 1  status rejected  inputs 632 ticks`,
-        `  claimed   score 694721  ticks 632  hash ${dial.expected.finalHash}`,
-        `  replayed  score 694720  ticks 632  hash ${dial.expected.finalHash}  clean yes  caught no`,
-        '  verdict   MISMATCH: score 694720 ≠ claimed 694721',
+        `  claimed   score 1414721  ticks 632  hash ${dial.expected.finalHash}`,
+        `  replayed  score 1414720  ticks 632  hash ${dial.expected.finalHash}  clean yes  caught no`,
+        '  verdict   MISMATCH: score 1414720 ≠ claimed 1414721',
       ].join('\n'),
     );
   });
 
   it('says MATCH for an honest claim and copes with a failed replay', () => {
-    const honest = { score: 694_720, ticks: 632, hash: dial.expected.finalHash };
+    const honest = { score: 1_414_720, ticks: 632, hash: dial.expected.finalHash };
     expect(formatCheck(run, judgeRanked(building, replayed, honest))).toMatch(/verdict {3}MATCH$/);
     const broken = formatCheck(
       { ...run, claim: null },

@@ -1,5 +1,5 @@
 # ONE JOB — product brief
-Pitch: a weekly heist. Practise the building all week; you get one ranked shot. Your score is the money you get out with, scaled by how fast you did it.
+Pitch: a weekly heist. Practice the building all week; you get one ranked shot. Your score is the money you get out with, multiplied by how fast you got out (up to ×2).
 Week (UTC): Mon the whole building opens for dry runs (every floor, the vault and the getaway routes). Ranked window Fri 00:00 – Sun 23:59; one ranked shot per player per week.
 Monday: results published, new building.
 Run (3–5 min): choose entry → sneak past guards and cameras (non-lethal) → crack the vault (three timed lock rings, or the loud drill)

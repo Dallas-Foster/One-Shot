@@ -7,7 +7,8 @@ import {
   formatScore,
   resultLines,
   scoreBreakdown,
-  timeShare,
+  formatDollars,
+  formatMultiplier,
 } from '../src/ui/format';
 import { fpsOf } from '../src/ui/fps';
 import { overlayText } from '../src/ui/overlay';
@@ -42,12 +43,19 @@ describe('formatting', () => {
     expect(formatMoney(1045)).toBe('$1.05M'); // toFixed would say $1.04M
   });
 
-  it('formats scores in whole dollars with how they were made', () => {
-    expect(formatScore(504_000)).toBe('$504,000');
-    expect(formatScore(0)).toBe('$0');
-    expect(timeShare(5400)).toBe('70%');
-    expect(timeShare(630)).toBe('96.5%');
-    expect(scoreBreakdown(600, RunStatus.Escaped, true, 5400)).toBe('$720,000 kept × 70% for 3:00');
+  it('formats scores in points with how they were made', () => {
+    expect(formatScore(1_224_000)).toBe('1,224,000 pts');
+    expect(formatScore(0)).toBe('0 pts');
+    expect(formatDollars(720_000)).toBe('$720,000');
+    expect(formatMultiplier(17_000)).toBe('×1.70');
+    expect(formatMultiplier(18_416)).toBe('×1.84');
+    expect(formatMultiplier(20_000)).toBe('×2.00');
+    expect(scoreBreakdown(600, RunStatus.Escaped, true, 5400)).toBe(
+      '$720,000 kept ×1.70 speed (3:00)',
+    );
+    expect(scoreBreakdown(600, RunStatus.Caught, false, 5400)).toBe(
+      '$150,000 kept, no speed bonus when caught',
+    );
     expect(scoreBreakdown(0, RunStatus.Escaped, true, 5400)).toBe('');
     expect(formatMoney(1000)).toBe('$1.00M');
     expect(formatMoney(12_999)).toBe('$13.00M');
@@ -66,8 +74,8 @@ describe('formatting', () => {
       tick: 900,
       player: { ...v.player, carriedValue: 2000 },
     };
-    // $2M kept × 95% for 0:30.
-    expect(resultLines(won)).toEqual({ title: 'ESCAPED', detail: '$1,900,000 in 0:30' });
+    // $2M kept ×1.95 speed for 0:30.
+    expect(resultLines(won)).toEqual({ title: 'ESCAPED', detail: '3,900,000 pts in 0:30' });
     expect(resultLines({ ...v, status: RunStatus.Caught })?.title).toBe('CAUGHT');
   });
 

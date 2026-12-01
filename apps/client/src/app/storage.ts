@@ -22,8 +22,8 @@ export const DEFAULT_SETTINGS: Settings = { volume: 80, bloom: true, keys: DEFAU
 const KEY = {
   rookie: 'onejob.rookieDone',
   settings: 'onejob.settings',
-  // v2: scores became whole dollars × time (the old key held thousands and is ignored).
-  best: (buildingId: string) => `onejob.best2.${buildingId}`,
+  // v3: scores are points (dollars kept × the speed multiplier); older keys are ignored.
+  best: (buildingId: string) => `onejob.best3.${buildingId}`,
 } as const;
 
 /** localStorage when it works, otherwise an in-memory map for this page load. */

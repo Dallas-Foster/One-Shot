@@ -26,7 +26,7 @@ const card: ShareInput = {
 describe('share card', () => {
   it('matches the spec example exactly', () => {
     expect(shareCard(card)).toBe(
-      'ONE JOB #12 · $4,180,000 · Clean getaway\n🟩🟩🟨🟥  #312 of 18,402\none-job.dev/12',
+      'ONE JOB #12 · 4,180,000 pts · Clean getaway\n🟩🟩🟨🟥  #312 of 18,402\none-job.dev/12',
     );
     expect(SHARE_DOMAIN).toBe('one-job.dev');
   });
@@ -45,7 +45,7 @@ describe('share card', () => {
     expect(phaseSquares({ ...card, leftInVault: 500 })[2]).toBe('red');
     const caught = { ...card, escaped: false, clean: false, score: 1_050_000 };
     expect(phaseSquares(caught)[3]).toBe('red');
-    expect(shareCard(caught).split('\n')[0]).toBe('ONE JOB #12 · $1,050,000 · Caught');
+    expect(shareCard(caught).split('\n')[0]).toBe('ONE JOB #12 · 1,050,000 pts · Caught');
     const early = {
       ...caught,
       phases: { infiltrate: null, crack: null, loot: null, getaway: null },
