@@ -127,20 +127,14 @@ previous version running.
    PostHog for `app_loaded`, `dry_start`, `dry_end`. The dashboard metrics to build are listed in
    `docs/spec-analytics.md`.
 
-## 7. Legal pages (your decisions)
+## 7. Legal pages
 
-The drafts are `apps/client/public/privacy.html`, `terms.html` and `refunds.html` (live at
-`one-job.dev/privacy`, `/terms`, `/refunds`). Replace every `[BRACKETED]` part:
-
-- `[OPERATOR NAME]` — your name or business name.
-- `[COUNTRY / STATE]` — where you or the business are based (also the governing law in Terms).
-- `[13]` — the minimum age. 13 is common for games; 16 avoids parental-consent rules for EU
-  under-16s. Pick one and use it in both Privacy and Terms.
-- `[12]` — how long error reports and stats are kept (PostHog and Sentry retention settings).
-- `[SERVER HOST, e.g. Railway]` — the API host.
-
-These are plain-language drafts based on what the game actually stores, not legal advice: have
-them reviewed before taking real money. Edit the files and push, or send the answers to Claude.
+`apps/client/public/privacy.html`, `terms.html` and `refunds.html` (live at `one-job.dev/privacy`,
+`/terms`, `/refunds`) are filled in for Boreas Technologies, Canada: minimum age 13, error reports
+and stats kept 12 months, Railway as the server host, Stripe as merchant of record (Managed
+Payments). They are plain-language drafts based on what the game actually stores, not legal advice.
+Before taking real money, have them reviewed, and name your province in the Terms' governing-law
+line.
 
 ## 8. Backups and monitoring
 
