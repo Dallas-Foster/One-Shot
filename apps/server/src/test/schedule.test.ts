@@ -31,6 +31,19 @@ describe('pickBuilding', () => {
     expect(pickBuilding([c('a'), c('b'), c('c')], used)).toEqual(c('b'));
     expect(pickBuilding([], used)).toBeUndefined();
   });
+
+  it('launches the three buildings as weeks 1, 2 and 3, then repeats building 1', () => {
+    const all = [c('building-003'), c('building-001'), c('building-002')];
+    const used = new Map<string, number>();
+    const weeks: string[] = [];
+    for (let week = 1; week <= 4; week++) {
+      const pick = pickBuilding(all, used);
+      if (pick === undefined) throw new Error('nothing to schedule');
+      weeks.push(pick.id);
+      used.set(pick.id, week);
+    }
+    expect(weeks).toEqual(['building-001', 'building-002', 'building-003', 'building-001']);
+  });
 });
 
 describe('seedWeeks', () => {

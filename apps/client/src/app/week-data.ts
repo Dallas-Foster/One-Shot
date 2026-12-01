@@ -9,7 +9,7 @@ import type {
   WeekCurrentResponse,
 } from '@one-job/shared';
 import type { Building } from '@one-job/sim';
-import { DEFAULT_BUILDING } from '../game/buildings';
+import { DEFAULT_BUILDING, launchWeek } from '../game/buildings';
 import { asApiError, type Api } from './api';
 import type { PendingFinish } from './pending';
 import type { Session } from './session';
@@ -25,6 +25,8 @@ export type WeekInfo = {
   topTake: number | null;
   /** Why the week is offline, for the screens. */
   note: string | null;
+  /** Dev ?building= preview of another week's building: dry runs only, never submitted. */
+  preview?: boolean;
 };
 
 /** What GET /building served: dry runs must replay against exactly this (POST /runs/dry). */
@@ -151,5 +153,8 @@ export async function withDevBuilding(
   localBuilding: (id: string) => Promise<Building>,
 ): Promise<WeekBundle> {
   if (id === null || id === wb.building.id) return wb;
-  return { ...wb, building: await localBuilding(id), served: null };
+  const building = await localBuilding(id);
+  // Label it with the week this building opens in at launch, not the live week.
+  const week = { ...wb.week, number: launchWeek(id), buildingId: id, preview: true };
+  return { ...wb, week, building, served: null };
 }

@@ -66,6 +66,7 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export function rankedLine(v: WeekView, now: number): RankedLine {
   const none = { taken: null, debrief: false };
   if (!v.info.online) return { action: null, note: v.info.note ?? 'Offline', ...none };
+  if (v.info.preview === true) return { action: null, note: 'Preview: dry runs only', ...none };
   const shot = v.shot;
   if (shot !== null) {
     const provisional = shot.final ? '' : ' (provisional)';
@@ -154,7 +155,8 @@ export function jobLines(b: Building): JobLine[] {
 }
 
 export function weekModel(b: Building, v: WeekView, now: number, best: number | null): WeekModel {
-  const week = v.info.number === null ? 'Practice' : `Week ${v.info.number}`;
+  const number = v.info.number === null ? 'Practice' : `Week ${v.info.number}`;
+  const week = v.info.preview === true ? `${number} · Preview` : number;
   return {
     name: b.name,
     week: `${week} · ${DAYS[weekDay(now)] ?? ''}`,

@@ -3,7 +3,7 @@
 //
 //   ONE JOB #12 · $4.18M · Clean getaway
 //   🟩🟩🟨🟥  #312 of 18,402
-//   one-job.gg/12
+//   one-job.dev/12
 //
 // One square per phase (infiltrate, crack, loot, getaway): green = faster than the week's median,
 // yellow = within 20%, red = slower, or the phase where money was lost.
@@ -11,7 +11,7 @@ import { PHASES, type PhaseMedians, type PhaseName, type PhaseTicks } from '@one
 import { formatScore } from './format';
 
 /** Placeholder until the name is cleared. */
-export const SHARE_DOMAIN = 'one-job.gg';
+export const SHARE_DOMAIN = 'one-job.dev';
 
 export type Square = 'green' | 'yellow' | 'red';
 export const SQUARE_EMOJI: Record<Square, string> = { green: '🟩', yellow: '🟨', red: '🟥' };

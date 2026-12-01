@@ -11,6 +11,17 @@ const LOADERS: Readonly<Record<string, () => Promise<{ default: unknown }>>> = {
 };
 
 export const DEFAULT_BUILDING = 'building-001';
+/**
+ * The weekly buildings in launch order: on a fresh schedule week N plays the Nth (the server picks
+ * never-run buildings lowest id first, apps/server/src/weeks/schedule.ts).
+ */
+export const WEEKLY_BUILDINGS: readonly string[] = ['building-001', 'building-002', 'building-003'];
+
+/** The week a building opens in the launch rotation (1-based), or null if it is not weekly. */
+export function launchWeek(id: string): number | null {
+  const i = WEEKLY_BUILDINGS.indexOf(id);
+  return i < 0 ? null : i + 1;
+}
 /** The rookie job's tutorial building (content/tiled/rookie.tmj). */
 export const ROOKIE_BUILDING = 'rookie';
 

@@ -168,6 +168,29 @@ export function keys(notes: readonly number[], len = 0.22): Buf {
   });
 }
 
+/**
+ * Soft bell: a sine with a little of its 2nd and 3rd harmonics, struck and left to ring. Pure
+ * integer partials and no pitch bend, so it sits exactly on the note.
+ */
+export function bell(freq: number, len = 0.6): Buf {
+  const a = new Osc();
+  const b = new Osc();
+  const c = new Osc();
+  return render(len + 0.4, (t) => {
+    const ring = Math.exp(-t * 3.2);
+    const shine = Math.exp(-t * 11);
+    const attack = Math.min(1, t / 0.004);
+    return (
+      (a.next(freq, 'sine') +
+        b.next(freq * 2, 'sine') * 0.28 * shine +
+        c.next(freq * 3, 'sine') * 0.1 * shine) *
+      ring *
+      attack *
+      0.7
+    );
+  });
+}
+
 export function pad(notes: readonly number[], len: number, cutoff = 1400): Buf {
   const voices = notes.flatMap((f) => [0.996, 1.004].map((d) => ({ o: new Osc(), f: f * d })));
   const filt = new Svf();

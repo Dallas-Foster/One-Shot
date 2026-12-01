@@ -153,7 +153,7 @@ describe('ranked results', () => {
     expect(m.status).toBe('Checking your run…');
     expect(m.share).toBe(
       // loot 540 and getaway 750 are within 20% of the medians 500 and 700: yellow
-      'ONE JOB #12 · $4,180,000 · Clean getaway\n🟩🟩🟨🟨  #312 of 18,402\none-job.gg/12',
+      'ONE JOB #12 · $4,180,000 · Clean getaway\n🟩🟩🟨🟨  #312 of 18,402\none-job.dev/12',
     );
   });
 

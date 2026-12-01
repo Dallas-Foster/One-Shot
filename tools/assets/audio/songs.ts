@@ -1,11 +1,12 @@
 // The three loops (docs/build-plan.md section 14: 2000s drum and bass / UK garage feel):
 //   menu       — 2-step UK garage, 132 BPM, F minor: shuffled hats, electric-piano stabs, sub,
-//                vocal chops on chord tones.
+//                soft bells on chord tones (they replaced brassy vocal chops).
 //   infiltrate — minimal rolling drum & bass, 172 BPM, A minor: sparse break, reese, sonar pings.
 //   getaway    — full-tilt drum & bass, 174 BPM, D minor: busy break, driving reese, siren lead.
 // Eight bars each, all original patterns and synthesis.
 import { midi } from './dsp';
 import {
+  bell,
   clap,
   crackle,
   crash,
@@ -22,7 +23,6 @@ import {
   shaker,
   snare,
   sub,
-  vox,
 } from './instruments';
 import type { SongDef } from './music';
 
@@ -71,8 +71,8 @@ export const SONGS: readonly SongDef[] = [
         s.pattern('bass', () => sub(root * 2, s.steps(1)), bar, '.............x..', 0.45);
         // The chord's fifth an octave up: Ab over Db, G over C7sus (Ab clashed with its G).
         const chop = (notes[2] ?? 0) * 2;
-        if (bar % 4 === 3) s.hit('music', vox(chop, s.steps(3), 'oh'), bar, 13, 0.5);
-        if (bar % 4 === 1) s.hit('music', vox(midi(72), s.steps(2), 'ah'), bar, 14, 0.35);
+        if (bar % 4 === 3) s.hit('music', bell(chop, s.steps(3)), bar, 13, 0.45);
+        if (bar % 4 === 1) s.hit('music', bell(midi(72), s.steps(2)), bar, 14, 0.32);
       }
     },
   },

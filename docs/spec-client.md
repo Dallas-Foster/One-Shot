@@ -66,10 +66,10 @@ Text only, copied to the clipboard, pastes anywhere:
 ```text
 ONE JOB #12 · $4,180,000 · Clean getaway
 🟩🟩🟨🟥  #312 of 18,402
-one-job.gg/12
+one-job.dev/12
 ```
 
-One square per phase (infiltrate, crack, loot, getaway): green = faster than the week's median, yellow = within 20%, red = slower or where money was lost. The domain is a placeholder until you clear the name.
+One square per phase (infiltrate, crack, loot, getaway): green = faster than the week's median, yellow = within 20%, red = slower or where money was lost. The link uses the game's domain, one-job.dev; the site must serve the game at any path (a single-page fallback), so one-job.dev/12 opens it.
 
 ## Ranked run safety
 

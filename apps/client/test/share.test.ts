@@ -26,9 +26,9 @@ const card: ShareInput = {
 describe('share card', () => {
   it('matches the spec example exactly', () => {
     expect(shareCard(card)).toBe(
-      'ONE JOB #12 · $4,180,000 · Clean getaway\n🟩🟩🟨🟥  #312 of 18,402\none-job.gg/12',
+      'ONE JOB #12 · $4,180,000 · Clean getaway\n🟩🟩🟨🟥  #312 of 18,402\none-job.dev/12',
     );
-    expect(SHARE_DOMAIN).toBe('one-job.gg');
+    expect(SHARE_DOMAIN).toBe('one-job.dev');
   });
 
   it('colours a phase green when faster than the median, yellow within 20%, red beyond', () => {
