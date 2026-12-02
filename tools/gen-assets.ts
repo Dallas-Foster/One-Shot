@@ -4,7 +4,7 @@
 //   textures/ wall, floor, metal, marble, glass, wood, carpet, concrete (64–128 px, dithered)
 //   fonts/    One Job Display + One Job Body (.ttf)
 //   audio/    music/menu|infiltrate|getaway.wav loops, sfx/*.wav
-//   brand/    logo.svg, share-card.png, favicon.svg + favicon-32.png (the tab icon)
+//   brand/    logo.svg, share-card.png, favicon.svg + favicon-32.png (the tab icon), profile-1080.png (social profile picture)
 // Output is deterministic: running it twice writes identical bytes.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -15,7 +15,7 @@ import { SFX, finishSfx, resetSfxSeeds } from './assets/audio/sfx';
 import { SONGS } from './assets/audio/songs';
 import { encodeWav } from './assets/audio/wav';
 import { logoSvg, shareCardPng } from './assets/brand';
-import { faviconPng, faviconSvg } from './assets/favicon';
+import { faviconPng, faviconSvg, profilePicturePng } from './assets/favicon';
 import { bodyFont, displayFont } from './assets/font/fonts';
 import { encodePng } from './assets/lib/png';
 import { characterGlb } from './assets/models/characters';
@@ -45,6 +45,7 @@ export function* generateAssets(
   yield ['brand/share-card.png', shareCardPng()];
   yield ['brand/favicon.svg', faviconSvg()];
   yield ['brand/favicon-32.png', faviconPng()];
+  yield ['brand/profile-1080.png', profilePicturePng()];
   if (opts.audio === false) return;
   resetSeeds();
   resetSfxSeeds();

@@ -6,7 +6,13 @@ import { SFX, finishSfx, loopify } from '../assets/audio/sfx';
 import { SONGS } from '../assets/audio/songs';
 import { encodeWav, wavSeconds } from '../assets/audio/wav';
 import { logoSvg, shareCardPng } from '../assets/brand';
-import { FAVICON_COLORS, FAVICON_ROWS, faviconPng, faviconSvg } from '../assets/favicon';
+import {
+  FAVICON_COLORS,
+  FAVICON_ROWS,
+  faviconPng,
+  faviconSvg,
+  profilePicturePng,
+} from '../assets/favicon';
 import { bitmapRects, bodyFont, displayFont, PX } from '../assets/font/fonts';
 import { GLYPHS, bitmap } from '../assets/font/glyphs';
 import { TEXTURES } from '../assets/textures';
@@ -172,6 +178,12 @@ describe('brand', () => {
     const png = faviconPng();
     expect(png.readUInt32BE(16)).toBe(32); // IHDR width
     expect(png.readUInt32BE(20)).toBe(32); // IHDR height
+  });
+
+  it('draws a 1080×1080 profile picture for Instagram and TikTok', () => {
+    const png = profilePicturePng();
+    expect(png.readUInt32BE(16)).toBe(1080);
+    expect(png.readUInt32BE(20)).toBe(1080);
   });
 
   it('draws the logo as crisp SVG rectangles and a 1200×630 share card', () => {

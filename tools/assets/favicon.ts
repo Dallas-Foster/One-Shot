@@ -74,3 +74,23 @@ export function faviconPng(scale = 2): Buffer {
   );
   return encodePng(img);
 }
+
+/**
+ * Social profile picture (Instagram, TikTok): the same balaclava on a full orange square, sized
+ * so the circle crop keeps the whole head. A 20×20 cell grid: 2 cells each side, the shoulders on
+ * the bottom edge. 1080 px by default (54 px a cell).
+ */
+export function profilePicturePng(cell = 54): Buffer {
+  const grid = 20;
+  const img = createImage(grid * cell, grid * cell, 3);
+  const orange = FAVICON_COLORS['o'] ?? [232, 116, 44];
+  fillRect(img, 0, 0, grid * cell, grid * cell, [...orange]);
+  FAVICON_ROWS.forEach((row, y) =>
+    [...row].forEach((ch, x) => {
+      if (ch === '.' || ch === 'o') return;
+      const c = FAVICON_COLORS[ch];
+      if (c !== undefined) fillRect(img, (x + 2) * cell, (y + 4) * cell, cell, cell, [...c]);
+    }),
+  );
+  return encodePng(img);
+}
