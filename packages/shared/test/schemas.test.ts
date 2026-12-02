@@ -54,3 +54,20 @@ describe('schemas', () => {
     expect(ErrorResponse.safeParse({ error: 'nope' }).success).toBe(false);
   });
 });
+
+describe('MeResponse across deploys', () => {
+  it('accepts a profile from a server that predates nameChangeableAt', () => {
+    const older = {
+      id: '00000000-0000-4000-8000-000000000001',
+      kind: 'guest',
+      displayName: 'Guest 0001',
+      email: null,
+      friendCode: 'AB3KQ7',
+      loot: 0,
+      isFounder: false,
+      inventory: [],
+      equipped: { mask: null },
+    };
+    expect(MeResponse.parse(older).nameChangeableAt).toBeNull();
+  });
+});

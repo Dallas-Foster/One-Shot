@@ -32,8 +32,11 @@ export const MeResponse = z.object({
   isFounder: z.boolean(),
   inventory: z.array(InventoryEntry),
   equipped: z.object({ mask: z.string().nullable() }),
-  /** When the player may next choose a name (null: now). Guests can't choose one. */
-  nameChangeableAt: z.iso.datetime().nullable(),
+  /**
+   * When the player may next choose a name (null: now). Guests can't choose one. Defaults to null
+   * so a client never breaks against a server that predates the field (a deploy in progress).
+   */
+  nameChangeableAt: z.iso.datetime().nullable().default(null),
 });
 export type MeResponse = z.infer<typeof MeResponse>;
 
