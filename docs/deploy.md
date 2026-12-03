@@ -91,7 +91,8 @@ previous version running.
      Tax** (Settings → Tax) and set `STRIPE_AUTOMATIC_TAX=true`, or collect no tax yet and ask an
      accountant when you must register (EU/UK VAT on digital goods applies from the first sale).
 4. **Developers → Webhooks → Add endpoint:** URL `https://api.one-job.dev/webhooks/stripe`, events
-   `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Copy the
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded` and
+   `charge.refunded` (without it, refunded items stay in the player's account). Copy the
    **signing secret** (`whsec_…`).
 5. In Railway set `STRIPE_SECRET_KEY` (the live secret key `sk_live_…` from Developers → API keys)
    and `STRIPE_WEBHOOK_SECRET` (the `whsec_…`).
@@ -100,7 +101,8 @@ previous version running.
    with Stripe's test card `4242 4242 4242 4242`, any future date, any CVC; no real money moves.
    The publishable key (`pk_…`) isn't needed: the game sends players to Stripe's hosted Checkout.
 6. Test: sign in, open the Shop, buy the cheapest mask with a real card, check it appears and the
-   webhook shows **200** in Stripe; then refund it from the Stripe payment page.
+   webhook shows **200** in Stripe; then refund it in full from the Stripe payment page, reload the
+   game and check the mask is gone.
 
 ## 5. Error reports with Sentry (10 minutes, free tier)
 

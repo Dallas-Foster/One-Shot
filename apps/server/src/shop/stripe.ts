@@ -3,6 +3,7 @@
 // (https://docs.stripe.com/webhooks#verify-manually): the Stripe-Signature header carries
 // `t=<unix seconds>` and one or more `v1=<hex HMAC-SHA256 of "<t>.<raw body>">`.
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { StripeSessionList, type StripeCheckoutSession } from '@one-job/shared';
 import { HttpError } from '../http';
 
 export const STRIPE_API = 'https://api.stripe.com/v1';
@@ -22,6 +23,8 @@ export type CheckoutParams = {
 export type StripeApi = {
   /** Creates a Checkout Session (mode payment); returns its id and hosted page URL. */
   createCheckoutSession(p: CheckoutParams): Promise<{ id: string; url: string }>;
+  /** The Checkout Session a payment was made through; null if it did not come from Checkout. */
+  findSessionByPayment(paymentIntent: string): Promise<StripeCheckoutSession | null>;
 };
 
 /**
@@ -65,37 +68,58 @@ export function createStripe(
   fetchFn: typeof fetch,
   options: { automaticTax?: boolean; taxCode?: string; log?: (msg: string) => void } = {},
 ): StripeApi {
+  type Body = { id?: unknown; url?: unknown; error?: { message?: unknown } } | null;
+
+  /** POSTs `form`, or GETs without one. */
+  async function call(
+    path: string,
+    form?: URLSearchParams,
+  ): Promise<{ res: Response; body: Body }> {
+    if (secretKey === undefined) {
+      throw new HttpError(503, 'not_configured', 'payments are not set up on this server');
+    }
+    const auth = { Authorization: `Bearer ${secretKey}` };
+    let res: Response;
+    try {
+      res = await fetchFn(`${STRIPE_API}${path}`, {
+        ...(form === undefined
+          ? { method: 'GET', headers: auth }
+          : {
+              method: 'POST',
+              headers: { ...auth, 'Content-Type': 'application/x-www-form-urlencoded' },
+              body: form.toString(),
+            }),
+        signal: AbortSignal.timeout(15_000),
+      });
+    } catch {
+      throw new HttpError(502, 'upstream_unavailable', 'could not reach the payment provider');
+    }
+    return { res, body: (await res.json().catch(() => null)) as Body };
+  }
+
+  function refused(what: string, res: Response, body: Body): HttpError {
+    // Stripe says why (e.g. a missing tax code); log it, the player only sees a short error.
+    const why = typeof body?.error?.message === 'string' ? body.error.message : 'no message';
+    options.log?.(`stripe ${what} ${res.status}: ${why}`);
+    return new HttpError(502, 'upstream_unavailable', `payment provider answered ${res.status}`);
+  }
+
   return {
     async createCheckoutSession(p) {
-      if (secretKey === undefined) {
-        throw new HttpError(503, 'not_configured', 'payments are not set up on this server');
-      }
-      let res: Response;
-      try {
-        res = await fetchFn(`${STRIPE_API}/checkout/sessions`, {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${secretKey}`,
-            'Content-Type': 'application/x-www-form-urlencoded',
-          },
-          body: checkoutForm(p, options.automaticTax === true, options.taxCode).toString(),
-          signal: AbortSignal.timeout(15_000),
-        });
-      } catch {
-        throw new HttpError(502, 'upstream_unavailable', 'could not reach the payment provider');
-      }
-      const body = (await res.json().catch(() => null)) as {
-        id?: unknown;
-        url?: unknown;
-        error?: { message?: unknown };
-      } | null;
+      const form = checkoutForm(p, options.automaticTax === true, options.taxCode);
+      const { res, body } = await call('/checkout/sessions', form);
       if (!res.ok || typeof body?.id !== 'string' || typeof body.url !== 'string') {
-        // Stripe says why (e.g. a missing tax code); log it, the player only sees a short error.
-        const why = typeof body?.error?.message === 'string' ? body.error.message : 'no message';
-        options.log?.(`stripe checkout ${res.status}: ${why}`);
-        throw new HttpError(502, 'upstream_unavailable', `payment provider answered ${res.status}`);
+        throw refused('checkout', res, body);
       }
       return { id: body.id, url: body.url };
+    },
+
+    async findSessionByPayment(paymentIntent) {
+      const query = new URLSearchParams({ payment_intent: paymentIntent, limit: '1' });
+      const { res, body } = await call(`/checkout/sessions?${query.toString()}`);
+      const list = StripeSessionList.safeParse(body);
+      if (!res.ok || !list.success) throw refused('session lookup', res, body);
+      return list.data.data[0] ?? null;
     },
   };
 }

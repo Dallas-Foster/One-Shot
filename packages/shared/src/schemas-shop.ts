@@ -63,7 +63,7 @@ export type EquipRequest = z.infer<typeof EquipRequest>;
 /**
  * POST /webhooks/stripe: the parts of a Stripe event the server reads. Only
  * `checkout.session.completed` and `checkout.session.async_payment_succeeded` grant anything,
- * and only once `payment_status` is `paid`.
+ * and only once `payment_status` is `paid`. `charge.refunded` takes the items back.
  */
 export const StripeEvent = z.object({
   id: z.string(),
@@ -81,3 +81,15 @@ export const StripeCheckoutSession = z.object({
   metadata: z.record(z.string(), z.string()).nullable().optional(),
 });
 export type StripeCheckoutSession = z.infer<typeof StripeCheckoutSession>;
+
+/** GET /v1/checkout/sessions?payment_intent=…: the session a payment came from, if any. */
+export const StripeSessionList = z.object({ data: z.array(StripeCheckoutSession) });
+
+/** The object of a `charge.refunded` event. */
+export const StripeCharge = z.object({
+  id: z.string(),
+  payment_intent: z.string().nullable().optional(),
+  /** True only once the whole amount is refunded; a partial refund leaves it false. */
+  refunded: z.boolean(),
+});
+export type StripeCharge = z.infer<typeof StripeCharge>;

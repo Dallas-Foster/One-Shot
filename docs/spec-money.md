@@ -114,6 +114,8 @@ All designs are original; no real brands, characters or logos.
 
 Purchases work only for signed-in users, so items are never lost with a cleared browser.
 
+A full refund in Stripe (by us or by Stripe itself) sends `charge.refunded` to the same webhook, which removes the item from the account and unequips it. A partial refund keeps it.
+
 **How the code applies this (T19).** Catalog and Loot amounts: `packages/shared/src/catalog.ts`; server routes and storage: docs/spec-server.md "T19 implementation notes".
 
 - The shop screen (`ui/screens/shop.ts`, `app/shop-flow.ts`) opens from Title and Week. Loot masks buy at once and are put on; paid masks call `platform.buy()`, which on the site build asks the server for a Checkout URL and goes there. Guests see "Sign in" (the gate, then back to the shop). The CrazyGames build shows paid items as "On our site" until in-game purchases are enabled.

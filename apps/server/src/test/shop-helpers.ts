@@ -3,7 +3,7 @@
 import { eq, sql } from 'drizzle-orm';
 import type { LightMyRequestResponse } from 'fastify';
 import { expect } from 'vitest';
-import { MeResponse } from '@one-job/shared';
+import { MeResponse, type StripeCheckoutSession } from '@one-job/shared';
 import { inventory, users } from '../db/schema';
 import type { CheckoutParams, StripeApi } from '../shop/stripe';
 import { signStripePayload } from '../shop/stripe';
@@ -11,12 +11,19 @@ import { bearer, type TestHarness } from './helpers';
 
 export const WEBHOOK_SECRET = 'whsec_test_secret';
 
-export type FakeStripe = StripeApi & { sessions: CheckoutParams[] };
+export type FakeStripe = StripeApi & {
+  sessions: CheckoutParams[];
+  /** Sessions findSessionByPayment knows, by payment intent. */
+  payments: Map<string, StripeCheckoutSession>;
+};
 
 export function fakeStripe(): FakeStripe {
   const sessions: CheckoutParams[] = [];
+  const payments = new Map<string, StripeCheckoutSession>();
   return {
     sessions,
+    payments,
+    findSessionByPayment: (pi) => Promise.resolve(payments.get(pi) ?? null),
     createCheckoutSession(p) {
       sessions.push(p);
       const id = `cs_test_${sessions.length}`;
@@ -70,6 +77,18 @@ export function checkoutEvent(
         currency: 'usd',
         metadata: { item_id: o.itemId, user_id: o.userId },
       },
+    },
+  });
+}
+
+/** A charge.refunded event for the payment `paymentIntent`. */
+export function refundEvent(paymentIntent: string | null, refunded = true): string {
+  return JSON.stringify({
+    id: `evt_refund_${paymentIntent}`,
+    object: 'event',
+    type: 'charge.refunded',
+    data: {
+      object: { id: 'ch_1', object: 'charge', payment_intent: paymentIntent, refunded },
     },
   });
 }

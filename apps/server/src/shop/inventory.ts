@@ -1,6 +1,7 @@
 // Owning, buying and equipping items. Buying with Loot and granting a paid purchase each run in
 // one transaction, so a player is never charged without the item or given it without paying.
-import { and, eq, sql } from 'drizzle-orm';
+// A refund takes the items back the same way.
+import { and, eq, inArray, ne, sql } from 'drizzle-orm';
 import {
   DEFAULT_MASK,
   FOUNDER_PACK,
@@ -8,7 +9,7 @@ import {
   grantsOf,
   type CatalogItem,
 } from '@one-job/shared';
-import type { Db, DbOrTx } from '../db/client';
+import type { Db, DbOrTx, Tx } from '../db/client';
 import { equipped, inventory, purchases, users } from '../db/schema';
 import { HttpError } from '../http';
 import { spendLoot } from './loot';
@@ -72,6 +73,21 @@ export type PaidPurchase = {
   currency: string;
 };
 
+/** Rows a purchase adds. A pack is kept in the inventory too, so it cannot be bought twice. */
+function inventoryIds(item: CatalogItem): readonly string[] {
+  return item.kind === 'pack' ? [item.id, ...grantsOf(item)] : [item.id];
+}
+
+/** Grants and refunds for one player queue on their row. False if there is no such user. */
+async function lockUser(tx: Tx, userId: string): Promise<boolean> {
+  const rows = await tx
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.id, userId))
+    .for('update');
+  return rows.length > 0;
+}
+
 export type GrantOutcome = 'granted' | 'duplicate' | 'unknown_user' | 'unknown_item';
 
 /**
@@ -82,23 +98,81 @@ export async function grantPurchase(db: Db, p: PaidPurchase): Promise<GrantOutco
   const item = catalogItem(p.itemId);
   if (item === undefined) return 'unknown_item';
   return db.transaction(async (tx) => {
-    const user = await tx.query.users.findFirst({ where: eq(users.id, p.userId) });
-    if (user === undefined) return 'unknown_user';
+    if (!(await lockUser(tx, p.userId))) return 'unknown_user';
     const inserted = await tx
       .insert(purchases)
       .values({ ...p, status: 'paid' })
       .onConflictDoNothing({ target: purchases.providerRef })
       .returning({ id: purchases.id });
     if (inserted.length === 0) return 'duplicate';
-    // A pack is kept in the inventory too, so it cannot be bought twice.
-    const ids = item.kind === 'pack' ? [item.id, ...grantsOf(item)] : [item.id];
     await tx
       .insert(inventory)
-      .values(ids.map((itemId) => ({ userId: p.userId, itemId, source: p.provider })))
+      .values(
+        inventoryIds(item).map((itemId) => ({ userId: p.userId, itemId, source: p.provider })),
+      )
       .onConflictDoNothing();
     if (item.id === FOUNDER_PACK) {
       await tx.update(users).set({ isFounder: true }).where(eq(users.id, p.userId));
     }
     return 'granted';
+  });
+}
+
+export type RevokeOutcome = 'revoked' | 'duplicate' | 'unknown_user' | 'unknown_item';
+
+/**
+ * Mark a purchase refunded and take its items back, unequipping them, in one transaction.
+ * Items another paid purchase also covers stay (a player charged twice gets one refunded), as do
+ * items that did not come from a payment. The purchase row is written even if the grant has not
+ * arrived yet, so a late "paid" event finds it and grants nothing.
+ */
+export async function revokePurchase(db: Db, p: PaidPurchase): Promise<RevokeOutcome> {
+  const item = catalogItem(p.itemId);
+  if (item === undefined) return 'unknown_item';
+  return db.transaction(async (tx) => {
+    if (!(await lockUser(tx, p.userId))) return 'unknown_user';
+    const changed = await tx
+      .insert(purchases)
+      .values({ ...p, status: 'refunded' })
+      .onConflictDoUpdate({
+        target: purchases.providerRef,
+        set: { status: 'refunded' },
+        setWhere: ne(purchases.status, 'refunded'),
+      })
+      .returning({ id: purchases.id });
+    if (changed.length === 0) return 'duplicate';
+
+    const stillPaid = await tx
+      .select({ itemId: purchases.itemId })
+      .from(purchases)
+      .where(and(eq(purchases.userId, p.userId), eq(purchases.status, 'paid')));
+    const kept = new Set(
+      stillPaid.flatMap((row) => {
+        const other = catalogItem(row.itemId);
+        return other === undefined ? [row.itemId] : inventoryIds(other);
+      }),
+    );
+    const lost = inventoryIds(item).filter((id) => !kept.has(id));
+    if (lost.length === 0) return 'revoked';
+    const removed = await tx
+      .delete(inventory)
+      .where(
+        and(
+          eq(inventory.userId, p.userId),
+          eq(inventory.source, p.provider),
+          inArray(inventory.itemId, lost),
+        ),
+      )
+      .returning({ itemId: inventory.itemId });
+    if (removed.length > 0) {
+      const ids = removed.map((row) => row.itemId);
+      await tx
+        .delete(equipped)
+        .where(and(eq(equipped.userId, p.userId), inArray(equipped.itemId, ids)));
+    }
+    if (lost.includes(FOUNDER_PACK)) {
+      await tx.update(users).set({ isFounder: false }).where(eq(users.id, p.userId));
+    }
+    return 'revoked';
   });
 }

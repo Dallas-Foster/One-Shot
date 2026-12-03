@@ -401,7 +401,7 @@ All JSON; request and response shapes are zod schemas in `packages/shared/src/sc
 | `GET /shop/catalog` | any | Items with real-money prices and Loot costs |
 | `POST /shop/buy-with-loot` | signed-in | Spend Loot on an earnable item (transactional) |
 | `POST /shop/checkout` | signed-in, site build | Create a Stripe Checkout session for an item or the Founder Pack; returns the URL |
-| `POST /webhooks/stripe` | Stripe signature | On `checkout.session.completed`: record the purchase and grant items (idempotent by session id) |
+| `POST /webhooks/stripe` | Stripe signature | On `checkout.session.completed`: record the purchase and grant items (idempotent by session id). On a full `charge.refunded`: mark it refunded and take the items back |
 | `POST /rewards/claim` | any | Body: placement (`loot`). Grants +100 Loot; max 3 per user per UTC day |
 | `GET /me` / `POST /me/equip` | any | Profile, Loot balance, inventory, equipped mask; equip an owned item |
 
